@@ -50,8 +50,14 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 ## ✅ Iteration 7 – Crash
 - [x] **Crash** für alle im Casino gleichzeitig: 10 s Wettphase, Rakete steigt (Bossbar + große Anzeige an der Westwand + fliegende Rakete), Aussteigen per Hotbar-Item oder `/crash`, bis 100x, Quote 96 %
 
+## ✅ Iteration 8 – Gambling-Attack: Grundstücke & Shops
+- [x] **Grundstücke** `/claim` (Chunk 16x16, 4 gratis, dann 250 Coins, max. 16), `/unclaim`, `/trust`, `/untrust`, `/claims`
+- [x] Schutz vor Abbauen, Bauen, Kisten, Türen, Eimern, Tieren, Rahmen, Explosionen, Kolben, Lava/Wasser, Feuer; Anzeige „Grundstück von …“ beim Betreten
+- [x] **Kisten-Shops**: Schild `[Shop]` / `Verkauf 16` oder `Ankauf 16` / Preis an Kiste, Item in der Hand – Kunden klicken aufs Schild; Kiste & Schild nur für den Besitzer, Trichter-Schutz
+- [x] Bot-Test: Claim-Schutz, Trust, Shop-Kauf mit Geldfluss
+
 ## ⏳ Als Nächstes
-- [ ] **Gambling-Attack Features**: Spieler-Shops (Schild-/Kisten-Shops), Grundstücksschutz (Claims), Team-/Clan-System, Shop-Viertel am Spawn
+- [ ] **Teams/Clans** + **Shop-Viertel am Spawn** (Marktstände zum Mieten)
 - [ ] **Coins verdienen**: Jobs (Miner, Farmer, Holzfäller), Quests, Belohnung für Spielzeit
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)

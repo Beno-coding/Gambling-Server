@@ -43,6 +43,13 @@ poker:
   small-blind: 10
   big-blind: 20
 
+claims:
+  # Maximale Anzahl Grundstücke (Chunks 16x16) pro Spieler
+  max: 16
+  # So viele sind kostenlos, jedes weitere kostet "price"
+  free: 4
+  price: 250
+
 casino:
   min-bet: 10
   max-bet: 100000

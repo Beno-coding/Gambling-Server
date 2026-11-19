@@ -49,6 +49,19 @@ commands:
   crash:
     description: Crash-Spiel (Einsatz / Aussteigen)
     aliases: [rakete]
+  claim:
+    description: Sichert den Chunk, in dem du stehst (Gambling-Attack)
+    aliases: [gs, grundstueck]
+  unclaim:
+    description: Gibt dein Grundstück hier frei
+  trust:
+    description: Erlaubt einem Spieler, auf deinen Grundstücken zu bauen
+    usage: /trust <spieler>
+  untrust:
+    description: Entzieht die Baurechte
+    usage: /untrust <spieler>
+  claims:
+    description: Zeigt deine Grundstücke
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

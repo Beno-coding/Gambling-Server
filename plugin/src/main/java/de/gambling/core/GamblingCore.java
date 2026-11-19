@@ -1,6 +1,8 @@
 package de.gambling.core;
 
 import de.gambling.core.attack.AttackListener;
+import de.gambling.core.attack.ClaimManager;
+import de.gambling.core.attack.ShopListener;
 import de.gambling.core.attack.AttackStateStore;
 import de.gambling.core.attack.DailyCommand;
 import de.gambling.core.attack.SellCommand;
@@ -66,6 +68,9 @@ public final class GamblingCore extends JavaPlugin {
         pm.registerEvents(new PortalListener(this), this);
         pm.registerEvents(new CasinoListener(this), this);
         pm.registerEvents(new AttackListener(this), this);
+        ClaimManager claims = new ClaimManager(this);
+        pm.registerEvents(claims, this);
+        pm.registerEvents(new ShopListener(this), this);
         resourcePack = new ResourcePackService(this);
         resourcePack.start();
         pm.registerEvents(resourcePack, this);
@@ -92,6 +97,7 @@ public final class GamblingCore extends JavaPlugin {
         register("gc", new AdminCommand(this));
         register("hud", hud);
         register("cf", new DuelCommand(this));
+        for (String c : new String[]{"claim", "unclaim", "trust", "untrust", "claims"}) register(c, claims);
         register("crash", (sender, cmd, label, args) -> {
             if (!(sender instanceof org.bukkit.entity.Player p)) return true;
             if (!p.getWorld().equals(worlds.casino())) {

@@ -21,8 +21,10 @@ bot.once('spawn', async () => {
     ok(bal('CrashBot') === 4900, 'Einsatz 100 abgebucht');
     ok(bot.inventory.slots[38]?.name === 'lime_dye', 'Aussteigen-Item in der Hotbar');
     // warten bis Rakete fliegt
-    for (let i = 0; i < 30 && !/x<\/b>|"x"|🚀 \d/.test(bossName.replace(/\\"/g, '"')); i++) await sleep(500);
-    await sleep(1500);
+    let waited = 0;
+    for (; waited < 30 && !/✈ \d/.test(bossName); waited++) await sleep(500);
+    console.log('Start erkannt nach', waited * 0.5, 's');
+    await sleep(300);
     bot.setQuickBarSlot(2); await sleep(150); bot.activateItem(); await sleep(1500);
     const out = chat.find(m => m.includes('steigt bei'));
     const crashed = chat.find(m => m.includes('Gecrasht bei'));
