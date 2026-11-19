@@ -225,7 +225,7 @@ public final class Teams implements Listener, CommandExecutor, TabCompleter {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
-        String tag = tag(e.getPlayer().getUniqueId());
+        String tag = plugin.ranks().prefix(e.getPlayer().getUniqueId()) + tag(e.getPlayer().getUniqueId());
         e.renderer((source, displayName, message, viewer) ->
                 Msg.mm(tag + "<white>" + source.getName() + " <dark_gray>»</dark_gray> ").append(message.colorIfAbsent(NamedTextColor.GRAY)));
     }

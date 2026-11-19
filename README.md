@@ -69,6 +69,8 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/trust <spieler>` / `/untrust` | Freund darf auf deinen Grundstücken bauen |
 | `/claims` | Deine Grundstücke |
 | `/job` | Job wählen und Level ansehen |
+| `/quests` | Deine 3 Tagesquests |
+| `/rang` | Dein Rang (nach Kontostand) und alle Ränge |
 | `/team …` / `/tc` | Team gründen, einladen, Team-Chat |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |

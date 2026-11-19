@@ -4,6 +4,7 @@ import de.gambling.core.attack.AttackListener;
 import de.gambling.core.attack.ClaimManager;
 import de.gambling.core.attack.Jobs;
 import de.gambling.core.attack.Teams;
+import de.gambling.core.attack.Quests;
 import de.gambling.core.attack.ShopListener;
 import de.gambling.core.attack.AttackStateStore;
 import de.gambling.core.attack.DailyCommand;
@@ -47,6 +48,8 @@ public final class GamblingCore extends JavaPlugin {
     private CrashGame crash;
     private Jobs jobs;
     private Teams teams;
+    private Quests quests;
+    private Ranks ranks;
 
     public static GamblingCore get() {
         return instance;
@@ -72,6 +75,9 @@ public final class GamblingCore extends JavaPlugin {
         pm.registerEvents(new PortalListener(this), this);
         pm.registerEvents(new CasinoListener(this), this);
         pm.registerEvents(new AttackListener(this), this);
+        ranks = new Ranks(this);
+        quests = new Quests(this);
+        pm.registerEvents(quests, this);
         teams = new Teams(this);
         pm.registerEvents(teams, this);
         ClaimManager claims = new ClaimManager(this);
@@ -107,6 +113,17 @@ public final class GamblingCore extends JavaPlugin {
         register("cf", new DuelCommand(this));
         register("job", jobs);
         register("team", teams);
+        register("quests", quests);
+        register("rang", (sender, cmd, label, args) -> {
+            if (sender instanceof org.bukkit.entity.Player p) {
+                long bal = economy.balance(p.getUniqueId());
+                de.gambling.core.util.Msg.send(p, "Dein Rang: " + ranks.prefix(p.getUniqueId()));
+                Ranks.Rank next = Ranks.next(bal);
+                if (next != null) de.gambling.core.util.Msg.send(p, "Nächster Rang " + next.tag() + " ab " + de.gambling.core.util.Msg.money(next.min()) + " <gray>(noch " + de.gambling.core.util.Msg.coins(next.min() - bal) + ")");
+                for (Ranks.Rank r : Ranks.RANKS) p.sendMessage(de.gambling.core.util.Msg.mm("  " + r.tag() + " <dark_gray>ab " + de.gambling.core.util.Msg.coins(r.min()) + " ⛃"));
+            }
+            return true;
+        });
         register("tc", teams);
         for (String c : new String[]{"claim", "unclaim", "trust", "untrust", "claims"}) register(c, claims);
         register("crash", (sender, cmd, label, args) -> {
@@ -133,6 +150,7 @@ public final class GamblingCore extends JavaPlugin {
         if (tables != null) tables.stop();
         if (crash != null) crash.stop();
         if (jobs != null) jobs.save();
+        if (quests != null) quests.save();
         if (jackpot != null) jackpot.save();
         if (attackStates != null) {
             // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.
@@ -159,4 +177,6 @@ public final class GamblingCore extends JavaPlugin {
     public Jackpot jackpot() { return jackpot; }
     public CrashGame crash() { return crash; }
     public Teams teams() { return teams; }
+    public Quests quests() { return quests; }
+    public Ranks ranks() { return ranks; }
 }

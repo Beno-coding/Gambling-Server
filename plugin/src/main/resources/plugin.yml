@@ -72,6 +72,12 @@ commands:
   tc:
     description: Team-Chat
     usage: /tc <nachricht>
+  quests:
+    description: Deine Tagesquests
+    aliases: [quest, aufgaben]
+  rang:
+    description: Dein Rang und die Rangliste
+    aliases: [rank, ränge]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

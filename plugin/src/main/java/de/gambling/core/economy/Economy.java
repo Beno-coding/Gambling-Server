@@ -135,6 +135,11 @@ public final class Economy {
     public void recordCasino(UUID id, long net) {
         casinoNet.merge(id, net, Long::sum);
         dirty = true;
+        var q = plugin.quests();
+        if (q != null) {
+            q.add(id, de.gambling.core.attack.Quests.Type.CASINO_PLAY, 1);
+            if (net > 0) q.add(id, de.gambling.core.attack.Quests.Type.CASINO_WIN, 1);
+        }
     }
 
     public long casinoNet(UUID id) {

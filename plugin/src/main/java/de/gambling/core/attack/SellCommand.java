@@ -65,6 +65,7 @@ public final class SellCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         plugin.economy().deposit(p.getUniqueId(), total);
+        plugin.quests().add(p, Quests.Type.SELL, (int) Math.min(Integer.MAX_VALUE, total));
         Msg.send(p, "Verkauft: <yellow>" + count + " Items</yellow> für " + Msg.money(total) + ". Kontostand: " + Msg.money(plugin.economy().balance(p.getUniqueId())));
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
         return true;

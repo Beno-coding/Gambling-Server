@@ -86,7 +86,7 @@ public final class HudManager implements Listener, CommandExecutor {
                 " " + Msg.money(eco.balance(id)),
                 "<gray>Casino-Bilanz",
                 " " + (net >= 0 ? "<green>+" : "<red>") + Msg.coins(net),
-                "  ",
+                "<gray>Rang " + plugin.ranks().of(id).tag(),
                 dailyReady ? "<green>✔ /daily bereit!" : "<dark_gray>/daily morgen wieder",
                 footer
         );
@@ -105,7 +105,7 @@ public final class HudManager implements Listener, CommandExecutor {
     public void update(Player p) {
         // Tablist
         Area a = area(p);
-        p.playerListName(Msg.mm(a.color + "● " + plugin.teams().tag(p.getUniqueId()) + "<white>" + p.getName()));
+        p.playerListName(Msg.mm(a.color + "● " + plugin.teams().tag(p.getUniqueId()) + "<" + plugin.ranks().of(p.getUniqueId()).color() + ">" + p.getName()));
         int online = Bukkit.getOnlinePlayers().size();
         p.sendPlayerListHeaderAndFooter(
                 Msg.mm("\n<gradient:gold:yellow><b>GAMBLING SERVER</b></gradient>\n<gray>Lobby <dark_gray>• <gold>Casino <dark_gray>• <green>Gambling-Attack\n"),

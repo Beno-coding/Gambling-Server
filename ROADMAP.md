@@ -67,10 +67,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Neues Chat-Format: `[Team] Name » Nachricht`
 - [x] **V-Server-Betrieb**: `install-vps.sh` (Java, Plugins, systemd-Dienst mit tmux-Konsole, tägliches Backup, Firewall), `backup.sh`/`backup.bat`
 
+## ✅ Iteration 11 – Ränge & Quests
+- [x] **Ränge nach Kontostand**: Neuling → Spieler (2,5k) → Zocker (10k) → High Roller (50k) → Wal (250k) → Casino-Legende (1M), Admin für OPs; Prefix im Chat, Namensfarbe in der Tablist, Zeile in der Sidebar, `/rang`
+- [x] **Tagesquests** `/quests`: 3 zufällige Aufgaben pro Tag (Abbauen, Fällen, Monster, Angeln, Ernten, Erze, Casino-Runden/-Siege, Verkaufen), Belohnung + Bonus für alle 3
+
 ## ⏳ Als Nächstes
 - [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
-- [ ] **Quests** (tägliche Aufgaben mit Coin-Belohnung)
-- [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)
 - [ ] **Minigames-Portal** im Westen der Lobby (z. B. Parkour mit Coin-Belohnung, Spleef)
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind
