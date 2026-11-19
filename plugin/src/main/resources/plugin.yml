@@ -1,0 +1,55 @@
+name: GamblingCore
+version: '${version}'
+main: de.gambling.core.GamblingCore
+api-version: '1.21'
+description: Lobby, Casino und Gambling-Attack für unseren Freundes-Server
+authors: [Gambling-Server]
+load: POSTWORLD
+
+commands:
+  money:
+    description: Zeigt deinen (oder einen fremden) Kontostand
+    usage: /money [spieler]
+    aliases: [bal, balance, geld, konto]
+  pay:
+    description: Überweist Coins an einen Spieler
+    usage: /pay <spieler> <betrag>
+  baltop:
+    description: Die reichsten Spieler
+    aliases: [moneytop, reich]
+  eco:
+    description: Admin-Befehl für Coins
+    usage: /eco <give|take|set> <spieler> <betrag>
+    permission: gambling.admin
+  lobby:
+    description: Teleportiert dich in die Lobby
+    aliases: [hub, spawn, l]
+  casino:
+    description: Teleportiert dich ins Casino
+  attack:
+    description: Teleportiert dich in die Gambling-Attack Welt
+    aliases: [ga, survival, craftattack]
+  games:
+    description: Öffnet das Casino-Spielemenü
+    aliases: [spiele, gamble]
+  daily:
+    description: Tägliche Belohnung abholen
+    aliases: [taeglich]
+  sell:
+    description: Verkauft Items aus deiner Hand oder deinem Inventar
+    usage: /sell [hand|all]
+    aliases: [verkaufen]
+  gc:
+    description: GamblingCore Admin
+    usage: /gc <rebuild|build|reload|setattackspawn>
+    permission: gambling.admin
+
+permissions:
+  gambling.admin:
+    description: Admin-Rechte für GamblingCore
+    default: op
+    children:
+      gambling.build: true
+  gambling.build:
+    description: Darf in Lobby und Casino bauen (Baumodus)
+    default: op

@@ -1,0 +1,9 @@
+.gradle/
+build/
+plugin/build/
+*.iml
+.idea/
+# Laufender Server (wird per Skript erzeugt)
+run/
+node_modules/
+.claude/

@@ -1,0 +1,7 @@
+{
+  "name": "gambling-server-smoke-test",
+  "private": true,
+  "description": "Bot-Test: joint den Server und testet Lobby, Portale, alle Casino-Spiele und die Inventar-Trennung",
+  "scripts": { "test": "node smoke-test.js" },
+  "dependencies": { "mineflayer": "4.39.0" }
+}

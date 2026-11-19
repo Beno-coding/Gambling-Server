@@ -1,0 +1,75 @@
+# GamblingCore Konfiguration
+# Alle Beträge in Coins (ganze Zahlen).
+
+economy:
+  currency-name: "Coins"
+  start-balance: 1000
+  # Tägliche Belohnung (/daily)
+  daily-reward: 250
+  # Bonus pro Tag in Folge (Streak), maximal bis daily-streak-max Tage
+  daily-streak-bonus: 50
+  daily-streak-max: 7
+
+casino:
+  min-bet: 10
+  max-bet: 100000
+  # Spiele nur im Casino erlaubt? (/games außerhalb wird blockiert)
+  only-in-casino: true
+  # Auszahlungsquoten
+  coinflip-multiplier: 1.95
+
+attack:
+  # Durchmesser der Weltgrenze in Blöcken
+  border-size: 8000
+  # Schutzradius um den Spawn (nicht abbaubar außer Admins)
+  spawn-protection-radius: 24
+  # Sekunden nach Schaden, in denen /lobby gesperrt ist (Kampf)
+  combat-cooldown-seconds: 10
+
+# Verkaufspreise für /sell (Coins pro Item). Nicht gelistete Items sind unverkäuflich.
+sell-prices:
+  COBBLESTONE: 1
+  COBBLED_DEEPSLATE: 1
+  DIRT: 1
+  SAND: 1
+  OAK_LOG: 3
+  SPRUCE_LOG: 3
+  BIRCH_LOG: 3
+  JUNGLE_LOG: 3
+  ACACIA_LOG: 3
+  DARK_OAK_LOG: 3
+  MANGROVE_LOG: 3
+  CHERRY_LOG: 3
+  COAL: 4
+  RAW_COPPER: 3
+  COPPER_INGOT: 4
+  RAW_IRON: 8
+  IRON_INGOT: 10
+  RAW_GOLD: 12
+  GOLD_INGOT: 15
+  REDSTONE: 3
+  LAPIS_LAZULI: 4
+  QUARTZ: 5
+  AMETHYST_SHARD: 6
+  EMERALD: 40
+  DIAMOND: 80
+  NETHERITE_SCRAP: 300
+  NETHERITE_INGOT: 1400
+  WHEAT: 2
+  CARROT: 1
+  POTATO: 1
+  BEETROOT: 1
+  SUGAR_CANE: 2
+  PUMPKIN: 4
+  MELON_SLICE: 1
+  ROTTEN_FLESH: 1
+  BONE: 2
+  STRING: 2
+  GUNPOWDER: 4
+  SPIDER_EYE: 3
+  ENDER_PEARL: 15
+  BLAZE_ROD: 20
+  SLIME_BALL: 8
+  LEATHER: 4
+  FEATHER: 1
+  WHITE_WOOL: 2

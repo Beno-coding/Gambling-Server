@@ -1,0 +1,100 @@
+package de.gambling.core;
+
+import de.gambling.core.attack.AttackListener;
+import de.gambling.core.attack.AttackStateStore;
+import de.gambling.core.attack.DailyCommand;
+import de.gambling.core.attack.SellCommand;
+import de.gambling.core.casino.CasinoListener;
+import de.gambling.core.casino.GamesCommand;
+import de.gambling.core.economy.Economy;
+import de.gambling.core.economy.MoneyCommands;
+import de.gambling.core.gui.GuiListener;
+import de.gambling.core.lobby.HubListener;
+import de.gambling.core.lobby.TravelCommands;
+import de.gambling.core.util.Keys;
+import de.gambling.core.world.AdminCommand;
+import de.gambling.core.world.PortalListener;
+import de.gambling.core.world.Travel;
+import de.gambling.core.world.WorldManager;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class GamblingCore extends JavaPlugin {
+
+    private static GamblingCore instance;
+
+    private Economy economy;
+    private WorldManager worlds;
+    private AttackStateStore attackStates;
+    private Travel travel;
+
+    public static GamblingCore get() {
+        return instance;
+    }
+
+    @Override
+    public void onEnable() {
+        instance = this;
+        saveDefaultConfig();
+        Keys.init(this);
+
+        economy = new Economy(this);
+        economy.load();
+
+        attackStates = new AttackStateStore(this);
+        worlds = new WorldManager(this);
+        worlds.setup();
+        travel = new Travel(this);
+
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(new GuiListener(), this);
+        pm.registerEvents(new HubListener(this), this);
+        pm.registerEvents(new PortalListener(this), this);
+        pm.registerEvents(new CasinoListener(this), this);
+        pm.registerEvents(new AttackListener(this), this);
+
+        MoneyCommands money = new MoneyCommands(this);
+        register("money", money);
+        register("pay", money);
+        register("baltop", money);
+        register("eco", money);
+        TravelCommands travelCmds = new TravelCommands(this);
+        register("lobby", travelCmds);
+        register("casino", travelCmds);
+        register("attack", travelCmds);
+        register("games", new GamesCommand(this));
+        register("daily", new DailyCommand(this));
+        register("sell", new SellCommand(this));
+        register("gc", new AdminCommand(this));
+
+        // Regelmäßig speichern
+        getServer().getScheduler().runTaskTimer(this, () -> economy.saveIfDirty(), 20L * 30, 20L * 30);
+        getLogger().info("GamblingCore aktiv – viel Glück!");
+    }
+
+    @Override
+    public void onDisable() {
+        if (economy != null) economy.save();
+        if (attackStates != null) {
+            // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.
+            attackStates.flush();
+        }
+    }
+
+    private void register(String name, CommandExecutor exec) {
+        PluginCommand cmd = getCommand(name);
+        if (cmd == null) {
+            getLogger().warning("Befehl fehlt in plugin.yml: " + name);
+            return;
+        }
+        cmd.setExecutor(exec);
+        if (exec instanceof TabCompleter tc) cmd.setTabCompleter(tc);
+    }
+
+    public Economy economy() { return economy; }
+    public WorldManager worlds() { return worlds; }
+    public AttackStateStore attackStates() { return attackStates; }
+    public Travel travel() { return travel; }
+}

@@ -1,0 +1,8 @@
+# Plugins von Modrinth (Projekt-Slug). Werden von scripts/setup.* automatisch geladen.
+# Format: slug  oder  slug@version (feste Version)
+# Zeilen mit # sind Kommentare.
+luckperms        # Rechte/Ränge
+viaversion       # Neuere Minecraft-Clients dürfen joinen
+viabackwards     # Ältere Clients dürfen joinen
+worldedit@7.3.19 # Bauen für Admins (7.4+ braucht Java 25)
+chunky           # Welt vorgenerieren (weniger Lag)

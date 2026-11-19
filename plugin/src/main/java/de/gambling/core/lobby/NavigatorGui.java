@@ -1,0 +1,32 @@
+package de.gambling.core.lobby;
+
+import de.gambling.core.GamblingCore;
+import de.gambling.core.gui.Gui;
+import de.gambling.core.util.Items;
+import de.gambling.core.util.Msg;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+
+public final class NavigatorGui extends Gui {
+
+    public NavigatorGui(GamblingCore plugin, Player viewer) {
+        super(3, Msg.mm("<dark_gray>Navigator"));
+        set(10, Items.of(Material.NETHER_STAR, "<yellow><b>Lobby</b>", "Der zentrale Treffpunkt"), e -> {
+            viewer.closeInventory();
+            plugin.travel().toLobby(viewer);
+        });
+        set(13, Items.glow(Items.of(Material.GOLD_BLOCK, "<gold><b>Casino</b>",
+                "Roulette • Blackjack • Baccarat", "Slots • Münzwurf", "",
+                "<yellow>Kontostand: " + Msg.money(plugin.economy().balance(viewer.getUniqueId())))), e -> {
+            viewer.closeInventory();
+            plugin.travel().toCasino(viewer);
+        });
+        set(16, Items.of(Material.GRASS_BLOCK, "<green><b>Gambling-Attack</b>",
+                "Survival mit deinen Freunden", "Farme Coins mit /sell", "und hol dir /daily"), e -> {
+            viewer.closeInventory();
+            plugin.travel().toAttack(viewer);
+        });
+        set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
+        fill(Items.filler());
+    }
+}
