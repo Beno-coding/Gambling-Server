@@ -28,6 +28,7 @@ import de.gambling.core.lobby.HubListener;
 import de.gambling.core.lobby.Parkour;
 import de.gambling.core.lobby.Spleef;
 import de.gambling.core.lobby.TntWars;
+import de.gambling.core.lobby.Bedwars;
 import de.gambling.core.lobby.TravelCommands;
 import de.gambling.core.util.Keys;
 import de.gambling.core.world.AdminCommand;
@@ -60,6 +61,7 @@ public final class GamblingCore extends JavaPlugin {
     private Lottery lottery;
     private Spleef spleef;
     private TntWars tnt;
+    private Bedwars bedwars;
 
     public static GamblingCore get() {
         return instance;
@@ -107,6 +109,9 @@ public final class GamblingCore extends JavaPlugin {
         tables = new TableManager(this);
         tables.start();
         pm.registerEvents(tables, this);
+        bedwars = new Bedwars(this);
+        bedwars.setup();
+        pm.registerEvents(bedwars, this);
         tnt = new TntWars(this);
         tnt.setup();
         pm.registerEvents(tnt, this);
@@ -141,6 +146,7 @@ public final class GamblingCore extends JavaPlugin {
         register("lotto", lottery);
         register("spleef", spleef);
         register("tnt", tnt);
+        register("bw", bedwars);
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());
@@ -211,4 +217,5 @@ public final class GamblingCore extends JavaPlugin {
     public Lottery lottery() { return lottery; }
     public Spleef spleef() { return spleef; }
     public TntWars tnt() { return tnt; }
+    public Bedwars bedwars() { return bedwars; }
 }

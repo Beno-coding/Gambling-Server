@@ -122,6 +122,14 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Barriere** in der Mitte: Spieler kommen nicht rüber (Partikel-Vorhang in Teamfarbe), TNT & Blöcke fliegen durch; kein Brückenbau übers Niemandsland
 - [x] Eisen-Spitzhacke (Effizienz III) + Schere im Kit
 
+## ✅ Iteration 22 – Bedwars
+- [x] **Bedwars** (eigene Welt) mit Modi **Solo** und **2er-Teams** – es werden **nur so viele Inseln gebaut, wie es Teams gibt** (bis 8), im Kreis um eine Mittelinsel
+- [x] Pro Insel: Bett, Eisen-/Gold-Spawner, Händler; Mitte: Diamanten (4) & Smaragd
+- [x] Händler: Wolle in Teamfarbe, Endstein, Holz, Glas, Obsidian, Schwerter, Rückstoß-Stock, Bogen/Pfeile, dauerhafte Rüstung, Spitzhacken, Schere, Goldapfel, TNT (zündet sofort), Feuerball, Enderperle, Wasser, Leitern
+- [x] Nur gesetzte Blöcke abbaubar, Explosionen zerstören nur Spielerblöcke (Glas/Obsidian halten), kein Teamschaden
+- [x] Mit Bett: Respawn nach 5 s, ohne Bett: Final Kill; Ressourcen gehen an den Killer; Bossbar mit Team-Status; Sieger +500, andere +50
+- [x] `/bw solo|duo|leave|zuschauen`, Navigator (Links = Solo, Rechts = 2er)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

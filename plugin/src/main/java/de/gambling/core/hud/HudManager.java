@@ -42,7 +42,7 @@ public final class HudManager implements Listener, CommandExecutor {
 
     public enum Area {
         LOBBY("<yellow>", "Lobby"), CASINO("<gold>", "Casino"), ATTACK("<green>", "Gambling-Attack"),
-        NETHER("<red>", "Nether"), END("<light_purple>", "End"), TNT("<red>", "TNT-Wars"), OTHER("<gray>", "?");
+        NETHER("<red>", "Nether"), END("<light_purple>", "End"), TNT("<red>", "TNT-Wars"), BEDWARS("<aqua>", "Bedwars"), OTHER("<gray>", "?");
 
         final String color, label;
 
@@ -58,6 +58,7 @@ public final class HudManager implements Listener, CommandExecutor {
         if (w.equals(worlds.lobby())) return Area.LOBBY;
         if (w.equals(worlds.casino())) return Area.CASINO;
         if (w.getName().equals(de.gambling.core.lobby.TntWars.WORLD)) return Area.TNT;
+        if (w.getName().equals(de.gambling.core.lobby.Bedwars.WORLD)) return Area.BEDWARS;
         if (worlds.isAttack(w)) {
             return switch (w.getEnvironment()) {
                 case NETHER -> Area.NETHER;

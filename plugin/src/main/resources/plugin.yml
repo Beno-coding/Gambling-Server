@@ -93,6 +93,10 @@ commands:
     description: TNT-Wars (join / leave / zuschauen)
     usage: /tnt [join|leave|zuschauen]
     aliases: [tntwars]
+  bw:
+    description: Bedwars (solo / duo / leave / zuschauen)
+    usage: /bw [solo|duo|leave|zuschauen]
+    aliases: [bedwars]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

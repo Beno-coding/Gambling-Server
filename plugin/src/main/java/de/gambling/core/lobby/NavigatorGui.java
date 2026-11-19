@@ -38,6 +38,11 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             viewer.performCommand("tnt join");
         });
+        set(0, Items.glow(Items.of(Material.RED_BED, "<aqua><b>Bedwars</b>", "Schütz dein Bett, zerstör die anderen!",
+                "Nur so viele Inseln wie Teams.", "<yellow>Linksklick: Solo • Rechtsklick: 2er-Teams")), e -> {
+            viewer.closeInventory();
+            viewer.performCommand(e.isRightClick() ? "bw duo" : "bw solo");
+        });
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
         fill(Items.filler());
     }

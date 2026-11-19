@@ -98,6 +98,11 @@ tntwars:
   # Wurf-TNT pro Leben
   throws-per-life: 3
 
+bedwars:
+  countdown-seconds: 15
+  win-reward: 500
+  participation: 50
+
 casino:
   min-bet: 10
   max-bet: 100000
