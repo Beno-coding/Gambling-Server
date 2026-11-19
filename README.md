@@ -20,6 +20,7 @@ getrennt: In Lobby/Casino hast du nur Navigator & Co., in der Attack-Welt wieder
 
 - Minecraft **1.21.11** (Paper) – dank ViaVersion können auch neuere/ältere Clients joinen
 - Java **21**
+- **Voice-Chat** in der Nähe (Simple Voice Chat – optionale Client-Mod, siehe [docs/HOSTING.md](docs/HOSTING.md))
 
 ## Schnellstart (Windows-PC)
 

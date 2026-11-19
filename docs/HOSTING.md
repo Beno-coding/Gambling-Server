@@ -40,9 +40,24 @@ Webserver auf **Port 8124**. Spieler müssen diesen Port ebenfalls erreichen kö
 Wer das Pack ablehnt, kann trotzdem spielen – Karten erscheinen dann als Papier.
 Falls jemand versehentlich abgelehnt hat: *Mehrspieler → Server auswählen → Bearbeiten → Server-Ressourcenpakete: Aktiviert*.
 
+## Voice-Chat (Simple Voice Chat)
+
+Auf dem Server läuft das Plugin **Simple Voice Chat** – man hört Mitspieler in der Nähe (Proximity) und kann
+Gruppen bilden (Taste **G**). Jeder, der sprechen will, braucht die **Client-Mod** (Fabric/Forge/NeoForge/Quilt):
+https://modrinth.com/plugin/simple-voice-chat – ohne Mod kann man ganz normal spielen, hört aber nichts.
+
+Der Voice-Chat nutzt **UDP-Port 24454**:
+- **Port-Freigabe**: zusätzlich **UDP 24454** freigeben.
+- **playit.gg**: einen dritten Tunnel anlegen (Typ *UDP*, lokaler Port `24454`). Dann in
+  `run/plugins/voicechat/voicechat-server.properties` die playit-Adresse eintragen:
+  ```
+  voice_host=abc.ply.gg:12345
+  ```
+- **V-Server**: `install-vps.sh` öffnet den Port automatisch.
+
 ## Phase 2: V-Server
 
-Ports **25565** (Minecraft) und **8124** (Resourcepack) freigeben. Für 6 Spieler reicht ein V-Server mit **4 vCPU / 8 GB RAM** (z. B. Netcup, Hetzner, Contabo).
+Ports **25565** (Minecraft), **8124** (Resourcepack) und **24454/UDP** (Voice-Chat) freigeben. Für 6 Spieler reicht ein V-Server mit **4 vCPU / 8 GB RAM** (z. B. Netcup, Hetzner, Contabo).
 
 ### Einrichtung (Ubuntu/Debian, ein Befehl)
 

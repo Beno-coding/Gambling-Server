@@ -76,8 +76,10 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Stoppuhr in der Actionbar, Absturz -> letzter Checkpoint, Hotbar: Checkpoint / Neustart / Verlassen
 - [x] Bestzeiten-Hologramm, 200 Coins für den ersten Lauf am Tag, +100 für neue Bestzeit
 
+## ✅ Iteration 13 – Voice-Chat
+- [x] **Simple Voice Chat** (Proximity + Gruppen) als Plugin, Doku für UDP-Port/playit, Firewall-Regel im V-Server-Skript
+
 ## ⏳ Als Nächstes
 - [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
-- [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)
 - [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

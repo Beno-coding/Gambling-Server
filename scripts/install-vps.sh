@@ -24,6 +24,7 @@ mkdir -p "$ROOT/backups"
 if command -v ufw >/dev/null 2>&1 && sudo ufw status | grep -q active; then
   sudo ufw allow 25565/tcp
   sudo ufw allow 8124/tcp
+  sudo ufw allow 24454/udp
 fi
 echo
 echo "Fertig! Status: sudo systemctl status gambling-server"

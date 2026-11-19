@@ -6,3 +6,4 @@ viaversion       # Neuere Minecraft-Clients dürfen joinen
 viabackwards     # Ältere Clients dürfen joinen
 worldedit@7.3.19 # Bauen für Admins (7.4+ braucht Java 25)
 chunky           # Welt vorgenerieren (weniger Lag)
+simple-voice-chat # Proximity-Voice-Chat (Client-Mod optional, UDP-Port 24454)
