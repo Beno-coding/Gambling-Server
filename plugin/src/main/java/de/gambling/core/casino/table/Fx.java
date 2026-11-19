@@ -23,6 +23,11 @@ public final class Fx {
         return new Quaternionf().rotateY((float) Math.toRadians(-yawDeg)).rotateX((float) Math.toRadians(-90));
     }
 
+    /** Karte schräg aufgestellt (tilt Grad aus der Waagerechten), Bildseite zeigt in Blickrichtung yaw+180. */
+    public static Quaternionf tilted(float yawDeg, float tiltDeg) {
+        return new Quaternionf().rotateY((float) Math.toRadians(-yawDeg)).rotateX((float) Math.toRadians(-90 + tiltDeg));
+    }
+
     public static Transformation transform(Quaternionf rot, float scale) {
         return new Transformation(new Vector3f(), rot, new Vector3f(scale, scale, scale), new Quaternionf());
     }

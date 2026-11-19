@@ -127,7 +127,7 @@ public final class BaccaratTable extends CardTable {
     }
 
     private Location cardLoc(boolean banker, int i) {
-        return new Location(world, cx + 0.5 - 0.5 + i * 0.36, topY + 1.02 + i * 0.002, banker ? cz - 0.5 : cz + 0.9);
+        return new Location(world, cx + 0.5 - 0.6 + i * 0.42, topY + 1.02 + i * 0.002, banker ? cz - 0.5 : cz + 0.9);
     }
 
     private void deal() {
@@ -148,7 +148,7 @@ public final class BaccaratTable extends CardTable {
             List<Card> hand = o[0] == 0 ? round.player() : round.banker();
             if (o[1] >= hand.size()) continue;
             steps.add(() -> {
-                ItemDisplay d = Fx.item(shoeLoc(), PackItems.card(hand.get(o[1])), Fx.flat(0), 0.62f);
+                ItemDisplay d = Fx.item(shoeLoc(), PackItems.card(hand.get(o[1])), Fx.flat(0), 0.75f);
                 cards.add(d);
                 Location t = cardLoc(o[0] == 1, o[1]);
                 plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (d.isValid()) d.teleport(t); }, 2L);

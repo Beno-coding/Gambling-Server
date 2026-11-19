@@ -92,7 +92,7 @@ public final class TableManager implements Listener {
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {
         if (tag.equals(de.gambling.core.casino.CrashGame.IT_CASHOUT)) {
-            plugin.crash().cashOut(p);
+            plugin.crash().useItem(p);
             return true;
         }
         if (poker != null && poker.isAt(p)) return poker.handle(p, tag);

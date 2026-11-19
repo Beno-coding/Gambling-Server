@@ -176,8 +176,10 @@ public final class PokerTable {
         inv.clear();
         PokerEngine.Player ep = engine != null && !engine.finished() ? engine.find(p.getUniqueId().toString()) : null;
         if (ep != null && ep.hole.size() == 2) {
-            inv.setItem(0, PackItems.card(ep.hole.get(0)));
-            inv.setItem(1, PackItems.card(ep.hole.get(1)));
+            // Karten NICHT in die Hand (die anderen würden sie sehen) – nur als Text
+            Card a = ep.hole.get(0), b = ep.hole.get(1);
+            inv.setItem(0, Items.of(Material.BOOK, "<white><b>Deine Hand:</b> " + (a.red() ? "<red>" : "<white>") + a.label()
+                    + " " + (b.red() ? "<red>" : "<white>") + b.label(), "Deine Karten liegen aufgestellt vor dir –", "nur du siehst die Vorderseite."));
         }
         if (ep != null && engine.current() == ep) {
             boolean check = engine.canCheck(ep);
@@ -324,10 +326,23 @@ public final class PokerTable {
             for (Seat s : handSeats) {
                 final int card = r;
                 steps.add(() -> {
-                    ItemDisplay d = Fx.item(dealerLoc(), PackItems.cardBack(), Fx.flat(s.south ? 0 : 180), 0.55f);
+                    // Öffentlich: Rückseite (für alle außer dem Besitzer)
+                    ItemDisplay d = Fx.item(dealerLoc(), PackItems.cardBack(), Fx.flat(s.south ? 0 : 180), 0.6f);
                     s.holeCards.add(d);
                     Location t = s.holeLoc(card);
                     plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (d.isValid()) d.teleport(t); }, 2L);
+                    // Privat: aufgestellte Bildseite nur für den Besitzer
+                    Player owner = s.player;
+                    PokerEngine.Player ep = owner == null ? null : engine.find(owner.getUniqueId().toString());
+                    if (owner != null && ep != null && ep.hole.size() > card) {
+                        owner.hideEntity(plugin, d);
+                        ItemDisplay f = Fx.item(dealerLoc(), PackItems.card(ep.hole.get(card)), Fx.tilted(s.south ? 0 : 180, 40), 0.7f);
+                        f.setVisibleByDefault(false);
+                        owner.showEntity(plugin, f);
+                        s.privateCards.add(f);
+                        Location ft = t.clone().add(0, 0.12, 0);
+                        plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (f.isValid()) f.teleport(ft); }, 2L);
+                    }
                     world.playSound(t, Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.2f);
                 });
             }
@@ -349,9 +364,9 @@ public final class PokerTable {
         // Gemeinschaftskarten nachlegen
         List<Card> b = engine.board();
         for (int i = board.size(); i < b.size(); i++) {
-            ItemDisplay d = Fx.item(dealerLoc(), PackItems.card(b.get(i)), Fx.flat(0), 0.6f);
+            ItemDisplay d = Fx.item(dealerLoc(), PackItems.card(b.get(i)), Fx.flat(0), 0.85f);
             board.add(d);
-            Location t = new Location(world, cx + 0.5 + (i - 2) * 0.55, topY + 1.02, cz + 0.5);
+            Location t = new Location(world, cx + 0.5 + (i - 2) * 0.64, topY + 1.02, cz + 0.5);
             int delay = 2 + (i >= 3 ? 0 : i * 4);
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (d.isValid()) d.teleport(t); }, delay);
             world.playSound(t, Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
@@ -381,7 +396,14 @@ public final class PokerTable {
                 PokerEngine.Player ep = e.players().get(i);
                 Seat s = handSeats[i];
                 if (ep.folded) continue;
-                for (int k = 0; k < s.holeCards.size() && k < ep.hole.size(); k++) s.holeCards.get(k).setItemStack(PackItems.card(ep.hole.get(k)));
+                for (ItemDisplay f : s.privateCards) f.remove();
+                s.privateCards.clear();
+                for (int k = 0; k < s.holeCards.size() && k < ep.hole.size(); k++) {
+                    ItemDisplay back = s.holeCards.get(k);
+                    back.setItemStack(PackItems.card(ep.hole.get(k)));
+                    back.setTransformation(Fx.transform(Fx.tilted(s.south ? 0 : 180, 25), 0.7f));
+                    if (s.player != null) s.player.showEntity(plugin, back);
+                }
             }
         }
         // Gewinner melden
@@ -450,8 +472,11 @@ public final class PokerTable {
             case RIVER -> "River";
             case SHOWDOWN -> "Showdown";
         };
-        String txt = pot > 0 ? "<gold><b>Pott: " + Msg.coins(pot) + " ⛃</b>\n<gray>" + street : "<gold><b>POKER</b>\n<gray>Texas Hold'em • Blinds " + sb() + "/" + bb();
-        if (potLabel == null || !potLabel.isValid()) potLabel = Fx.text(new Location(world, cx + 0.5, topY + 1.9, cz + 0.5), Msg.mm(txt), 0.7f);
+        StringBuilder boardTxt = new StringBuilder();
+        if (engine != null) for (Card c : engine.board()) boardTxt.append(c.red() ? "<red>" : "<white>").append(c.label()).append(" ");
+        String txt = pot > 0 ? "<gold><b>Pott: " + Msg.coins(pot) + " ⛃</b>\n<gray>" + street
+                + (boardTxt.length() > 0 ? "\n<b>" + boardTxt.toString().trim() + "</b>" : "") : "<gold><b>POKER</b>\n<gray>Texas Hold'em • Blinds " + sb() + "/" + bb();
+        if (potLabel == null || !potLabel.isValid()) potLabel = Fx.text(new Location(world, cx + 0.5, topY + 2.1, cz + 0.5), Msg.mm(txt), 0.8f);
         else potLabel.text(Msg.mm(txt));
     }
 
@@ -493,7 +518,7 @@ public final class PokerTable {
         Player player;
         Entity chair;
         long stack;
-        final List<ItemDisplay> holeCards = new ArrayList<>(), betChips = new ArrayList<>();
+        final List<ItemDisplay> holeCards = new ArrayList<>(), betChips = new ArrayList<>(), privateCards = new ArrayList<>();
         long shownBet = -1;
         TextDisplay label;
 
@@ -541,6 +566,8 @@ public final class PokerTable {
         void clearCards() {
             for (ItemDisplay d : holeCards) d.remove();
             holeCards.clear();
+            for (ItemDisplay d : privateCards) d.remove();
+            privateCards.clear();
             setBet(0);
         }
     }

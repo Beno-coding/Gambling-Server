@@ -147,12 +147,12 @@ public final class Spleef implements CommandExecutor {
             case WAITING -> {
                 if (queue.size() >= 2) {
                     state = State.COUNTDOWN;
-                    timer = 15;
+                    timer = 5;
                 }
             }
             case COUNTDOWN -> {
                 if (queue.size() < 2) { state = State.WAITING; updateLabel(); return; }
-                if (timer == 15 || timer <= 5) broadcastArena("Spleef startet in <yellow>" + timer + "</yellow> Sekunden ...");
+                broadcastArena("Spleef startet in <yellow>" + timer + "</yellow> Sekunden ...");
                 if (--timer <= 0) start();
             }
             case RUNNING -> {

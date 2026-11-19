@@ -84,14 +84,42 @@ public final class CrashGame {
         plugin.jackpot().onBet(p, stake);
         bets.put(p.getUniqueId(), stake);
         Msg.send(p, "Crash: " + Msg.money(stake) + " gesetzt. <gray>Aussteigen mit dem <green>grünen Item</green> in der Hotbar oder <yellow>/crash</yellow>.");
-        if (plugin.worlds().isHub(p.getWorld()) && !plugin.tables().seated(p)) {
-            p.getInventory().setItem(2, cashoutItem());
-        }
+        refreshItem(p);
         return true;
     }
 
-    private ItemStack cashoutItem() {
-        return Items.tagged(Items.glow(Items.of(Material.LIME_DYE, "<green><b>AUSSTEIGEN</b> <gray>(Rechtsklick)", "Crash: jetzt Gewinn mitnehmen")), IT_CASHOUT);
+    /** Das Crash-Item für die Hotbar – zeigt immer den aktuellen Zustand. */
+    private ItemStack itemFor(Player p) {
+        UUID id = p.getUniqueId();
+        boolean bet = bets.containsKey(id), out = cashed.containsKey(id);
+        return switch (state) {
+            case BETTING -> bet
+                    ? Items.tagged(Items.of(Material.FIREWORK_ROCKET, "<green><b>Crash: gesetzt</b> <gray>" + Msg.money(bets.get(id)) + " – Start in " + Math.max(0, 10 - ticks / 20) + "s"), IT_CASHOUT)
+                    : Items.tagged(Items.glow(Items.of(Material.FIREWORK_ROCKET, "<light_purple><b>Crash: Setzen</b> <gray>(" + Msg.money(CasinoGui.lastBet(plugin, p)) + ")",
+                    "Rechtsklick: mit deinem Einsatz mitfliegen", "Shift + Rechtsklick: Einsatz ändern")), IT_CASHOUT);
+            case FLYING -> bet && !out
+                    ? Items.tagged(Items.glow(Items.of(Material.LIME_DYE, "<green><b>AUSSTEIGEN bei " + fmt(current) + "x</b> <gold>(+" + Msg.coins(Crash.payout(bets.get(id), current) - bets.get(id)) + " ⛃)",
+                    "Rechtsklick: Gewinn mitnehmen")), IT_CASHOUT)
+                    : Items.tagged(Items.of(Material.FIREWORK_ROCKET, "<gray>Crash: Rakete fliegt (" + fmt(current) + "x) – nächste Runde gleich"), IT_CASHOUT);
+            case CRASHED -> Items.tagged(Items.of(Material.FIREWORK_ROCKET, "<red>Crash: bei " + fmt(crashAt) + "x explodiert – gleich geht's weiter"), IT_CASHOUT);
+        };
+    }
+
+    /** Hotbar-Klick auf das Crash-Item. */
+    public void useItem(Player p) {
+        if (!p.getWorld().equals(world)) return;
+        if (p.isSneaking()) {
+            new CrashGui(plugin, p).open(p);
+            return;
+        }
+        if (state == State.FLYING && hasBet(p)) cashOut(p);
+        else if (state == State.BETTING && !hasBet(p)) placeBet(p, CasinoGui.lastBet(plugin, p));
+        else if (state == State.BETTING) Msg.send(p, "Du bist dabei – Start in " + Math.max(0, 10 - ticks / 20) + "s.");
+        else Msg.send(p, "<gray>Warte auf die nächste Runde.");
+    }
+
+    private void updateItems() {
+        for (Player p : world.getPlayers()) refreshItem(p);
     }
 
     public void cashOut(Player p) {
@@ -109,12 +137,7 @@ public final class CrashGame {
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
         p.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<green><b>" + fmt(m) + "x</b>"), Msg.mm("<gold>+" + Msg.money(pay - stake))));
         broadcastCasino("<yellow>" + p.getName() + "</yellow> steigt bei <green>" + fmt(m) + "x</green> aus (+" + Msg.money(pay - stake) + ")");
-        removeCashoutItem(p);
-    }
-
-    private void removeCashoutItem(Player p) {
-        ItemStack it = p.getInventory().getItem(2);
-        if (IT_CASHOUT.equals(Items.tag(it))) p.getInventory().setItem(2, null);
+        refreshItem(p);
     }
 
     static String fmt(double m) {
@@ -127,6 +150,7 @@ public final class CrashGame {
 
     private void tick() {
         ticks += 2;
+        if (ticks % 10 == 0) updateItems();
         // Bossbar für alle im Casino
         Set<UUID> now = new HashSet<>();
         for (Player p : world.getPlayers()) {
@@ -187,6 +211,7 @@ public final class CrashGame {
 
     private void crash() {
         state = State.CRASHED;
+        updateItems();
         ticks = 0;
         history.addFirst(crashAt);
         while (history.size() > 8) history.removeLast();
@@ -207,7 +232,7 @@ public final class CrashGame {
             Player p = plugin.getServer().getPlayer(e.getKey());
             if (p != null) {
                 Msg.send(p, "<red>✸ Gecrasht bei " + fmt(crashAt) + "x – " + Msg.money(e.getValue()) + " verloren.");
-                removeCashoutItem(p);
+                refreshItem(p);
             }
         }
     }
@@ -241,6 +266,9 @@ public final class CrashGame {
 
     /** Zum Wiederherstellen des Hotbar-Items, z.B. nachdem das Hub-Kit neu gegeben wurde. */
     public void refreshItem(Player p) {
-        if (hasBet(p) && !cashed.containsKey(p.getUniqueId()) && state != State.CRASHED) p.getInventory().setItem(2, cashoutItem());
+        if (!p.getWorld().equals(world) || plugin.tables().seated(p) || de.gambling.core.lobby.HubListener.isBuilder(p)) return;
+        if (p.getGameMode() != org.bukkit.GameMode.ADVENTURE) return;
+        ItemStack now = itemFor(p), old = p.getInventory().getItem(2);
+        if (old == null || !old.isSimilar(now)) p.getInventory().setItem(2, now);
     }
 }

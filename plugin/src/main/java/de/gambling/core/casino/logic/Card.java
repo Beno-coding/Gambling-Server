@@ -4,7 +4,7 @@ package de.gambling.core.casino.logic;
 public record Card(int rank, int suit) {
 
     private static final String[] SUITS = {"♠", "♥", "♦", "♣"};
-    private static final String[] RANKS = {"?", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "B", "D", "K"};
+    private static final String[] RANKS = {"?", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
 
     public Card {
         if (rank < 1 || rank > 13 || suit < 0 || suit > 3) throw new IllegalArgumentException("Karte ungültig");

@@ -106,10 +106,10 @@ echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **ph
 | **Baccarat-Tisch** | **Gemeinsame Runde:** jeder setzt per Hotbar auf *Spieler*, *Unentschieden* oder *Bank*, nach der Wettphase wird einmal in der Tischmitte für alle ausgeteilt. |
 | **Roulette** | **Gemeinsame Runde:** Wetten wählen (auch mehrere), 15 s Wettfenster für alle am Tisch, dann dreht sich das echte Rad einmal für alle. |
 | **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
-| **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen, Hand steht in der Hotbar (Fold / Check-Call / Raise / All-in). Blinds 10/20. |
+| **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen. Deine 2 Karten stehen vor dir – **nur du siehst die Vorderseite**. Hotbar: Fold / Check-Call / Raise / All-in. Blinds 10/20. |
 | **Münzwurf** | Über `/games`. |
 | **Pferderennen** | Durch die Tür in der Ostwand zur Rennbahn: beim Buchmacher auf eines von 6 Pferden wetten (eigene Quoten), 30 s später geht's los. |
-| **Crash** | `/crash` oder über `/games`: Einsatz setzen, die Rakete steigt (Bossbar), mit dem grünen Item rechtzeitig aussteigen – bis 100x. |
+| **Crash** | Raketen-Item in der Hotbar (Slot 3): Rechtsklick = setzen, während des Flugs = aussteigen, Shift = Einsatz ändern. Bis 100x. |
 | **Glücksrad** | Großes Rad an der Nordwand: Feld wählen (2x–24x), das Rad dreht sich. |
 | **Duell** | `/cf <spieler> <betrag>` – Münzwurf gegen einen Freund, Gewinner nimmt alles. |
 | **Jackpot** | 1 % jedes Einsatzes landet im Jackpot – 3 Nethersterne am Automaten oder pures Glück gewinnt ihn. |

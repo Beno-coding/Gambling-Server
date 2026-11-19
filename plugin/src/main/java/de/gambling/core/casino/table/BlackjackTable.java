@@ -357,11 +357,11 @@ public final class BlackjackTable extends CardTable {
     // ------------------------------------------------------------------ Darstellung
 
     private Location dealerCardLoc(int i) {
-        return new Location(world, cx + 0.5 - 0.8 + i * 0.36, topY + 1.02 + i * 0.002, cz - 0.9);
+        return new Location(world, cx + 0.5 - 0.9 + i * 0.42, topY + 1.02 + i * 0.002, cz - 0.9);
     }
 
     private void dealerCard(int i, org.bukkit.inventory.ItemStack face) {
-        ItemDisplay d = Fx.item(shoeLoc(), face, Fx.flat(0), 0.62f);
+        ItemDisplay d = Fx.item(shoeLoc(), face, Fx.flat(0), 0.75f);
         dealerCards.add(d);
         Location t = dealerCardLoc(i);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (d.isValid()) d.teleport(t); }, 2L);
@@ -383,7 +383,9 @@ public final class BlackjackTable extends CardTable {
             case PUSH -> "<yellow>Push";
             case LOSE -> "<red>Verloren";
         } : h.cards.bust() ? "<red>Überkauft" : h.done ? "<gray>hält" : turn ? "<yellow>ist dran ..." : "<gray>wartet";
-        label(s, (turn ? "<yellow><b>▶ " : "<white><b>") + name(h.id) + "</b>\n<aqua>" + h.cards.value()
+        StringBuilder ct = new StringBuilder();
+        for (Card c : h.cards.cards()) ct.append(c.red() ? "<red>" : "<white>").append(c.label()).append(" ");
+        label(s, (turn ? "<yellow><b>▶ " : "<white><b>") + name(h.id) + "</b>\n" + ct.toString().trim() + " <dark_gray>= <aqua>" + h.cards.value()
                 + (h.cards.soft() ? " <gray>(soft)" : "") + " <dark_gray>• <gold>" + Msg.coins(h.bet) + " ⛃\n" + status);
     }
 

@@ -103,6 +103,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Roulette**: gemeinsames Wettfenster (mehrere Wetten pro Spieler), das Rad dreht sich einmal für alle
 - [x] Resourcepack: `public-url` auch ohne `http://`, verwendete Adresse wird beim Start geloggt
 
+## ✅ Iteration 19 – Feedback-Runde
+- [x] **Poker**: eigene Karten nicht mehr in der Hand (andere konnten sie sehen) – sie stehen aufgestellt vor dir, Vorderseite **nur für dich sichtbar**, alle anderen sehen Rückseiten; Aufdecken beim Showdown
+- [x] Gemeinschaftskarten größer & weiter auseinander, Kartentext über dem Pott (z.B. `A♥ K♠ 7♦`); Blackjack-/Baccarat-Karten größer, Kartentext über jedem Platz
+- [x] Karten heißen jetzt J/Q/K wie auf den Texturen
+- [x] **Spleef**: Countdown 5 s
+- [x] **Crash-Item in der Hotbar** (Casino, Slot 3): Rechtsklick = setzen / aussteigen, Shift = Einsatz ändern, zeigt Countdown & aktuellen Gewinn
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

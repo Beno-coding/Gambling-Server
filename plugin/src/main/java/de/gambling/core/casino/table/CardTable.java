@@ -195,7 +195,7 @@ public abstract class CardTable {
     /** Wirft eine Karte vom Schuh an die Position (top=true -> Dealer-/Bank-Reihe). */
     protected ItemDisplay throwCard(Seat s, boolean top, int index, ItemStack face) {
         dealerLook(s);
-        ItemDisplay d = Fx.item(shoeLoc(), face, Fx.flat(0), 0.62f);
+        ItemDisplay d = Fx.item(shoeLoc(), face, Fx.flat(0), 0.75f);
         (top ? s.topCards : s.bottomCards).add(d);
         Location target = s.cardLoc(top, index);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
@@ -209,11 +209,11 @@ public abstract class CardTable {
     protected void flip(ItemDisplay d, ItemStack face) {
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(4);
-        d.setTransformation(Fx.transform(new org.joml.Quaternionf().rotateX((float) Math.toRadians(-90)).rotateY((float) Math.PI / 2), 0.62f));
+        d.setTransformation(Fx.transform(new org.joml.Quaternionf().rotateX((float) Math.toRadians(-90)).rotateY((float) Math.PI / 2), 0.75f));
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             d.setItemStack(face);
             d.setInterpolationDelay(0);
-            d.setTransformation(Fx.transform(Fx.flat(0), 0.62f));
+            d.setTransformation(Fx.transform(Fx.flat(0), 0.75f));
         }, 4L);
         world.playSound(d.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.8f);
     }
@@ -311,7 +311,7 @@ public abstract class CardTable {
 
         Location cardLoc(boolean top, int i) {
             double z = top ? cz - 0.9 : cz + 1.2;
-            return new Location(world, x + 0.2 + i * 0.32, topY + 1.02 + i * 0.002, z);
+            return new Location(world, x + 0.15 + i * 0.4, topY + 1.02 + i * 0.002, z);
         }
 
         Location chipLoc() {
