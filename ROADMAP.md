@@ -17,7 +17,16 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Tablist mit Header/Footer, Online-Zähler, Ping, farbiger Bereichs-Punkt vor dem Namen
 - [x] Windows-Fixes: setup.ps1 (PowerShell 5.1), start.bat (veraltetes Java-Flag)
 
+## ✅ Iteration 3 – Casino wie eine Mod
+- [x] Eigenes Resourcepack (aus Code generiert): 52 Karten + Rückseite, Chips, Roulette-Rad, Kugel, Filz-Menüs
+- [x] Eingebauter Webserver liefert das Pack aus, Fallback auf Papier ohne Pack
+- [x] Menüs mit echten Karten, Chip-Einsatzleiste, Filz-Hintergrund
+- [x] **Blackjack-Tisch physisch**: hinsetzen (Hocker), Karten fliegen auf den Tisch, Dealer-Karte wird umgedreht, Chips-Stapel, Hotbar-Steuerung, Anzeige über dem Platz, 3 Plätze
+- [x] **Roulette-Rad physisch**: Rad dreht sich auf dem Tisch, Kugel läuft aus und landet im richtigen Fach
+
 ## ⏳ Als Nächstes
+- [ ] **Baccarat-Tisch physisch** (Karten für Spieler/Bank auf dem Tisch) + Slot-Automaten mit sichtbaren Walzen
+- [ ] **Dealer-Animationen**: Villager schaut zum Spieler, Chips werden bei Gewinn zum Spieler geschoben
 - [ ] **Screenshots** der Lobby & des Casinos für die README (Headless-Render)
 - [ ] **Casino 2.0**: Glücksrad (großes Rad an der Wand), Crash-Spiel, Poker gegen Freunde (Texas Hold'em, 2–6 Spieler), PvP-Münzwurf (`/cf <spieler> <betrag>`)
 - [ ] **Jackpot-Pool**: Teil jedes Einsatzes geht in einen Server-Jackpot, Anzeige als Hologramm

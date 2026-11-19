@@ -1,0 +1,53 @@
+const mineflayer = require('mineflayer');
+const { execFileSync } = require('child_process');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rcon = c => execFileSync('python3', ['-I', require('path').join(__dirname, 'rcon.py'), c]).toString().trim();
+const bot = mineflayer.createBot({ host: '127.0.0.1', username: 'TableBot', version: '1.21.11' });
+const ok = (c, m) => console.log(c ? 'PASS' : 'FAIL', m);
+bot.on('messagestr', m => console.log('[CHAT]', m));
+bot.on('error', e => console.log('ERR', e.message));
+bot._client.on('add_resource_pack', d => { for (const r of [3, 4, 0]) bot._client.write('resource_pack_receive', { uuid: d.uuid, result: r }); });
+const near = (name, x, z, r = 3) => Object.values(bot.entities).filter(e => e.name === name && Math.hypot(e.position.x - x, e.position.z - z) < r);
+bot.once('spawn', async () => {
+  try {
+    await sleep(3000);
+    rcon('eco set TableBot 5000');
+    rcon('execute in minecraft:casino run tp TableBot 18.5 65 -4.5 180 0');
+    await sleep(2500);
+    console.log('displays am BJ-Tisch vor Start:', near('item_display', 18.5, -8.5, 4).length);
+    const inter = near('interaction', 18.5, -8.5, 1)[0];
+    ok(!!inter, 'Klickfläche Blackjack gefunden');
+    bot.activateEntity(inter); await sleep(1500);
+    ok(!!bot.vehicle, 'sitzt am Tisch (Vehicle)');
+    console.log('hotbar', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
+    ok(bot.inventory.slots[40]?.name === 'emerald', 'Austeilen-Item in Slot 4');
+    bot.setQuickBarSlot(4); await sleep(200);
+    bot.activateItem(); await sleep(3500);
+    const cards = near('item_display', 18.5, -8.5, 4).length;
+    console.log('Displays nach Austeilen:', cards);
+    ok(cards >= 5, 'Karten + Chips liegen auf dem Tisch');
+    console.log('hotbar im Spiel', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
+    if (bot.inventory.slots[40]?.name === 'red_dye') { bot.setQuickBarSlot(4); await sleep(200); bot.activateItem(); }
+    await sleep(6000);
+    ok(bot.inventory.slots[40]?.name === 'emerald', 'Runde vorbei, wieder Austeilen-Item');
+    // Aufstehen
+    bot.setQuickBarSlot(6); await sleep(200); bot.activateItem(); await sleep(1500);
+    console.log('server vehicle:', rcon('execute as TableBot on vehicle run say HASVEHICLE') || 'keins');
+    ok(!/HASVEHICLE =>.+/.test(rcon('execute as TableBot on vehicle run say HASVEHICLE')), 'Server: sitzt nicht mehr');
+    console.log('vehicle', !!bot.vehicle, 'inv', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
+    ok(bot.inventory.slots[36]?.name === 'compass', 'aufgestanden, Hub-Items zurück');
+    console.log('Displays nach Aufstehen:', near('item_display', 18.5, -8.5, 4).length);
+
+    // Roulette
+    rcon('execute in minecraft:casino run tp TableBot -17.5 65 -4.5 180 0'); await sleep(2000);
+    ok(/Count: 2/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=-17.5,y=66,z=-8.5,distance=..2]')), 'Roulette-Rad + Kugel vorhanden');
+    const ri = near('interaction', -17.5, -8.5, 1)[0];
+    const w = await new Promise(r => { bot.once('windowOpen', r); bot.activateEntity(ri); });
+    await bot.clickWindow(19, 0, 0); await sleep(1000);
+    ok(!bot.currentWindow, 'Menü schließt für echte Drehung');
+    const ball = near('item_display', -17.5, -8.5, 2).map(e => e.position.clone());
+    await sleep(8000);
+    console.log('nach Drehung Fenster offen:', !!bot.currentWindow);
+  } catch (e) { console.log('EXC', e); }
+  bot.quit(); setTimeout(() => process.exit(0), 300);
+});

@@ -104,6 +104,25 @@ public final class RouletteGui extends CasinoGui {
         Msg.send(player, "Einsatz " + Msg.money(stake) + " auf <yellow>" + bet.label() + "</yellow> – rien ne va plus!");
         drawBetPanel();
 
+        // Am Tisch: echtes Rad drehen und zuschauen lassen
+        var wheel3d = plugin.tables().wheel();
+        if (wheel3d != null && !wheel3d.spinning() && wheel3d.near(player.getLocation(), 9)) {
+            player.closeInventory();
+            player.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<gold>Rien ne va plus!"), Msg.mm("<gray>" + bet.label() + " • " + Msg.money(stake))));
+            wheel3d.spin(target, () -> {
+                wheelPos = target;
+                drawWheel();
+                int n = Roulette.WHEEL[target];
+                result(bet, stake, n);
+                player.showTitle(net.kyori.adventure.title.Title.title(Msg.mm(colorName(n)), Msg.mm(Roulette.wins(bet, n) ? "<green>Gewonnen!" : "<red>Verloren")));
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline() && player.getOpenInventory().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING
+                            && plugin.worlds().casino().equals(player.getWorld())) open(player);
+                }, 40L);
+            });
+            return;
+        }
+
         new BukkitRunnable() {
             int done = 0;
             int wait = 0;
@@ -119,20 +138,27 @@ public final class RouletteGui extends CasinoGui {
                 wait = left > 25 ? 0 : left > 12 ? 1 : left > 5 ? 3 : 5;
                 if (done >= steps) {
                     cancel();
-                    int n = Roulette.WHEEL[wheelPos];
-                    HISTORY.addFirst(n);
-                    while (HISTORY.size() > 10) HISTORY.removeLast();
-                    busy = false;
-                    Msg.send(player, "Die Kugel fällt auf " + switch (Roulette.color(n)) {
-                        case RED -> "<red><b>" + n + " Rot</b>";
-                        case BLACK -> "<dark_gray><b>" + n + " Schwarz</b>";
-                        case GREEN -> "<green><b>0 Grün</b>";
-                    });
-                    settle("Roulette", Roulette.payout(bet, n, stake), stake);
-                    drawHistory();
+                    result(bet, stake, Roulette.WHEEL[wheelPos]);
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private static String colorName(int n) {
+        return switch (Roulette.color(n)) {
+            case RED -> "<red><b>" + n + " Rot</b>";
+            case BLACK -> "<dark_gray><b>" + n + " Schwarz</b>";
+            case GREEN -> "<green><b>0 Grün</b>";
+        };
+    }
+
+    private void result(Roulette.Bet bet, long stake, int n) {
+        HISTORY.addFirst(n);
+        while (HISTORY.size() > 10) HISTORY.removeLast();
+        busy = false;
+        Msg.send(player, "Die Kugel fällt auf " + colorName(n));
+        settle("Roulette", Roulette.payout(bet, n, stake), stake);
+        drawHistory();
     }
 
     /** Untermenü zur Zahlenwahl. */

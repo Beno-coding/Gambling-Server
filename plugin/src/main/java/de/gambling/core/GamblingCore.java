@@ -6,6 +6,7 @@ import de.gambling.core.attack.DailyCommand;
 import de.gambling.core.attack.SellCommand;
 import de.gambling.core.casino.CasinoListener;
 import de.gambling.core.casino.GamesCommand;
+import de.gambling.core.casino.table.TableManager;
 import de.gambling.core.economy.Economy;
 import de.gambling.core.economy.MoneyCommands;
 import de.gambling.core.gui.GuiListener;
@@ -32,6 +33,7 @@ public final class GamblingCore extends JavaPlugin {
     private AttackStateStore attackStates;
     private Travel travel;
     private ResourcePackService resourcePack;
+    private TableManager tables;
 
     public static GamblingCore get() {
         return instance;
@@ -60,6 +62,9 @@ public final class GamblingCore extends JavaPlugin {
         resourcePack = new ResourcePackService(this);
         resourcePack.start();
         pm.registerEvents(resourcePack, this);
+        tables = new TableManager(this);
+        tables.start();
+        pm.registerEvents(tables, this);
         HudManager hud = new HudManager(this);
         pm.registerEvents(hud, this);
 
@@ -87,6 +92,7 @@ public final class GamblingCore extends JavaPlugin {
     public void onDisable() {
         if (economy != null) economy.save();
         if (resourcePack != null) resourcePack.stop();
+        if (tables != null) tables.stop();
         if (attackStates != null) {
             // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.
             attackStates.flush();
@@ -108,4 +114,5 @@ public final class GamblingCore extends JavaPlugin {
     public AttackStateStore attackStates() { return attackStates; }
     public Travel travel() { return travel; }
     public ResourcePackService resourcePack() { return resourcePack; }
+    public TableManager tables() { return tables; }
 }

@@ -1,0 +1,74 @@
+package de.gambling.core.casino.table;
+
+import de.gambling.core.GamblingCore;
+import de.gambling.core.world.CasinoBuilder;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+
+/** Verwaltet die physischen Spieltische im Casino. */
+public final class TableManager implements Listener {
+
+    private final GamblingCore plugin;
+    private BlackjackTable blackjack;
+    private RouletteWheel3D wheel;
+
+    public TableManager(GamblingCore plugin) {
+        this.plugin = plugin;
+    }
+
+    public void start() {
+        World casino = plugin.worlds().casino();
+        // Reste vom letzten Lauf entfernen
+        for (Entity e : casino.getEntities()) if (e.getScoreboardTags().contains(Fx.TAG)) e.remove();
+        blackjack = new BlackjackTable(plugin, casino, CasinoBuilder.BJ_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BJ_Z);
+        wheel = new RouletteWheel3D(plugin, new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2.02, CasinoBuilder.ROULETTE_Z + 0.5));
+        // Chunk muss geladen sein, damit die Displays erscheinen
+        casino.getChunkAt(CasinoBuilder.ROULETTE_X >> 4, CasinoBuilder.ROULETTE_Z >> 4).load();
+        wheel.spawn();
+    }
+
+    public void stop() {
+        if (blackjack != null) blackjack.cleanup();
+        if (wheel != null) wheel.remove();
+    }
+
+    public BlackjackTable blackjack() { return blackjack; }
+    public RouletteWheel3D wheel() { return wheel; }
+
+    /** Hotbar-Item eines Tisches benutzt. */
+    public boolean handleItem(Player p, String tag) {
+        return blackjack != null && blackjack.handle(p, tag);
+    }
+
+    public boolean seated(Player p) {
+        return blackjack != null && blackjack.isAt(p);
+    }
+
+    @EventHandler
+    public void onDismount(EntityDismountEvent e) {
+        if (e.getEntity() instanceof Player p && seated(p)) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> blackjack.leave(p, true));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onTeleport(PlayerTeleportEvent e) {
+        if (!seated(e.getPlayer())) return;
+        if (!e.getTo().getWorld().equals(e.getFrom().getWorld()) || e.getTo().distanceSquared(e.getFrom()) > 16) {
+            blackjack.leave(e.getPlayer(), false);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        if (seated(e.getPlayer())) blackjack.leave(e.getPlayer(), false);
+    }
+}

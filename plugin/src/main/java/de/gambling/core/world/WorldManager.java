@@ -48,10 +48,11 @@ public final class WorldManager {
             LobbyBuilder.build(lobby);
             data.set("built.lobby", true);
         }
-        if (!data.getBoolean("built.casino")) {
-            plugin.getLogger().info("Baue Casino...");
+        if (!data.getBoolean("built.casino") || data.getInt("built.casino-version", 1) < CasinoBuilder.VERSION) {
+            plugin.getLogger().info("Baue Casino (Version " + CasinoBuilder.VERSION + ")...");
             CasinoBuilder.build(casino);
             data.set("built.casino", true);
+            data.set("built.casino-version", CasinoBuilder.VERSION);
         }
         attackSpawn = data.getLocation("attack.spawn");
         if (attackSpawn == null || attackSpawn.getWorld() == null) {

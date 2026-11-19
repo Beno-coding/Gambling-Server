@@ -147,7 +147,7 @@ public final class HubListener implements Listener {
                 case HubKit.NAVIGATOR -> new NavigatorGui(plugin, p).open(p);
                 case HubKit.GAMES -> GamesMenu.openChecked(plugin, p);
                 case HubKit.WALLET -> p.performCommand("money");
-                default -> {}
+                default -> plugin.tables().handleItem(p, tag);
             }
             return;
         }

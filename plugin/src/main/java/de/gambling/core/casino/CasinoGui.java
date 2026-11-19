@@ -37,6 +37,12 @@ public abstract class CasinoGui extends Gui {
         this.bet = clamp(LAST_BET.getOrDefault(player.getUniqueId(), minBet() * 10));
     }
 
+    /** Zuletzt gewählter Einsatz eines Spielers (für Tische ohne Menü). */
+    public static long lastBet(GamblingCore plugin, Player p) {
+        long min = plugin.getConfig().getLong("casino.min-bet", 10), max = plugin.getConfig().getLong("casino.max-bet", 100000);
+        return Math.max(min, Math.min(max, LAST_BET.getOrDefault(p.getUniqueId(), min * 10)));
+    }
+
     protected long minBet() { return plugin.getConfig().getLong("casino.min-bet", 10); }
     protected long maxBet() { return plugin.getConfig().getLong("casino.max-bet", 100000); }
 

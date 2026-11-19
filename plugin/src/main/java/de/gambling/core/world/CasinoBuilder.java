@@ -18,6 +18,10 @@ import static de.gambling.core.util.Msg.mm;
 public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
+    /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
+    public static final int VERSION = 2;
+    public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
+    public static final int BJ_X = 18, BJ_Z = -9;
     static final int X = 30, Z = 20, H = 13;
 
     public static Location spawn(World w) {
@@ -76,16 +80,17 @@ public final class CasinoBuilder {
 
         // --- Spieltische ---
         table(c, -18, -9, Material.GREEN_CONCRETE, Material.DARK_OAK_PLANKS);
-        rouletteWheel(c, -18, -9);
+        // Das echte Rad liegt als Display-Entity auf dem Tisch (TableManager)
         dealer(w, -18, -12, "roulette", "<red><b>Roulette</b>", Villager.Profession.CLERIC);
         c.clickArea(-17.5, FLOOR + 1, -8.5, 5f, 1.3f, "roulette");
         c.hologram(-17.5, FLOOR + 4.6, -8.5, mm("<red><b>ROULETTE</b>\n<gray>Rot, Schwarz, Zahlen – bis 36x"), 1.2f);
 
         table(c, 18, -9, Material.GREEN_CONCRETE, Material.SPRUCE_PLANKS);
-        cardsOnTable(c, 18, -9);
+        c.set(20, FLOOR + 2, -10, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
+        for (int sx = 16; sx <= 20; sx += 2) c.set(sx, FLOOR + 1, -6, "minecraft:spruce_stairs[facing=south]"); // Hocker
         dealer(w, 18, -12, "blackjack", "<dark_gray><b>Blackjack</b>", Villager.Profession.LIBRARIAN);
         c.clickArea(18.5, FLOOR + 1, -8.5, 5f, 1.3f, "blackjack");
-        c.hologram(18.5, FLOOR + 4.6, -8.5, mm("<white><b>BLACKJACK</b>\n<gray>Schlag den Dealer – 21!"), 1.2f);
+        c.hologram(18.5, FLOOR + 4.6, -8.5, mm("<white><b>BLACKJACK</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.2f);
 
         table(c, -18, 7, Material.BLUE_CONCRETE, Material.GOLD_BLOCK);
         cardsOnTable(c, -18, 7);
