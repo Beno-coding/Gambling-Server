@@ -85,6 +85,10 @@ public final class ResourcePackService implements Listener {
             http.start();
             plugin.getLogger().info("Resourcepack (" + data.length / 1024 + " KB, sha1 " + sha1.substring(0, 8)
                     + ") wird auf Port " + port + " bereitgestellt.");
+            String pub = publicUrl();
+            plugin.getLogger().info(pub.isEmpty()
+                    ? "Resourcepack-Adresse: automatisch (Join-Adresse + Port " + port + "). Für playit.gg 'resource-pack.public-url' in der config.yml setzen!"
+                    : "Resourcepack-Adresse für Spieler: " + pub);
         } catch (Exception e) {
             plugin.getLogger().severe("Resourcepack konnte nicht gestartet werden: " + e.getMessage()
                     + " – das Casino funktioniert trotzdem, nur ohne eigene Texturen.");
@@ -102,13 +106,23 @@ public final class ResourcePackService implements Listener {
     }
 
     String url(Player p) {
-        String pub = plugin.getConfig().getString("resource-pack.public-url", "");
+        String pub = publicUrl();
         String file = "gambling-" + sha1.substring(0, 12) + ".zip";
         if (pub != null && !pub.isBlank()) {
             return pub.endsWith(".zip") ? pub : (pub.endsWith("/") ? pub : pub + "/") + file;
         }
         String host = joinHost.getOrDefault(p.getUniqueId(), "localhost");
         return "http://" + host + ":" + plugin.getConfig().getInt("resource-pack.port", 8124) + "/" + file;
+    }
+
+    /** public-url aus der Config, tolerant: ohne "http://" und mit Leerzeichen wird es trotzdem verstanden. */
+    String publicUrl() {
+        String pub = plugin.getConfig().getString("resource-pack.public-url", "");
+        if (pub == null) return "";
+        pub = pub.trim();
+        if (pub.isEmpty()) return "";
+        if (!pub.startsWith("http://") && !pub.startsWith("https://")) pub = "http://" + pub;
+        return pub;
     }
 
     public void send(Player p) {
