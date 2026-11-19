@@ -4,7 +4,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rcon = c => execFileSync('python3', ['-I', require('path').join(__dirname, 'rcon.py'), c]).toString().trim();
 const bot = mineflayer.createBot({ host: '127.0.0.1', username: 'TableBot', version: '1.21.11' });
 const ok = (c, m) => console.log(c ? 'PASS' : 'FAIL', m);
-bot.on('messagestr', m => console.log('[CHAT]', m));
+const chat = [];
+bot.on('messagestr', m => { chat.push(m); console.log('[CHAT]', m); });
 bot.on('error', e => console.log('ERR', e.message));
 bot._client.on('add_resource_pack', d => { for (const r of [3, 4, 0]) bot._client.write('resource_pack_receive', { uuid: d.uuid, result: r }); });
 const near = (name, x, z, r = 3) => Object.values(bot.entities).filter(e => e.name === name && Math.hypot(e.position.x - x, e.position.z - z) < r);
@@ -37,6 +38,20 @@ bot.once('spawn', async () => {
     console.log('vehicle', !!bot.vehicle, 'inv', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
     ok(bot.inventory.slots[36]?.name === 'compass', 'aufgestanden, Hub-Items zurück');
     console.log('Displays nach Aufstehen:', near('item_display', 18.5, -8.5, 4).length);
+
+    // Baccarat
+    rcon('execute in minecraft:casino run tp TableBot -17.5 65 11.5 180 0'); await sleep(2000);
+    const bi = near('interaction', -17.5, 7.5, 1)[0];
+    ok(!!bi, 'Klickfläche Baccarat gefunden');
+    bot.activateEntity(bi); await sleep(1500);
+    console.log('baccarat hotbar', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
+    ok(bot.inventory.slots[38]?.name === 'blue_wool', 'Baccarat: Wett-Items in der Hotbar');
+    bot.setQuickBarSlot(2); await sleep(200); bot.activateItem(); await sleep(2500);
+    ok(/Count: [4-9]|Count: 1[0-9]/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=-17.5,y=66,z=7.5,distance=..4]')), 'Baccarat: Karten liegen auf dem Tisch');
+    await sleep(7000);
+    ok(chat.some(m => m.includes('Baccarat') && /gewinnt|Unentschieden/.test(m)), 'Baccarat: Runde abgerechnet');
+    bot.setQuickBarSlot(7); await sleep(200); bot.activateItem(); await sleep(1500);
+    ok(bot.inventory.slots[36]?.name === 'compass', 'Baccarat: aufgestanden');
 
     // Roulette
     rcon('execute in minecraft:casino run tp TableBot -17.5 65 -4.5 180 0'); await sleep(2000);

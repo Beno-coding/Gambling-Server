@@ -18,6 +18,7 @@ public final class TableManager implements Listener {
 
     private final GamblingCore plugin;
     private BlackjackTable blackjack;
+    private BaccaratTable baccarat;
     private RouletteWheel3D wheel;
 
     public TableManager(GamblingCore plugin) {
@@ -29,6 +30,7 @@ public final class TableManager implements Listener {
         // Reste vom letzten Lauf entfernen
         for (Entity e : casino.getEntities()) if (e.getScoreboardTags().contains(Fx.TAG)) e.remove();
         blackjack = new BlackjackTable(plugin, casino, CasinoBuilder.BJ_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BJ_Z);
+        baccarat = new BaccaratTable(plugin, casino, CasinoBuilder.BAC_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BAC_Z);
         wheel = new RouletteWheel3D(plugin, new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2.02, CasinoBuilder.ROULETTE_Z + 0.5));
         // Chunk muss geladen sein, damit die Displays erscheinen
         casino.getChunkAt(CasinoBuilder.ROULETTE_X >> 4, CasinoBuilder.ROULETTE_Z >> 4).load();
@@ -37,25 +39,44 @@ public final class TableManager implements Listener {
 
     public void stop() {
         if (blackjack != null) blackjack.cleanup();
+        if (baccarat != null) baccarat.cleanup();
         if (wheel != null) wheel.remove();
     }
 
     public BlackjackTable blackjack() { return blackjack; }
+    public BaccaratTable baccarat() { return baccarat; }
+
+    /** Tisch für ein Spiel (oder null, wenn es keinen physischen Tisch gibt). */
+    public CardTable table(String game) {
+        return switch (game) {
+            case "blackjack" -> blackjack;
+            case "baccarat" -> baccarat;
+            default -> null;
+        };
+    }
+
+    private CardTable tableOf(Player p) {
+        if (blackjack != null && blackjack.isAt(p)) return blackjack;
+        if (baccarat != null && baccarat.isAt(p)) return baccarat;
+        return null;
+    }
     public RouletteWheel3D wheel() { return wheel; }
 
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {
-        return blackjack != null && blackjack.handle(p, tag);
+        CardTable t = tableOf(p);
+        return t != null && t.handle(p, tag);
     }
 
     public boolean seated(Player p) {
-        return blackjack != null && blackjack.isAt(p);
+        return tableOf(p) != null;
     }
 
     @EventHandler
     public void onDismount(EntityDismountEvent e) {
         if (e.getEntity() instanceof Player p && seated(p)) {
-            plugin.getServer().getScheduler().runTask(plugin, () -> blackjack.leave(p, true));
+            CardTable t = tableOf(p);
+            plugin.getServer().getScheduler().runTask(plugin, () -> t.leave(p, true));
         }
     }
 
@@ -63,12 +84,12 @@ public final class TableManager implements Listener {
     public void onTeleport(PlayerTeleportEvent e) {
         if (!seated(e.getPlayer())) return;
         if (!e.getTo().getWorld().equals(e.getFrom().getWorld()) || e.getTo().distanceSquared(e.getFrom()) > 16) {
-            blackjack.leave(e.getPlayer(), false);
+            tableOf(e.getPlayer()).leave(e.getPlayer(), false);
         }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        if (seated(e.getPlayer())) blackjack.leave(e.getPlayer(), false);
+        if (seated(e.getPlayer())) tableOf(e.getPlayer()).leave(e.getPlayer(), false);
     }
 }

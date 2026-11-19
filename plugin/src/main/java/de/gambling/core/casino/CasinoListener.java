@@ -36,8 +36,9 @@ public final class CasinoListener implements Listener {
         Long last = debounce.get(p.getUniqueId());
         if (last != null && now - last < 300) return;
         debounce.put(p.getUniqueId(), now);
-        if (game.equals("blackjack") && plugin.tables().blackjack() != null) {
-            plugin.tables().blackjack().join(p);
+        var table = plugin.tables().table(game);
+        if (table != null) {
+            table.join(p);
             return;
         }
         if (plugin.tables().seated(p)) return;

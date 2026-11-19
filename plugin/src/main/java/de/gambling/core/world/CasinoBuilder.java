@@ -19,9 +19,10 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
     public static final int BJ_X = 18, BJ_Z = -9;
+    public static final int BAC_X = -18, BAC_Z = 7;
     static final int X = 30, Z = 20, H = 13;
 
     public static Location spawn(World w) {
@@ -93,10 +94,11 @@ public final class CasinoBuilder {
         c.hologram(18.5, FLOOR + 4.6, -8.5, mm("<white><b>BLACKJACK</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.2f);
 
         table(c, -18, 7, Material.BLUE_CONCRETE, Material.GOLD_BLOCK);
-        cardsOnTable(c, -18, 7);
+        c.set(-16, FLOOR + 2, 6, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
+        for (int sx = -20; sx <= -16; sx += 2) c.set(sx, FLOOR + 1, 10, "minecraft:spruce_stairs[facing=south]"); // Hocker
         dealer(w, -18, 4, "baccarat", "<blue><b>Baccarat</b>", Villager.Profession.CARTOGRAPHER);
         c.clickArea(-17.5, FLOOR + 1, 7.5, 5f, 1.3f, "baccarat");
-        c.hologram(-17.5, FLOOR + 4.6, 7.5, mm("<aqua><b>BACCARAT</b>\n<gray>Spieler, Bank oder Unentschieden"), 1.2f);
+        c.hologram(-17.5, FLOOR + 4.6, 7.5, mm("<aqua><b>BACCARAT</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.2f);
 
         table(c, 18, 7, Material.PURPLE_CONCRETE, Material.DARK_OAK_PLANKS);
         c.set(18, FLOOR + 2, 7, Material.GOLD_BLOCK);
