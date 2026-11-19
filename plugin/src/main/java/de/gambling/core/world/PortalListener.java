@@ -46,6 +46,7 @@ public final class PortalListener implements Listener {
             case LOBBY -> plugin.travel().toLobby(p);
             case CASINO -> plugin.travel().toCasino(p);
             case ATTACK -> plugin.travel().toAttack(p);
+            case PARKOUR -> plugin.travel().toParkour(p);
         };
         if (!ok) {
             // zurückschubsen, damit man nicht im Portal hängt

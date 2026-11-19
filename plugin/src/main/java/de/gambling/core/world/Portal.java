@@ -5,7 +5,7 @@ import org.bukkit.Location;
 /** Ein begehbarer Bereich, der den Spieler an ein Ziel teleportiert. */
 public record Portal(String world, int x1, int y1, int z1, int x2, int y2, int z2, Destination target) {
 
-    public enum Destination { LOBBY, CASINO, ATTACK }
+    public enum Destination { LOBBY, CASINO, ATTACK, PARKOUR }
 
     public boolean contains(Location l) {
         if (!l.getWorld().getName().equals(world)) return false;

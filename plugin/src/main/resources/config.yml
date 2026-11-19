@@ -70,6 +70,12 @@ ranks:
   # OPs als "Admin" anzeigen
   show-admin: true
 
+parkour:
+  # Belohnung für den ersten geschafften Lauf pro Tag
+  daily-reward: 200
+  # Extra für eine neue persönliche Bestzeit
+  record-bonus: 100
+
 casino:
   min-bet: 10
   max-bet: 100000

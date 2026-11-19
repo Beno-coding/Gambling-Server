@@ -23,6 +23,7 @@ import de.gambling.core.gui.GuiListener;
 import de.gambling.core.hud.HudManager;
 import de.gambling.core.pack.ResourcePackService;
 import de.gambling.core.lobby.HubListener;
+import de.gambling.core.lobby.Parkour;
 import de.gambling.core.lobby.TravelCommands;
 import de.gambling.core.util.Keys;
 import de.gambling.core.world.AdminCommand;
@@ -50,6 +51,7 @@ public final class GamblingCore extends JavaPlugin {
     private Teams teams;
     private Quests quests;
     private Ranks ranks;
+    private Parkour parkour;
 
     public static GamblingCore get() {
         return instance;
@@ -68,9 +70,12 @@ public final class GamblingCore extends JavaPlugin {
         worlds = new WorldManager(this);
         worlds.setup();
         travel = new Travel(this);
+        parkour = new Parkour(this);
+        parkour.setCourse(worlds.parkourCourse());
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new GuiListener(), this);
+        pm.registerEvents(parkour, this);
         pm.registerEvents(new HubListener(this), this);
         pm.registerEvents(new PortalListener(this), this);
         pm.registerEvents(new CasinoListener(this), this);
@@ -179,4 +184,5 @@ public final class GamblingCore extends JavaPlugin {
     public Teams teams() { return teams; }
     public Quests quests() { return quests; }
     public Ranks ranks() { return ranks; }
+    public Parkour parkour() { return parkour; }
 }

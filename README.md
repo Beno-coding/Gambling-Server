@@ -4,7 +4,7 @@ Ein Minecraft-Server für dich und deine Freunde (~6 Leute) mit drei Bereichen:
 
 | Bereich | Was ist das? |
 |---|---|
-| **Lobby** | Schwebende Insel mit Brunnen, Kirschbäumen und Portalen. Hier landet man **immer** beim Joinen. |
+| **Lobby** | Schwebende Insel mit Brunnen, Blumenbeeten und Portalen. Hier landet man **immer** beim Joinen. Im Westen: **Parkour** mit Bestzeiten & Coin-Belohnung. |
 | **Casino** | Große Halle mit Dealern: **Roulette, Blackjack, Baccarat, Slots, Münzwurf** + Bank. Gespielt wird mit Ingame-Coins. |
 | **Gambling-Attack** | Survival-Welt im CraftAttack-Stil (inkl. Nether/End). Items mit `/sell` zu Coins machen – und im Casino verzocken. |
 

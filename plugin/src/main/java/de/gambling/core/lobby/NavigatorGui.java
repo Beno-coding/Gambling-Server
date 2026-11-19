@@ -26,6 +26,10 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             plugin.travel().toAttack(viewer);
         });
+        set(4, Items.of(Material.FEATHER, "<aqua><b>Parkour</b>", "40 Sprünge, Checkpoints, Bestzeiten", "Coins für den ersten Lauf am Tag"), e -> {
+            viewer.closeInventory();
+            plugin.travel().toParkour(viewer);
+        });
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
         fill(Items.filler());
     }

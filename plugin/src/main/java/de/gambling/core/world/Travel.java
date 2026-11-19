@@ -41,7 +41,12 @@ public final class Travel {
 
     public boolean toLobby(Player p) {
         if (!leaveAttackAllowed(p)) return false;
+        boolean sameWorld = p.getWorld().equals(plugin.worlds().lobby());
         go(p, plugin.worlds().lobbySpawn());
+        if (sameWorld && !de.gambling.core.lobby.HubListener.isBuilder(p)) {
+            // z.B. aus dem Parkour zurück: normales Lobby-Hotbar
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> de.gambling.core.lobby.HubKit.give(p), 2L);
+        }
         p.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<gradient:gold:yellow><b>LOBBY</b>"), Msg.mm("<gray>Willkommen zurück")));
         return true;
     }
@@ -63,6 +68,17 @@ public final class Travel {
         if (target == null) target = plugin.worlds().attackSpawn();
         go(p, target);
         p.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<green><b>GAMBLING-ATTACK</b>"), Msg.mm("<gray>Viel Spaß beim Farmen!")));
+        return true;
+    }
+
+    public boolean toParkour(Player p) {
+        if (!leaveAttackAllowed(p)) return false;
+        Location l = plugin.parkour().spawn();
+        p.teleportAsync(l, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(ok -> {
+            if (!ok) return;
+            plugin.parkour().giveItems(p);
+            p.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<aqua><b>PARKOUR</b>"), Msg.mm("<gray>Tritt auf die Goldplatte zum Starten")));
+        });
         return true;
     }
 

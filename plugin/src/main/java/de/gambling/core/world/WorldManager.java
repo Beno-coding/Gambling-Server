@@ -27,6 +27,7 @@ public final class WorldManager {
 
     private World lobby, casino, attack;
     private Location attackSpawn;
+    private ParkourBuilder.Course parkour;
 
     public WorldManager(GamblingCore plugin) {
         this.plugin = plugin;
@@ -62,6 +63,12 @@ public final class WorldManager {
             attackSpawn = AttackSpawnBuilder.build(attack, ws.getBlockX(), ws.getBlockZ());
             data.set("attack.spawn", attackSpawn);
         }
+        if (data.getInt("built.parkour-version", 0) < ParkourBuilder.VERSION) {
+            plugin.getLogger().info("Baue Parkour...");
+            ParkourBuilder.build(lobby);
+            data.set("built.parkour-version", ParkourBuilder.VERSION);
+        }
+        parkour = ParkourBuilder.layout(lobby);
         lobby.setSpawnLocation(LobbyBuilder.spawn(lobby));
         casino.setSpawnLocation(CasinoBuilder.spawn(casino));
 
@@ -77,6 +84,8 @@ public final class WorldManager {
         portals.clear();
         portals.addAll(LobbyBuilder.portals(LOBBY));
         portals.addAll(CasinoBuilder.portals(CASINO));
+        portals.add(new Portal(LOBBY, ParkourBuilder.SX - 1, ParkourBuilder.SY + 1, ParkourBuilder.SZ + 5,
+                ParkourBuilder.SX + 1, ParkourBuilder.SY + 4, ParkourBuilder.SZ + 5, Portal.Destination.LOBBY));
         portals.add(AttackSpawnBuilder.portal(attack, attackSpawn));
     }
 
@@ -84,6 +93,7 @@ public final class WorldManager {
         switch (what) {
             case "lobby" -> LobbyBuilder.build(lobby);
             case "casino" -> CasinoBuilder.build(casino);
+            case "parkour" -> ParkourBuilder.build(lobby);
             case "attack" -> {
                 attackSpawn = AttackSpawnBuilder.build(attack, attackSpawn.getBlockX(), attackSpawn.getBlockZ() - 2);
                 data.set("attack.spawn", attackSpawn);
@@ -146,6 +156,7 @@ public final class WorldManager {
     }
 
     public List<Portal> portals() { return portals; }
+    public ParkourBuilder.Course parkourCourse() { return parkour; }
     public World lobby() { return lobby; }
     public World casino() { return casino; }
     public World attack() { return attack; }

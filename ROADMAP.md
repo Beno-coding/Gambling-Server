@@ -71,8 +71,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Ränge nach Kontostand**: Neuling → Spieler (2,5k) → Zocker (10k) → High Roller (50k) → Wal (250k) → Casino-Legende (1M), Admin für OPs; Prefix im Chat, Namensfarbe in der Tablist, Zeile in der Sidebar, `/rang`
 - [x] **Tagesquests** `/quests`: 3 zufällige Aufgaben pro Tag (Abbauen, Fällen, Monster, Angeln, Ernten, Erze, Casino-Runden/-Siege, Verkaufen), Belohnung + Bonus für alle 3
 
+## ✅ Iteration 12 – Parkour
+- [x] **Parkour** hinter dem West-Portal der Lobby (+ Navigator): 40 generierte Sprünge (immer schaffbar), 3 Checkpoints, Ziel
+- [x] Stoppuhr in der Actionbar, Absturz -> letzter Checkpoint, Hotbar: Checkpoint / Neustart / Verlassen
+- [x] Bestzeiten-Hologramm, 200 Coins für den ersten Lauf am Tag, +100 für neue Bestzeit
+
 ## ⏳ Als Nächstes
 - [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)
-- [ ] **Minigames-Portal** im Westen der Lobby (z. B. Parkour mit Coin-Belohnung, Spleef)
+- [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

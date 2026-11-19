@@ -74,7 +74,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> opts = args.length == 1 ? List.of("rebuild", "build", "setattackspawn", "reload")
-                : args.length == 2 && args[0].equalsIgnoreCase("rebuild") ? List.of("lobby", "casino", "attack") : List.of();
+                : args.length == 2 && args[0].equalsIgnoreCase("rebuild") ? List.of("lobby", "casino", "attack", "parkour") : List.of();
         List<String> out = new ArrayList<>();
         for (String o : opts) if (o.startsWith(args[args.length - 1].toLowerCase())) out.add(o);
         return out;

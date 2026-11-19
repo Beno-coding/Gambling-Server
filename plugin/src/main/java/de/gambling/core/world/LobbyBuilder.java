@@ -20,7 +20,7 @@ public final class LobbyBuilder {
     public static final int FLOOR = 100;
     public static final int RADIUS = 23;
     /** Bei Änderungen erhöhen -> bestehende Lobbys werden beim Start neu gebaut. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     public static Location spawn(World w) {
         return new Location(w, 0.5, FLOOR + 1, 14.5, 180f, 0f);
@@ -29,7 +29,8 @@ public final class LobbyBuilder {
     public static List<Portal> portals(String world) {
         return List.of(
                 new Portal(world, -2, FLOOR + 1, -19, 2, FLOOR + 6, -19, Portal.Destination.CASINO),
-                new Portal(world, 19, FLOOR + 1, -2, 19, FLOOR + 6, 2, Portal.Destination.ATTACK)
+                new Portal(world, 19, FLOOR + 1, -2, 19, FLOOR + 6, 2, Portal.Destination.ATTACK),
+                new Portal(world, -19, FLOOR + 1, -2, -19, FLOOR + 6, 2, Portal.Destination.PARKOUR)
         );
     }
 
@@ -154,13 +155,13 @@ public final class LobbyBuilder {
         for (int z = -3; z <= 3; z += 6) c.set(19, FLOOR + 8, z, "minecraft:azalea_leaves[persistent=true]");
         // Minigames (Westen): noch geschlossen
         frame(c, -3, 3, FLOOR, FLOOR + 7, -19, false, Material.POLISHED_DEEPSLATE);
-        c.fill(-19, FLOOR + 1, -2, -19, FLOOR + 6, 2, "minecraft:gray_stained_glass");
+        c.fill(-19, FLOOR + 1, -2, -19, FLOOR + 6, 2, "minecraft:nether_portal[axis=z]");
 
         // --- Hologramme ---
         c.hologram(0.5, FLOOR + 7.2, 0.5, mm("<gradient:gold:yellow><b>GAMBLING SERVER</b></gradient>\n<gray>Willkommen! Wähle ein Portal.\n<dark_gray>Kompass = Navigator"), 1.6f);
         c.hologram(0.5, FLOOR + 8.6, -18.5, mm("<gold><b>CASINO</b>\n<yellow>Roulette • Blackjack • Baccarat • Slots"), 1.4f);
         c.hologram(19.5, FLOOR + 8.6, 0.5, mm("<green><b>GAMBLING-ATTACK</b>\n<gray>Survival mit Freunden"), 1.4f);
-        c.hologram(-18.5, FLOOR + 8.6, 0.5, mm("<gray><b>MINIGAMES</b>\n<dark_gray>Bald verfügbar..."), 1.4f);
+        c.hologram(-18.5, FLOOR + 8.6, 0.5, mm("<aqua><b>PARKOUR</b>\n<gray>Springen, Bestzeit, Coins"), 1.4f);
         c.hologram(0.5, FLOOR + 3.2, 17.5, mm("<yellow>/money <dark_gray>• <yellow>/daily <dark_gray>• <yellow>/pay <dark_gray>• <yellow>/baltop"), 0.9f);
 
         w.setSpawnLocation(spawn(w));
