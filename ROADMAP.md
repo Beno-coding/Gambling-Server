@@ -84,5 +84,8 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] `/stand mieten` (500 Coins) / `/stand aufgeben` – im eigenen Stand darf man trotz Spawnschutz bauen (z.B. Kisten-Shops), Teammitglieder auch
 
 ## ⏳ Als Nächstes
+- [ ] **Gesamt-Regressionstest** aller Bot-Tests + Aufräumen/Fehlerjagd
+- [ ] **Pferderennen** im Casino (Wetten auf echte, laufende Pferde auf einer Bahn)
+- [ ] **Wöchentliche Lotterie** (Lose kaufen, Ziehung mit Show am Sonntag)
 - [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind
