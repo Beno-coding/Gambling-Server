@@ -23,6 +23,7 @@ public final class TableManager implements Listener {
     private RouletteWheel3D wheel;
     private SlotMachines slots;
     private FortuneWheel3D fortune;
+    private de.gambling.core.casino.RaceTrack race;
 
     public TableManager(GamblingCore plugin) {
         this.plugin = plugin;
@@ -38,13 +39,15 @@ public final class TableManager implements Listener {
         wheel = new RouletteWheel3D(plugin, new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2.02, CasinoBuilder.ROULETTE_Z + 0.5));
         // Tisch-Displays sind nicht persistent -> Casino-Halle dauerhaft geladen halten,
         // sonst würden Rad, Walzen & Karten beim Entladen des Chunks verschwinden.
-        for (int x = -32 >> 4; x <= 32 >> 4; x++)
+        for (int x = -32 >> 4; x <= 110 >> 4; x++)
             for (int z = -22 >> 4; z <= 22 >> 4; z++) casino.getChunkAt(x, z).setForceLoaded(true);
         wheel.spawn();
         slots = new SlotMachines(plugin);
         slots.start(casino);
         fortune = new FortuneWheel3D(plugin, new Location(casino, CasinoBuilder.WHEEL_X + 0.5, CasinoBuilder.FLOOR + 6.2, -CasinoBuilder.Z_HALF + 1.08));
         fortune.spawn();
+        race = new de.gambling.core.casino.RaceTrack(plugin, casino, CasinoBuilder.FLOOR);
+        race.start();
         plugin.jackpot().showAt(new Location(casino, 0.5, CasinoBuilder.FLOOR + 5.2, 7.5));
     }
 
@@ -55,6 +58,7 @@ public final class TableManager implements Listener {
         if (wheel != null) wheel.remove();
         if (slots != null) slots.stop();
         if (fortune != null) fortune.remove();
+        if (race != null) race.stop();
     }
 
     public BlackjackTable blackjack() { return blackjack; }
@@ -78,6 +82,7 @@ public final class TableManager implements Listener {
     public RouletteWheel3D wheel() { return wheel; }
     public SlotMachines slots() { return slots; }
     public FortuneWheel3D fortune() { return fortune; }
+    public de.gambling.core.casino.RaceTrack race() { return race; }
 
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {

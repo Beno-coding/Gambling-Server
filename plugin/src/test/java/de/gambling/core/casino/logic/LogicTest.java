@@ -179,4 +179,27 @@ class LogicTest {
         assertEquals(1.0, Crash.multiplierAt(0), 1e-9);
         assertTrue(Crash.multiplierAt(7) >= 2.0 && Crash.multiplierAt(7) < 2.1);
     }
+
+    @Test
+    void horseRaceFairOdds() {
+        Random r = new Random(11);
+        HorseRace race = new HorseRace(r, 6);
+        double ps = 0;
+        for (int i = 0; i < 6; i++) {
+            ps += race.probability(i);
+            // erwartete Rückzahlung pro Pferd <= RTP (abgerundete Quoten), aber nicht absurd niedrig
+            double ev = race.probability(i) * race.odds(i);
+            assertTrue(ev <= HorseRace.RTP + 1e-9 || race.odds(i) == 1.1, "EV " + ev);
+            assertTrue(ev > 0.85, "EV " + ev);
+        }
+        assertEquals(1.0, ps, 1e-9);
+        int[] wins = new int[6];
+        int n = 100_000;
+        for (int k = 0; k < n; k++) {
+            int[] order = race.run(r);
+            assertEquals(6, java.util.Arrays.stream(order).distinct().count());
+            wins[order[0]]++;
+        }
+        for (int i = 0; i < 6; i++) assertEquals(race.probability(i), wins[i] / (double) n, 0.01);
+    }
 }

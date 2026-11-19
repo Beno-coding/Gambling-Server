@@ -14,3 +14,8 @@ rcon.password=testpw
 cd tests/bot && npm install && node smoke-test.js TestBot && node table-test.js && node casino2-test.js && node poker-test.js && node crash-test.js && node attack-test.js && node jobs-test.js && node team-test.js && node quest-test.js && node parkour-test.js && node market-test.js
 ```
 Ausgabe: `PASS`/`FAIL` pro Prüfung.
+
+Alle Tests auf einmal (mit Zusammenfassung):
+```bash
+cd tests/bot && npm install && ./run-all.sh
+```

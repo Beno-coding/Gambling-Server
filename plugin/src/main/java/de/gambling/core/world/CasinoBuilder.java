@@ -19,7 +19,7 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 8;
+    public static final int VERSION = 10;
     public static final int POKER_X = 18, POKER_Z = 7;
     public static final int WHEEL_X = 0;
     public static final int Z_HALF = 20;
@@ -216,7 +216,74 @@ public final class CasinoBuilder {
             c.set(o[0], FLOOR + 2, o[1], Material.FLOWERING_AZALEA);
         }
 
+        try {
+            raceTrack(c, w);
+        } catch (RuntimeException e) {
+            org.bukkit.Bukkit.getLogger().severe("[GamblingCore] Rennbahn konnte nicht gebaut werden: " + e.getMessage());
+        }
         w.setSpawnLocation(spawn(w));
+    }
+
+    /** Pferderennbahn östlich der Halle: Durchgang, Tribüne, 6 Bahnen, Start & Ziel. */
+    private static void raceTrack(Canvas c, World w) {
+        int x0 = 31, x1 = 106, zTrackN = -17, zTrackS = -29;
+        // Durchgang in der Ostwand
+        c.fill(X, FLOOR + 1, -15, X, FLOOR + 3, -14, Material.AIR);
+        c.fill(X, FLOOR + 4, -16, X, FLOOR + 4, -13, Material.GOLD_BLOCK);
+        c.hologram(X - 0.5, FLOOR + 5.2, -13.5, mm("<gold><b>♞ PFERDERENNBAHN</b>\n<gray>hier entlang →"), 1.0f);
+        // Gang
+        c.fill(x0, FLOOR, -16, 35, FLOOR, -13, Material.DARK_OAK_PLANKS);
+        c.fill(x0, FLOOR + 1, -17, 35, FLOOR + 4, -17, Material.RED_NETHER_BRICKS);
+        c.fill(x0, FLOOR + 1, -12, 35, FLOOR + 4, -12, Material.RED_NETHER_BRICKS);
+        c.fill(x0, FLOOR + 5, -17, 35, FLOOR + 5, -12, Material.DARK_OAK_PLANKS);
+        c.fill(x0, FLOOR + 1, -16, 35, FLOOR + 4, -13, Material.AIR);
+        for (int x = x0; x <= 35; x += 2) c.set(x, FLOOR + 4, -14, "minecraft:lantern[hanging=true]");
+        // Tribüne (3 Sitzreihen) entlang der Bahn
+        for (int x = 36; x <= x1; x++) {
+            c.set(x, FLOOR, -16, Material.DARK_OAK_PLANKS);
+            c.set(x, FLOOR + 1, -16, "minecraft:dark_oak_fence[east=true,west=true]");
+            for (int r = 0; r < 3; r++) {
+                int z = -15 + r, y = FLOOR + r;
+                c.fill(x, FLOOR - 1, z, x, y, z, Material.DARK_OAK_PLANKS);
+                if (x % 2 == 0) c.set(x, y + 1, z, "minecraft:spruce_stairs[facing=north]");
+            }
+            c.fill(x, FLOOR + 1, -11, x, FLOOR + 6, -11, (x % 8 == 0) ? Material.STRIPPED_DARK_OAK_LOG : Material.RED_NETHER_BRICKS);
+            c.set(x, FLOOR + 7, -11, Material.DARK_OAK_SLAB);
+            c.fill(x, FLOOR + 7, -16, x, FLOOR + 7, -12, "minecraft:dark_oak_slab[type=bottom]");
+            if (x % 8 == 4) c.set(x, FLOOR + 6, -14, "minecraft:lantern[hanging=true]");
+        }
+        // Bahn
+        for (int x = 36; x <= x1; x++) {
+            for (int z = zTrackS; z <= zTrackN; z++) {
+                c.set(x, FLOOR, z, Material.COARSE_DIRT);
+                c.set(x, FLOOR - 1, z, Material.DIRT);
+                c.set(x, FLOOR + 1, z, Material.AIR);
+                if ((z & 1) != 0 && z != zTrackN && z != zTrackS) c.set(x, FLOOR + 1, z, Material.WHITE_CARPET);
+            }
+            c.set(x, FLOOR, zTrackS - 1, Material.GRASS_BLOCK);
+            c.set(x, FLOOR + 1, zTrackS - 1, "minecraft:birch_fence[east=true,west=true]");
+            for (int z = zTrackS - 6; z < zTrackS - 1; z++) c.set(x, FLOOR, z, Material.GRASS_BLOCK);
+            if (x % 10 == 0) {
+                c.fill(x, FLOOR + 1, zTrackS - 3, x, FLOOR + 6, zTrackS - 3, "minecraft:dark_oak_fence");
+                c.set(x, FLOOR + 7, zTrackS - 3, Material.PEARLESCENT_FROGLIGHT);
+            }
+        }
+        // Startboxen und Ziel
+        for (int z = zTrackS; z <= zTrackN; z++) {
+            c.set(39, FLOOR + 1, z, "minecraft:iron_bars[east=true,west=true]");
+            c.set(39, FLOOR + 2, z, "minecraft:iron_bars[east=true,west=true]");
+            c.set(100, FLOOR, z, ((z & 1) == 0) ? Material.WHITE_CONCRETE : Material.BLACK_CONCRETE);
+            c.set(101, FLOOR, z, ((z & 1) == 0) ? Material.BLACK_CONCRETE : Material.WHITE_CONCRETE);
+        }
+        c.fill(39, FLOOR + 3, zTrackS, 39, FLOOR + 3, zTrackN, Material.RED_CONCRETE);
+        c.fill(100, FLOOR + 1, zTrackS - 1, 100, FLOOR + 6, zTrackS - 1, Material.WHITE_CONCRETE);
+        c.fill(100, FLOOR + 6, zTrackS - 1, 100, FLOOR + 6, zTrackN, Material.RED_CONCRETE);
+        c.hologram(100.5, FLOOR + 8, -23, mm("<white><b>ZIEL</b>"), 2.0f);
+        c.hologram(39.5, FLOOR + 5, -23, mm("<red><b>START</b>"), 1.6f);
+        // Buchmacher
+        c.fill(34, FLOOR + 1, -14, 34, FLOOR + 1, -14, Material.POLISHED_ANDESITE);
+        dealer(w, 33, -14, "race", "<gold><b>Buchmacher</b>", Villager.Profession.CARTOGRAPHER);
+        c.clickArea(34.5, FLOOR + 1, -13.5, 1.5f, 2f, "race");
     }
 
     private static Material wall(int pos, int y) {

@@ -83,9 +83,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **8 Marktstände** im Kreis um den Gambling-Attack-Spawn (bunte Dächer, Laterne, Hologramm mit Besitzer)
 - [x] `/stand mieten` (500 Coins) / `/stand aufgeben` – im eigenen Stand darf man trotz Spawnschutz bauen (z.B. Kisten-Shops), Teammitglieder auch
 
+## ✅ Iteration 15 – Regression & Pferderennen
+- [x] `tests/bot/run-all.sh`: alle 11 Bot-Testsuiten – **86/86 PASS**
+- [x] **Pferderennbahn** hinter der Casino-Ostwand: Tribüne, 6 Bahnen, Startboxen, Zielbogen, Lichtmasten
+- [x] 6 echte Pferde mit wechselnder Form & Quoten (92 %), Wetten beim Buchmacher, Rennen startet 30 s nach der ersten Wette, Bossbar „Es führt …“, Zieleinlauf, Feuerwerk
+- [x] Baufehler legen das Plugin nicht mehr lahm (Rennbahn-Bau abgesichert)
+
 ## ⏳ Als Nächstes
-- [ ] **Gesamt-Regressionstest** aller Bot-Tests + Aufräumen/Fehlerjagd
-- [ ] **Pferderennen** im Casino (Wetten auf echte, laufende Pferde auf einer Bahn)
 - [ ] **Wöchentliche Lotterie** (Lose kaufen, Ziehung mit Show am Sonntag)
 - [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

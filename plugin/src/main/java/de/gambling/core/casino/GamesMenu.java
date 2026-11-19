@@ -18,6 +18,7 @@ public final class GamesMenu extends Gui {
         set(15, Items.of(Material.SUNFLOWER, "<gold><b>Münzwurf</b>", "Kopf oder Zahl"), e -> open(plugin, p, "coinflip"));
         set(16, Items.of(Material.GOLD_BLOCK, "<b>Bank</b>", "Kontostand, Tagesbonus, Rangliste"), e -> open(plugin, p, "bank"));
         set(13, Items.glow(Items.of(Material.CLOCK, "<gold><b>Glücksrad</b>", "Das große Rad an der Wand", "<yellow>bis 24x")), e -> open(plugin, p, "wheel"));
+        set(30, Items.of(Material.SADDLE, "<gold><b>Pferderennen</b>", "6 Pferde, eigene Quoten", "<yellow>Rennbahn hinter der Ostwand"), e -> open(plugin, p, "race"));
         set(31, Items.glow(Items.of(Material.FIREWORK_ROCKET, "<light_purple><b>Crash</b>", "Steig aus, bevor die Rakete explodiert!", "<yellow>bis 100x")), e -> open(plugin, p, "crash"));
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> p.closeInventory());
         fill(de.gambling.core.pack.PackItems.filler(p));
@@ -33,6 +34,7 @@ public final class GamesMenu extends Gui {
             case "bank" -> new BankGui(plugin, p);
             case "wheel" -> new WheelGui(plugin, p);
             case "crash" -> new CrashGui(plugin, p);
+            case "race" -> plugin.tables().race().new RaceGui(plugin, p);
             default -> new GamesMenu(plugin, p);
         };
         gui.open(p);

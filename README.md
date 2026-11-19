@@ -106,6 +106,7 @@ echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **ph
 | **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
 | **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen, Hand steht in der Hotbar (Fold / Check-Call / Raise / All-in). Blinds 10/20. |
 | **Münzwurf** | Über `/games`. |
+| **Pferderennen** | Durch die Tür in der Ostwand zur Rennbahn: beim Buchmacher auf eines von 6 Pferden wetten (eigene Quoten), 30 s später geht's los. |
 | **Crash** | `/crash` oder über `/games`: Einsatz setzen, die Rakete steigt (Bossbar), mit dem grünen Item rechtzeitig aussteigen – bis 100x. |
 | **Glücksrad** | Großes Rad an der Nordwand: Feld wählen (2x–24x), das Rad dreht sich. |
 | **Duell** | `/cf <spieler> <betrag>` – Münzwurf gegen einen Freund, Gewinner nimmt alles. |
