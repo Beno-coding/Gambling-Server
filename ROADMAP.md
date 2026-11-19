@@ -92,6 +92,11 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 ## ✅ Iteration 16 – Lotterie
 - [x] **Wochen-Lotto** `/lotto kaufen [anzahl]` (100 Coins/Los, max. 100), Pott = Startgeld + 90 % der Lose, Ziehung So 20:00 mit Namens-Roulette als Titel für alle, Hologramm in der Lobby; Admin: `/lotto ziehen`
 
+## ✅ Iteration 17 – Spleef
+- [x] **Spleef-Arena** südlich des Parkours (Brücke vom Parkour-Start, Navigator, `/spleef`): runder Schneeboden, Glaswand, erhöhter Zuschauerring
+- [x] Anmelden per Klick aufs Gold oder `/spleef join`, ab 2 Spielern 15 s Countdown, Startgebühr in den Pott, Schaufel mit Effizienz X
+- [x] Wer fällt, ist raus; nach 90 s Sudden Death (Boden bröckelt); Letzter gewinnt Pott + 100 Bonus; Boden wird automatisch erneuert
+
 ## ⏳ Als Nächstes
-- [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
+- [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

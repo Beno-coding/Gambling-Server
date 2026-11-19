@@ -26,6 +26,7 @@ import de.gambling.core.hud.HudManager;
 import de.gambling.core.pack.ResourcePackService;
 import de.gambling.core.lobby.HubListener;
 import de.gambling.core.lobby.Parkour;
+import de.gambling.core.lobby.Spleef;
 import de.gambling.core.lobby.TravelCommands;
 import de.gambling.core.util.Keys;
 import de.gambling.core.world.AdminCommand;
@@ -56,6 +57,7 @@ public final class GamblingCore extends JavaPlugin {
     private Parkour parkour;
     private Market market;
     private Lottery lottery;
+    private Spleef spleef;
 
     public static GamblingCore get() {
         return instance;
@@ -103,6 +105,8 @@ public final class GamblingCore extends JavaPlugin {
         tables = new TableManager(this);
         tables.start();
         pm.registerEvents(tables, this);
+        spleef = new Spleef(this);
+        spleef.setup(worlds.lobby());
         lottery = new Lottery(this);
         worlds.lobby().getChunkAt(-1, 0).setForceLoaded(true);
         lottery.showAt(new org.bukkit.Location(worlds.lobby(), -5.5, 103.6, 12.5));
@@ -130,6 +134,7 @@ public final class GamblingCore extends JavaPlugin {
         register("quests", quests);
         register("stand", market);
         register("lotto", lottery);
+        register("spleef", spleef);
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());
@@ -198,4 +203,5 @@ public final class GamblingCore extends JavaPlugin {
     public Parkour parkour() { return parkour; }
     public Market market() { return market; }
     public Lottery lottery() { return lottery; }
+    public Spleef spleef() { return spleef; }
 }

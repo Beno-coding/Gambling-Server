@@ -85,6 +85,10 @@ lottery:
   draw-day: SUNDAY
   draw-hour: 20
 
+spleef:
+  entry-fee: 50
+  winner-bonus: 100
+
 casino:
   min-bet: 10
   max-bet: 100000

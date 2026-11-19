@@ -2,7 +2,7 @@
 # Führt alle Bot-Tests nacheinander gegen den laufenden Test-Server aus und fasst zusammen.
 cd "$(dirname "$0")"
 pass=0; fail=0
-for t in smoke-test table-test casino2-test poker-test crash-test attack-test jobs-test team-test quest-test parkour-test market-test race-test lotto-test; do
+for t in smoke-test table-test casino2-test poker-test crash-test attack-test jobs-test team-test quest-test parkour-test market-test race-test lotto-test spleef-test; do
   out=$(timeout 200 node "$t.js" "${t^}Bot" 2>&1)
   p=$(grep -c '^PASS' <<<"$out"); f=$(grep -cE '^FAIL|^EXC' <<<"$out")
   pass=$((pass + p)); fail=$((fail + f))

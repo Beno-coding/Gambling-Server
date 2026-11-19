@@ -163,6 +163,10 @@ public final class HubListener implements Listener {
 
     @EventHandler
     public void onBreak(BlockBreakEvent e) {
+        if (plugin.spleef() != null && plugin.spleef().allowBreak(e.getPlayer(), e.getBlock())) {
+            e.setDropItems(false);
+            return;
+        }
         if (protectedHere(e.getPlayer())) e.setCancelled(true);
     }
 

@@ -82,7 +82,7 @@ public final class Travel {
         return true;
     }
 
-    private void go(Player p, Location l) {
+    public void go(Player p, Location l) {
         p.teleportAsync(l, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(ok -> {
             if (ok) p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.2f);
         });

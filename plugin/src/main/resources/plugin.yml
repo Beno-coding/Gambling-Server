@@ -86,6 +86,9 @@ commands:
     description: Wochen-Lotterie (Lose kaufen, Pott ansehen)
     usage: /lotto [kaufen <anzahl>]
     aliases: [lotterie, lottery]
+  spleef:
+    description: Spleef-Arena (join / leave)
+    usage: /spleef [join|leave]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

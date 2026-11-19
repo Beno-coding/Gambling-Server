@@ -30,6 +30,10 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             plugin.travel().toParkour(viewer);
         });
+        set(6, Items.of(Material.SNOW_BLOCK, "<aqua><b>Spleef</b>", "Grab den anderen den Boden weg!", "Letzter auf dem Feld gewinnt den Pott"), e -> {
+            viewer.closeInventory();
+            viewer.performCommand("spleef");
+        });
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
         fill(Items.filler());
     }

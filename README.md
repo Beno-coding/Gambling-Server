@@ -4,7 +4,7 @@ Ein Minecraft-Server für dich und deine Freunde (~6 Leute) mit drei Bereichen:
 
 | Bereich | Was ist das? |
 |---|---|
-| **Lobby** | Schwebende Insel mit Brunnen, Blumenbeeten und Portalen. Hier landet man **immer** beim Joinen. Im Westen: **Parkour** mit Bestzeiten & Coin-Belohnung. |
+| **Lobby** | Schwebende Insel mit Brunnen, Blumenbeeten und Portalen. Hier landet man **immer** beim Joinen. Im Westen: **Parkour** mit Bestzeiten & Coin-Belohnung, dahinter die **Spleef-Arena**. |
 | **Casino** | Große Halle mit Dealern: **Roulette, Blackjack, Baccarat, Slots, Münzwurf** + Bank. Gespielt wird mit Ingame-Coins. |
 | **Gambling-Attack** | Survival-Welt im CraftAttack-Stil (inkl. Nether/End). Items mit `/sell` zu Coins machen – und im Casino verzocken. |
 
@@ -64,6 +64,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/daily` | Tagesbonus (mit Streak) |
 | `/hud` | Sidebar ein-/ausblenden |
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
+| `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |
 | `/sell [hand\|all]` | Items verkaufen (nur in der Attack-Welt), Preise in `config.yml` |
