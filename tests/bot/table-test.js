@@ -55,7 +55,7 @@ bot.once('spawn', async () => {
 
     // Slots
     rcon('execute in minecraft:casino run tp TableBot 3.5 65 -15.5 180 0'); await sleep(2000);
-    ok(/Count: 30/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=0,y=66,z=-11,distance=..14]')), 'Slots: 10 Automaten mit je 3 Walzen');
+    ok(/Count: 30/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=-12,y=66,z=-19,dx=24,dy=1,dz=16]')), 'Slots: 10 Automaten mit je 3 Walzen');
     const bal = () => Number((rcon('money TableBot').replace(/§./g, '').match(/hat ([\d.]+)/) || [0, '0'])[1].replace(/\./g, ''));
     const before = bal();
     const si = near('interaction', 3.5, -17.5, 1)[0];

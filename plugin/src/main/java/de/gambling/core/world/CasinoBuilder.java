@@ -19,7 +19,8 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
+    public static final int POKER_X = 18, POKER_Z = 7;
     public static final int WHEEL_X = 0;
     public static final int Z_HALF = 20;
     public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
@@ -134,11 +135,19 @@ public final class CasinoBuilder {
         c.clickArea(BAC_X + 0.5, FLOOR + 1, BAC_Z + 0.5, 5f, 1.3f, "baccarat");
         c.hologram(BAC_X + 0.5, FLOOR + 4.3, BAC_Z + 0.5, mm("<aqua><b>BACCARAT</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.1f);
 
-        table(c, 18, 7, Material.PURPLE_WOOL, Material.DARK_OAK_PLANKS);
-        c.set(18, FLOOR + 2, 7, Material.LIGHT_WEIGHTED_PRESSURE_PLATE);
-        dealer(w, 18, 4, "coinflip", "<gold><b>Münzwerfer</b>", Villager.Profession.WEAPONSMITH);
-        c.clickArea(18.5, FLOOR + 1, 7.5, 5f, 1.3f, "coinflip");
-        c.hologram(18.5, FLOOR + 4.3, 7.5, mm("<gold><b>MÜNZWURF</b>\n<gray>Kopf oder Zahl – 50/50"), 1.1f);
+        // Pokertisch (9x5, 6 Plätze)
+        for (int x = POKER_X - 4; x <= POKER_X + 4; x++)
+            for (int z = POKER_Z - 2; z <= POKER_Z + 2; z++) {
+                boolean edge = Math.abs(x - POKER_X) == 4 || Math.abs(z - POKER_Z) == 2;
+                c.set(x, FLOOR + 1, z, edge ? Material.DARK_OAK_PLANKS : Material.GREEN_WOOL);
+            }
+        for (int dx = -3; dx <= 3; dx += 3) {
+            c.set(POKER_X + dx, FLOOR + 1, POKER_Z + 3, "minecraft:spruce_stairs[facing=south]");
+            c.set(POKER_X + dx, FLOOR + 1, POKER_Z - 3, "minecraft:spruce_stairs[facing=north]");
+            c.clickArea(POKER_X + dx + 0.5, FLOOR + 1, POKER_Z + 0.5, 3f, 1.3f, "poker");
+        }
+        dealer(w, POKER_X + 5, POKER_Z, "poker", "<dark_aqua><b>Poker-Dealer</b>", Villager.Profession.CARTOGRAPHER);
+        c.hologram(POKER_X + 0.5, FLOOR + 4.6, POKER_Z + 0.5, mm("<dark_aqua><b>POKER</b>\n<gray>Texas Hold'em gegen Freunde • Klick zum Hinsetzen"), 1.1f);
 
         // ---------------------------------------------------------- Slot-Automaten
         for (int[] sl : SLOTS) {
@@ -250,8 +259,8 @@ public final class CasinoBuilder {
     }
 
     private static void dealer(World w, int x, int z, String game, String name, Villager.Profession prof) {
-        // Blickrichtung zum Tisch (Süden, wenn der Dealer nördlich steht und umgekehrt)
-        float yaw = 0f; // Süden
+        // Blickrichtung zum Tisch: Süden, beim Poker-Dealer (Ostende) nach Westen
+        float yaw = game.equals("poker") ? 90f : 0f;
         Location loc = new Location(w, x + 0.5, FLOOR + 1, z + 0.5, yaw, 0f);
         w.spawn(loc, Villager.class, v -> {
             v.setAI(false);

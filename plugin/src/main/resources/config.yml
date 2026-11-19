@@ -39,6 +39,10 @@ jackpot:
   # Chance pro Einsatz auf den "Mystery Jackpot" (bei 500 Coins Einsatz; skaliert mit dem Einsatz)
   mystery-chance: 0.00025
 
+poker:
+  small-blind: 10
+  big-blind: 20
+
 casino:
   min-bet: 10
   max-bet: 100000

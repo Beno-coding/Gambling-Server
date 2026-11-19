@@ -39,8 +39,15 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Jackpot-Pool**: 1 % jedes Einsatzes, Hologramm im Mittelgang + Tablist, Gewinn bei 3 Nethersternen oder als Mystery-Jackpot
 - [x] **Münzwurf-Duell** `/cf <spieler> <betrag>` mit klickbarem Annehmen/Ablehnen, Gewinner nimmt den Pott (−2 %)
 
+## ✅ Iteration 6 – Poker
+- [x] **Texas Hold'em No-Limit** für 2–6 Freunde am physischen Tisch (ersetzt die Münzwurf-Insel; Münzwurf weiter über `/games`)
+- [x] Blinds 10/20 (Config), Dealer-Button wandert, Big-Blind-Option, Min-Raise, All-in, **Side-Pots**, Split-Pots
+- [x] Verdeckte Karten vor jedem Platz, Gemeinschaftskarten in der Mitte, Chip-Stapel für Einsätze & Pott, Anzeige pro Platz
+- [x] Eigene Hand in der Hotbar (echte Karten), Fold / Check-Call / Raise-Menü (Min, ½ Pott, Pott, All-in) / All-in
+- [x] 30-Sekunden-Zugtimer (dann Check oder Fold), Showdown mit Handnamen, Chips kaufen/nachkaufen, Aufstehen jederzeit
+- [x] Tests: Hand-Bewertung, Side-Pots, 3.000 Zufallshände ohne Chip-Verlust, Bot-Hand am echten Tisch
+
 ## ⏳ Als Nächstes
-- [ ] **Poker gegen Freunde** (Texas Hold'em am Tisch, 2–6 Spieler, Karten auf dem Tisch, private Hand in der Hotbar)
 - [ ] **Crash-Spiel** (Multiplikator steigt, rechtzeitig aussteigen)
 - [ ] **Gambling-Attack Features**: Spieler-Shops (Schild-/Kisten-Shops), Grundstücksschutz (Claims), Team-/Clan-System, Shop-Viertel am Spawn
 - [ ] **Coins verdienen**: Jobs (Miner, Farmer, Holzfäller), Quests, Belohnung für Spielzeit

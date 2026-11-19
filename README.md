@@ -79,7 +79,8 @@ echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **ph
 | **Baccarat-Tisch** | Hinsetzen, dann per Hotbar auf *Spieler*, *Unentschieden* oder *Bank* setzen – die Karten werden ausgeteilt. |
 | **Roulette** | Auf den Tisch klicken, Wette wählen – das echte Rad dreht sich, die Kugel fällt ins Fach. |
 | **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
-| **Münzwurf** | Klick auf den Tisch (Menü). |
+| **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen, Hand steht in der Hotbar (Fold / Check-Call / Raise / All-in). Blinds 10/20. |
+| **Münzwurf** | Über `/games`. |
 | **Glücksrad** | Großes Rad an der Nordwand: Feld wählen (2x–24x), das Rad dreht sich. |
 | **Duell** | `/cf <spieler> <betrag>` – Münzwurf gegen einen Freund, Gewinner nimmt alles. |
 | **Jackpot** | 1 % jedes Einsatzes landet im Jackpot – 3 Nethersterne am Automaten oder pures Glück gewinnt ihn. |

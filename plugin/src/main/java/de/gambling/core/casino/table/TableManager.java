@@ -19,6 +19,7 @@ public final class TableManager implements Listener {
     private final GamblingCore plugin;
     private BlackjackTable blackjack;
     private BaccaratTable baccarat;
+    private PokerTable poker;
     private RouletteWheel3D wheel;
     private SlotMachines slots;
     private FortuneWheel3D fortune;
@@ -32,6 +33,7 @@ public final class TableManager implements Listener {
         // Reste vom letzten Lauf entfernen
         for (Entity e : casino.getEntities()) if (e.getScoreboardTags().contains(Fx.TAG)) e.remove();
         blackjack = new BlackjackTable(plugin, casino, CasinoBuilder.BJ_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BJ_Z);
+        poker = new PokerTable(plugin, casino, CasinoBuilder.POKER_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.POKER_Z);
         baccarat = new BaccaratTable(plugin, casino, CasinoBuilder.BAC_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BAC_Z);
         wheel = new RouletteWheel3D(plugin, new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2.02, CasinoBuilder.ROULETTE_Z + 0.5));
         // Tisch-Displays sind nicht persistent -> Casino-Halle dauerhaft geladen halten,
@@ -49,6 +51,7 @@ public final class TableManager implements Listener {
     public void stop() {
         if (blackjack != null) blackjack.cleanup();
         if (baccarat != null) baccarat.cleanup();
+        if (poker != null) poker.cleanup();
         if (wheel != null) wheel.remove();
         if (slots != null) slots.stop();
         if (fortune != null) fortune.remove();
@@ -56,6 +59,7 @@ public final class TableManager implements Listener {
 
     public BlackjackTable blackjack() { return blackjack; }
     public BaccaratTable baccarat() { return baccarat; }
+    public PokerTable poker() { return poker; }
 
     /** Tisch für ein Spiel (oder null, wenn es keinen physischen Tisch gibt). */
     public CardTable table(String game) {
@@ -77,19 +81,23 @@ public final class TableManager implements Listener {
 
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {
+        if (poker != null && poker.isAt(p)) return poker.handle(p, tag);
         CardTable t = tableOf(p);
         return t != null && t.handle(p, tag);
     }
 
     public boolean seated(Player p) {
-        return tableOf(p) != null;
+        return tableOf(p) != null || (poker != null && poker.isAt(p));
     }
 
     @EventHandler
     public void onDismount(EntityDismountEvent e) {
         if (e.getEntity() instanceof Player p && seated(p)) {
             CardTable t = tableOf(p);
-            plugin.getServer().getScheduler().runTask(plugin, () -> t.leave(p, true));
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (t != null) t.leave(p, true);
+                else if (poker.isAt(p)) poker.leave(p, true);
+            });
         }
     }
 
@@ -97,12 +105,18 @@ public final class TableManager implements Listener {
     public void onTeleport(PlayerTeleportEvent e) {
         if (!seated(e.getPlayer())) return;
         if (!e.getTo().getWorld().equals(e.getFrom().getWorld()) || e.getTo().distanceSquared(e.getFrom()) > 16) {
-            tableOf(e.getPlayer()).leave(e.getPlayer(), false);
+            leaveAny(e.getPlayer());
         }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        if (seated(e.getPlayer())) tableOf(e.getPlayer()).leave(e.getPlayer(), false);
+        if (seated(e.getPlayer())) leaveAny(e.getPlayer());
+    }
+
+    private void leaveAny(Player p) {
+        CardTable t = tableOf(p);
+        if (t != null) t.leave(p, false);
+        else if (poker != null && poker.isAt(p)) poker.leave(p, false);
     }
 }
