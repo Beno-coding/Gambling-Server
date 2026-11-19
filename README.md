@@ -62,6 +62,8 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/baltop` | Rangliste |
 | `/daily` | Tagesbonus (mit Streak) |
 | `/hud` | Sidebar ein-/ausblenden |
+| `/crash` | Crash-Spiel (setzen / aussteigen) |
+| `/cf <spieler> <betrag>` | Münzwurf-Duell |
 | `/sell [hand\|all]` | Items verkaufen (nur in der Attack-Welt), Preise in `config.yml` |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |
@@ -81,6 +83,7 @@ echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **ph
 | **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
 | **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen, Hand steht in der Hotbar (Fold / Check-Call / Raise / All-in). Blinds 10/20. |
 | **Münzwurf** | Über `/games`. |
+| **Crash** | `/crash` oder über `/games`: Einsatz setzen, die Rakete steigt (Bossbar), mit dem grünen Item rechtzeitig aussteigen – bis 100x. |
 | **Glücksrad** | Großes Rad an der Nordwand: Feld wählen (2x–24x), das Rad dreht sich. |
 | **Duell** | `/cf <spieler> <betrag>` – Münzwurf gegen einen Freund, Gewinner nimmt alles. |
 | **Jackpot** | 1 % jedes Einsatzes landet im Jackpot – 3 Nethersterne am Automaten oder pures Glück gewinnt ihn. |

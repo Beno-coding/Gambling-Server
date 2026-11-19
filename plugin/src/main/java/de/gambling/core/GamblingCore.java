@@ -8,6 +8,9 @@ import de.gambling.core.casino.CasinoListener;
 import de.gambling.core.casino.GamesCommand;
 import de.gambling.core.casino.DuelCommand;
 import de.gambling.core.casino.Jackpot;
+import de.gambling.core.casino.CrashGame;
+import de.gambling.core.casino.CrashGui;
+import de.gambling.core.world.CasinoBuilder;
 import de.gambling.core.casino.table.TableManager;
 import de.gambling.core.economy.Economy;
 import de.gambling.core.economy.MoneyCommands;
@@ -37,6 +40,7 @@ public final class GamblingCore extends JavaPlugin {
     private ResourcePackService resourcePack;
     private TableManager tables;
     private Jackpot jackpot;
+    private CrashGame crash;
 
     public static GamblingCore get() {
         return instance;
@@ -69,6 +73,7 @@ public final class GamblingCore extends JavaPlugin {
         tables = new TableManager(this);
         tables.start();
         pm.registerEvents(tables, this);
+        crash = new CrashGame(this, worlds.casino(), new org.bukkit.Location(worlds.casino(), -27.5, CasinoBuilder.FLOOR + 6, 0.5));
         HudManager hud = new HudManager(this);
         pm.registerEvents(hud, this);
 
@@ -87,6 +92,17 @@ public final class GamblingCore extends JavaPlugin {
         register("gc", new AdminCommand(this));
         register("hud", hud);
         register("cf", new DuelCommand(this));
+        register("crash", (sender, cmd, label, args) -> {
+            if (!(sender instanceof org.bukkit.entity.Player p)) return true;
+            if (!p.getWorld().equals(worlds.casino())) {
+                de.gambling.core.util.Msg.send(p, "Crash gibt es im <gold>Casino</gold> – <yellow>/casino</yellow>");
+                return true;
+            }
+            if (args.length > 0 && (args[0].equalsIgnoreCase("out") || args[0].equalsIgnoreCase("raus"))) crash.cashOut(p);
+            else if (crash.hasBet(p) && !crash.betting()) crash.cashOut(p);
+            else new CrashGui(this, p).open(p);
+            return true;
+        });
 
         // Regelmäßig speichern
         getServer().getScheduler().runTaskTimer(this, () -> economy.saveIfDirty(), 20L * 30, 20L * 30);
@@ -98,6 +114,7 @@ public final class GamblingCore extends JavaPlugin {
         if (economy != null) economy.save();
         if (resourcePack != null) resourcePack.stop();
         if (tables != null) tables.stop();
+        if (crash != null) crash.stop();
         if (jackpot != null) jackpot.save();
         if (attackStates != null) {
             // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.
@@ -122,4 +139,5 @@ public final class GamblingCore extends JavaPlugin {
     public ResourcePackService resourcePack() { return resourcePack; }
     public TableManager tables() { return tables; }
     public Jackpot jackpot() { return jackpot; }
+    public CrashGame crash() { return crash; }
 }

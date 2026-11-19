@@ -160,4 +160,23 @@ class LogicTest {
         }
         assertEquals(2, FortuneWheel.count(0));
     }
+
+    @Test
+    void crashDistribution() {
+        Random r = new Random(7);
+        int n = 400_000;
+        int above2 = 0, above10 = 0, instant = 0;
+        for (int i = 0; i < n; i++) {
+            double m = Crash.crashPoint(r);
+            assertTrue(m >= 1.0 && m <= Crash.MAX);
+            if (m >= 2) above2++;
+            if (m >= 10) above10++;
+            if (m == 1.0) instant++;
+        }
+        assertEquals(0.48, above2 / (double) n, 0.01);
+        assertEquals(0.096, above10 / (double) n, 0.005);
+        assertEquals(1 - 0.96 / 1.01, instant / (double) n, 0.003); // 1,00x inkl. abgerundeter Werte bis 1,0099
+        assertEquals(1.0, Crash.multiplierAt(0), 1e-9);
+        assertTrue(Crash.multiplierAt(7) >= 2.0 && Crash.multiplierAt(7) < 2.1);
+    }
 }

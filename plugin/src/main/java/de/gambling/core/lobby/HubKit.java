@@ -23,6 +23,7 @@ public final class HubKit {
                 "Roulette, Blackjack, Baccarat, Slots ..."), GAMES));
         updateWallet(p);
         inv.setHeldItemSlot(0);
+        if (GamblingCore.get().crash() != null) GamblingCore.get().crash().refreshItem(p);
     }
 
     public static void updateWallet(Player p) {

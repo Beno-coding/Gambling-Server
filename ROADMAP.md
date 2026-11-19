@@ -47,8 +47,10 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] 30-Sekunden-Zugtimer (dann Check oder Fold), Showdown mit Handnamen, Chips kaufen/nachkaufen, Aufstehen jederzeit
 - [x] Tests: Hand-Bewertung, Side-Pots, 3.000 Zufallshände ohne Chip-Verlust, Bot-Hand am echten Tisch
 
+## ✅ Iteration 7 – Crash
+- [x] **Crash** für alle im Casino gleichzeitig: 10 s Wettphase, Rakete steigt (Bossbar + große Anzeige an der Westwand + fliegende Rakete), Aussteigen per Hotbar-Item oder `/crash`, bis 100x, Quote 96 %
+
 ## ⏳ Als Nächstes
-- [ ] **Crash-Spiel** (Multiplikator steigt, rechtzeitig aussteigen)
 - [ ] **Gambling-Attack Features**: Spieler-Shops (Schild-/Kisten-Shops), Grundstücksschutz (Claims), Team-/Clan-System, Shop-Viertel am Spawn
 - [ ] **Coins verdienen**: Jobs (Miner, Farmer, Holzfäller), Quests, Belohnung für Spielzeit
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe

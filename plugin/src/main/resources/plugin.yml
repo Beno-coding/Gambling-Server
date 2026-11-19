@@ -46,6 +46,9 @@ commands:
     description: Münzwurf-Duell gegen einen Spieler
     usage: /cf <spieler> <betrag>
     aliases: [duell, coinflip]
+  crash:
+    description: Crash-Spiel (Einsatz / Aussteigen)
+    aliases: [rakete]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>
