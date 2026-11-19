@@ -61,8 +61,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Schutz gegen Ausnutzen: selbst platzierte Erze/Stämme zahlen nichts (Markierung im Chunk)
 - [x] **Spielzeit-Bonus**: alle 30 aktiven Minuten in Gambling-Attack 50 Coins (kein AFK)
 
+## ✅ Iteration 10 – Teams
+- [x] **Teams** `/team create|invite|join|leave|kick|info|list`, Team-Chat `/tc`, Team-Tag im Chat & in der Tablist
+- [x] Teammitglieder bauen automatisch auf allen Team-Grundstücken, kein Friendly Fire
+- [x] Neues Chat-Format: `[Team] Name » Nachricht`
+
 ## ⏳ Als Nächstes
-- [ ] **Teams/Clans** + **Shop-Viertel am Spawn** (Marktstände zum Mieten)
+- [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
 - [ ] **Quests** (tägliche Aufgaben mit Coin-Belohnung)
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)

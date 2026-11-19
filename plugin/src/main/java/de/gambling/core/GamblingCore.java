@@ -3,6 +3,7 @@ package de.gambling.core;
 import de.gambling.core.attack.AttackListener;
 import de.gambling.core.attack.ClaimManager;
 import de.gambling.core.attack.Jobs;
+import de.gambling.core.attack.Teams;
 import de.gambling.core.attack.ShopListener;
 import de.gambling.core.attack.AttackStateStore;
 import de.gambling.core.attack.DailyCommand;
@@ -45,6 +46,7 @@ public final class GamblingCore extends JavaPlugin {
     private Jackpot jackpot;
     private CrashGame crash;
     private Jobs jobs;
+    private Teams teams;
 
     public static GamblingCore get() {
         return instance;
@@ -70,6 +72,8 @@ public final class GamblingCore extends JavaPlugin {
         pm.registerEvents(new PortalListener(this), this);
         pm.registerEvents(new CasinoListener(this), this);
         pm.registerEvents(new AttackListener(this), this);
+        teams = new Teams(this);
+        pm.registerEvents(teams, this);
         ClaimManager claims = new ClaimManager(this);
         pm.registerEvents(claims, this);
         pm.registerEvents(new ShopListener(this), this);
@@ -102,6 +106,8 @@ public final class GamblingCore extends JavaPlugin {
         register("hud", hud);
         register("cf", new DuelCommand(this));
         register("job", jobs);
+        register("team", teams);
+        register("tc", teams);
         for (String c : new String[]{"claim", "unclaim", "trust", "untrust", "claims"}) register(c, claims);
         register("crash", (sender, cmd, label, args) -> {
             if (!(sender instanceof org.bukkit.entity.Player p)) return true;
@@ -152,4 +158,5 @@ public final class GamblingCore extends JavaPlugin {
     public TableManager tables() { return tables; }
     public Jackpot jackpot() { return jackpot; }
     public CrashGame crash() { return crash; }
+    public Teams teams() { return teams; }
 }

@@ -69,6 +69,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/trust <spieler>` / `/untrust` | Freund darf auf deinen Grundstücken bauen |
 | `/claims` | Deine Grundstücke |
 | `/job` | Job wählen und Level ansehen |
+| `/team …` / `/tc` | Team gründen, einladen, Team-Chat |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |
 | `/gc build` | Admin: Baumodus in Lobby/Casino |
@@ -77,6 +78,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 ## Gambling-Attack – Survival mit Freunden
 
 - **Grundstück sichern:** in deinem Chunk `/claim` – niemand außer dir (und Leuten mit `/trust`) kann dort bauen, Kisten öffnen oder Tiere schlagen.
+- **Team:** `/team create <name> [farbe]`, Freunde mit `/team invite` holen – ihr baut gemeinsam auf allen Team-Grundstücken, `/tc` ist der Team-Chat, kein Friendly Fire.
 - **Eigener Shop:** Kiste hinstellen, Wandschild daran, Item in die Hand nehmen und Schild beschriften:
   ```
   [Shop]

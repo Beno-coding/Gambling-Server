@@ -105,6 +105,7 @@ public final class ClaimManager implements Listener, CommandExecutor, TabComplet
         if (!plugin.worlds().isAttack(l.getWorld())) return true;
         UUID o = claims.get(key(l));
         if (o == null || o.equals(p.getUniqueId())) return true;
+        if (plugin.teams() != null && plugin.teams().sameTeam(o, p.getUniqueId())) return true;
         if (p.hasPermission("gambling.admin") && p.isSneaking() && p.getGameMode() == org.bukkit.GameMode.CREATIVE) return true;
         return trusted.getOrDefault(o, Set.of()).contains(p.getUniqueId());
     }

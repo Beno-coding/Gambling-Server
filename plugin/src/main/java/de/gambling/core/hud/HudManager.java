@@ -105,7 +105,7 @@ public final class HudManager implements Listener, CommandExecutor {
     public void update(Player p) {
         // Tablist
         Area a = area(p);
-        p.playerListName(Msg.mm(a.color + "● <white>" + p.getName()));
+        p.playerListName(Msg.mm(a.color + "● " + plugin.teams().tag(p.getUniqueId()) + "<white>" + p.getName()));
         int online = Bukkit.getOnlinePlayers().size();
         p.sendPlayerListHeaderAndFooter(
                 Msg.mm("\n<gradient:gold:yellow><b>GAMBLING SERVER</b></gradient>\n<gray>Lobby <dark_gray>• <gold>Casino <dark_gray>• <green>Gambling-Attack\n"),

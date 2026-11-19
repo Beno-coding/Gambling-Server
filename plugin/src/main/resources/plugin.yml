@@ -65,6 +65,13 @@ commands:
   job:
     description: Job wählen (Miner, Holzfäller, Farmer, Jäger, Fischer)
     aliases: [jobs, beruf]
+  team:
+    description: Teams (gemeinsam bauen, Team-Chat)
+    usage: /team <create|invite|join|leave|kick|info|list>
+    aliases: [clan]
+  tc:
+    description: Team-Chat
+    usage: /tc <nachricht>
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

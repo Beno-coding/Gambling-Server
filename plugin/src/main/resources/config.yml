@@ -59,6 +59,9 @@ jobs:
   playtime-reward: 50
   playtime-minutes: 30
 
+teams:
+  max-members: 6
+
 casino:
   min-bet: 10
   max-bet: 100000
