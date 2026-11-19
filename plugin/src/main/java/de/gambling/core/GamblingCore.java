@@ -9,6 +9,7 @@ import de.gambling.core.casino.GamesCommand;
 import de.gambling.core.economy.Economy;
 import de.gambling.core.economy.MoneyCommands;
 import de.gambling.core.gui.GuiListener;
+import de.gambling.core.hud.HudManager;
 import de.gambling.core.lobby.HubListener;
 import de.gambling.core.lobby.TravelCommands;
 import de.gambling.core.util.Keys;
@@ -54,6 +55,8 @@ public final class GamblingCore extends JavaPlugin {
         pm.registerEvents(new PortalListener(this), this);
         pm.registerEvents(new CasinoListener(this), this);
         pm.registerEvents(new AttackListener(this), this);
+        HudManager hud = new HudManager(this);
+        pm.registerEvents(hud, this);
 
         MoneyCommands money = new MoneyCommands(this);
         register("money", money);
@@ -68,6 +71,7 @@ public final class GamblingCore extends JavaPlugin {
         register("daily", new DailyCommand(this));
         register("sell", new SellCommand(this));
         register("gc", new AdminCommand(this));
+        register("hud", hud);
 
         // Regelmäßig speichern
         getServer().getScheduler().runTaskTimer(this, () -> economy.saveIfDirty(), 20L * 30, 20L * 30);

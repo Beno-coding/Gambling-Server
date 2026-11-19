@@ -10,6 +10,12 @@ economy:
   daily-streak-bonus: 50
   daily-streak-max: 7
 
+hud:
+  # Sidebar standardmäßig anzeigen (jeder kann sie mit /hud ausblenden)
+  sidebar: true
+  # Unterste Zeile der Sidebar (MiniMessage), z.B. eure Server-Adresse
+  footer: "<dark_gray>/games • /daily • /money"
+
 casino:
   min-bet: 10
   max-bet: 100000

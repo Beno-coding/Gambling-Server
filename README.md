@@ -54,6 +54,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/pay <spieler> <betrag>` | Coins überweisen (`5k` = 5.000, `1m` = 1.000.000) |
 | `/baltop` | Rangliste |
 | `/daily` | Tagesbonus (mit Streak) |
+| `/hud` | Sidebar ein-/ausblenden |
 | `/sell [hand\|all]` | Items verkaufen (nur in der Attack-Welt), Preise in `config.yml` |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |

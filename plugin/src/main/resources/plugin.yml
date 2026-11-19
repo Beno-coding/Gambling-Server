@@ -39,6 +39,9 @@ commands:
     description: Verkauft Items aus deiner Hand oder deinem Inventar
     usage: /sell [hand|all]
     aliases: [verkaufen]
+  hud:
+    description: Sidebar ein-/ausblenden
+    aliases: [sidebar, scoreboard]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

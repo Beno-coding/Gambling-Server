@@ -12,8 +12,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Getrennte Inventare Hub ↔ Survival, Kampf-Sperre für /lobby
 - [x] Unit-Tests für Spiellogik + Bot-Smoke-Test (alle grün)
 
+## ✅ Iteration 2 – HUD
+- [x] Sidebar (Bereich, Konto, Casino-Bilanz, Daily-Status), flackerfrei; `/hud` blendet sie aus
+- [x] Tablist mit Header/Footer, Online-Zähler, Ping, farbiger Bereichs-Punkt vor dem Namen
+- [x] Windows-Fixes: setup.ps1 (PowerShell 5.1), start.bat (veraltetes Java-Flag)
+
 ## ⏳ Als Nächstes
-- [ ] **Scoreboard/Tablist**: Sidebar mit Kontostand, Online-Spielern, Bereich; schöne Tablist
 - [ ] **Screenshots** der Lobby & des Casinos für die README (Headless-Render)
 - [ ] **Casino 2.0**: Glücksrad (großes Rad an der Wand), Crash-Spiel, Poker gegen Freunde (Texas Hold'em, 2–6 Spieler), PvP-Münzwurf (`/cf <spieler> <betrag>`)
 - [ ] **Jackpot-Pool**: Teil jedes Einsatzes geht in einen Server-Jackpot, Anzeige als Hologramm
