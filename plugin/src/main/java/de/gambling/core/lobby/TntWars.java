@@ -40,6 +40,8 @@ public final class TntWars implements Listener, CommandExecutor {
     public static final String WORLD = "tntwars";
     static final int FLOOR = 64, HALF_W = 11, BASE_NEAR = 15, BASE_FAR = 27;
     static final String IT_THROW = "tnt_throw";
+    /** Spieler (und ihre Blöcke) müssen auf ihrer Seite bleiben: |z| >= LIMIT. TNT fliegt frei durch. */
+    static final int LIMIT = 9;
 
     enum State { WAITING, COUNTDOWN, RUNNING, ENDING }
 
@@ -199,6 +201,7 @@ public final class TntWars implements Listener, CommandExecutor {
                 bar.name(Msg.mm("<red><b>Rot</b> ❤ " + red + "</red>  <gray>|</gray>  <blue><b>Blau</b> ❤ " + blue + "</blue>  <gray>| " + timer / 60 + ":" + String.format("%02d", timer % 60)));
                 bar.progress(Math.max(0f, Math.min(1f, timer / (float) matchSeconds())));
                 if (timer % 20 == 0) refillAll();
+                drawBarrier();
                 if (red == 0 || blue == 0 || timer <= 0) end();
             }
             default -> {}
@@ -250,7 +253,9 @@ public final class TntWars implements Listener, CommandExecutor {
         for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
         PlayerInventory inv = p.getInventory();
         inv.clear();
-        inv.setItem(0, Items.tagged(Items.glow(Items.of(Material.FIRE_CHARGE, "<gold><b>Wurf-TNT</b> <gray>(Rechtsklick)", "Wirft scharfes TNT – 2,5 s Abklingzeit")), IT_THROW));
+        int throwCount = plugin.getConfig().getInt("tntwars.throws-per-life", 3);
+        inv.setItem(0, Items.tagged(Items.glow(Items.of(Material.FIRE_CHARGE, throwCount, "<gold><b>Wurf-TNT</b> <gray>(Rechtsklick)",
+                "Wirft scharfes TNT", throwCount + " Stück pro Leben, 5 s Abklingzeit")), IT_THROW));
         inv.setItem(1, new ItemStack(Material.TNT, 64));
         inv.setItem(2, new ItemStack(Material.REDSTONE, 64));
         inv.setItem(3, new ItemStack(Material.REPEATER, 32));
@@ -266,6 +271,10 @@ public final class TntWars implements Listener, CommandExecutor {
         inv.setItem(13, new ItemStack(Material.SMOOTH_SANDSTONE, 64));
         inv.setItem(14, new ItemStack(Material.LADDER, 16));
         inv.setItem(15, new ItemStack(Material.BUCKET));
+        ItemStack pick = new ItemStack(Material.IRON_PICKAXE);
+        pick.editMeta(m -> { m.setUnbreakable(true); m.addEnchant(org.bukkit.enchantments.Enchantment.EFFICIENCY, 3, true); });
+        inv.setItem(16, pick);
+        inv.setItem(17, new ItemStack(Material.SHEARS));
         inv.setHelmet(armor(Material.LEATHER_HELMET, t));
         inv.setChestplate(armor(Material.LEATHER_CHESTPLATE, t));
         inv.setHeldItemSlot(0);
@@ -355,9 +364,11 @@ public final class TntWars implements Listener, CommandExecutor {
         e.setCancelled(true);
         if (!inMatch(p)) return;
         long now = System.currentTimeMillis();
-        if (now - throwCd.getOrDefault(p.getUniqueId(), 0L) < 2500) return;
+        if (now - throwCd.getOrDefault(p.getUniqueId(), 0L) < 5000) return;
         throwCd.put(p.getUniqueId(), now);
-        p.setCooldown(Material.FIRE_CHARGE, 50);
+        p.setCooldown(Material.FIRE_CHARGE, 100);
+        ItemStack hand = e.getItem();
+        hand.setAmount(hand.getAmount() - 1); // verbraucht
         Location eye = p.getEyeLocation();
         TNTPrimed tnt = w.spawn(eye.clone().add(eye.getDirection().multiply(0.8)), TNTPrimed.class, t -> {
             t.setFuseTicks(45);
@@ -370,7 +381,13 @@ public final class TntWars implements Listener, CommandExecutor {
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (!e.getBlock().getWorld().equals(w) || e.getPlayer().hasPermission("gambling.admin") && e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
-        if (!inMatch(e.getPlayer()) || !inArena(e.getBlock().getLocation())) e.setCancelled(true);
+        if (!inMatch(e.getPlayer()) || !inArena(e.getBlock().getLocation())) { e.setCancelled(true); return; }
+        // keine Brücken über die Barriere
+        Team t = team.get(e.getPlayer().getUniqueId());
+        if (t != null && e.getBlock().getZ() * t.side - (t.side < 0 ? 1 : 0) < LIMIT) { // Rot: Blockkante z+1 zählt
+            e.setCancelled(true);
+            e.getPlayer().sendActionBar(Msg.mm("<red>Nur auf deiner Seite der Barriere bauen!"));
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -407,6 +424,37 @@ public final class TntWars implements Listener, CommandExecutor {
         if (!(e.getEntity() instanceof Player v) || !v.getWorld().equals(w)) return;
         if (!inMatch(v)) { e.setCancelled(true); return; }
         if (e.getDamager() instanceof Player a && team.get(a.getUniqueId()) == team.get(v.getUniqueId())) e.setCancelled(true);
+    }
+
+    /** Unsichtbare Wand: Spieler kommen nicht über die Mitte, Blöcke/TNT schon. */
+    private boolean crossesBarrier(Player p, Location to) {
+        Team t = team.get(p.getUniqueId());
+        if (t == null || p.getGameMode() != GameMode.SURVIVAL) return false;
+        return to.getZ() * t.side < LIMIT;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBarrier(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        if (!p.getWorld().equals(w) || !inMatch(p) || !crossesBarrier(p, e.getTo())) return;
+        Team t = team.get(p.getUniqueId());
+        Location back = e.getFrom().clone();
+        if (back.getZ() * t.side < LIMIT) back.setZ(t.side * (LIMIT + 0.5));
+        back.setYaw(e.getTo().getYaw());
+        back.setPitch(e.getTo().getPitch());
+        e.setTo(back);
+        p.setVelocity(new org.bukkit.util.Vector(0, 0.05, t.side * 0.2));
+        p.sendActionBar(Msg.mm("<red>Barriere – hier geht's nicht weiter!"));
+    }
+
+    private void drawBarrier() {
+        for (Team t : Team.values()) {
+            double z = t.side * (LIMIT - 0.05);
+            Particle.DustOptions dust = new Particle.DustOptions(t.armor, 1.2f);
+            for (int x = -HALF_W - 4; x <= HALF_W + 4; x += 2)
+                for (int y = FLOOR; y <= FLOOR + 10; y += 2)
+                    w.spawnParticle(Particle.DUST, x + 0.5, y + 0.5, z, 1, 0.3, 0.3, 0, 0, dust);
+        }
     }
 
     @EventHandler

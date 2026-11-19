@@ -20,6 +20,17 @@ const blocks = (y) => Number((rcon(`execute in minecraft:tntwars if blocks -11 $
     const za = a.entity.position.z, zb = b.entity.position.z;
     ok(Math.sign(za) !== Math.sign(zb) && Math.abs(za) > 14, 'Auf gegenüberliegenden Inseln (z ' + za.toFixed(0) + ' / ' + zb.toFixed(0) + ')');
     ok(a.game.gameMode === 'survival' && a.inventory.slots[36]?.name === 'fire_charge' && a.inventory.items().some(i => i.name === 'tnt'), 'Kit: Wurf-TNT, TNT, Survival');
+    ok(a.inventory.slots[36]?.count === 3, 'Nur 3 Wurf-TNT pro Leben');
+    ok(a.inventory.items().some(i => i.name === 'iron_pickaxe'), 'Spitzhacke im Kit');
+    // Barriere: auf die Mitte zulaufen
+    const side = Math.sign(za);
+    rcon(`execute in minecraft:tntwars run tp ${a.username} 0.5 65 ${side * 14.5} ${side < 0 ? 0 : 180} 0`); await sleep(800);
+    rcon(`execute in minecraft:tntwars run fill -2 64 ${side * 13} 2 64 0 smooth_sandstone`); await sleep(300); // Steg zur Mitte
+    a.setControlState('forward', true); a.setControlState('sprint', true); await sleep(3000); a.setControlState('forward', false); a.setControlState('sprint', false);
+    await sleep(500);
+    console.log('z nach Laufen:', a.entity.position.z.toFixed(2));
+    ok(Math.abs(a.entity.position.z) >= 8.9, 'Barriere hält Spieler auf (z=' + a.entity.position.z.toFixed(1) + ')');
+    rcon(`execute in minecraft:tntwars run fill -2 64 ${side * 8} 2 64 0 air`);
     // Wurf-TNT nach unten auf die eigene Insel -> Krater
     const before = Number((rcon('execute in minecraft:tntwars if blocks 0 64 0 0 64 0 0 64 0 all') || '').length); // Dummy
     const self = za < 0 ? 'Sprengmeister' : 'Kanonier';

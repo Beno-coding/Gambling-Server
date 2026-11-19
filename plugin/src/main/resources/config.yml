@@ -95,6 +95,8 @@ tntwars:
   countdown-seconds: 10
   win-reward: 300
   participation: 50
+  # Wurf-TNT pro Leben
+  throws-per-life: 3
 
 casino:
   min-bet: 10

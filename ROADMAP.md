@@ -117,6 +117,11 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] 3 Leben pro Spieler, 10 Minuten, Bossbar mit Team-Leben & Zeit, Sieger +300 Coins, alle anderen +50
 - [x] Anmelden: `/tnt join` oder Navigator, ab 2 Spielern 10 s Countdown, Teams automatisch; `/tnt zuschauen`; Arena wird nach jeder Runde neu gebaut
 
+## ✅ Iteration 21 – TNT-Wars-Feinschliff
+- [x] Wurf-TNT begrenzt: 3 pro Leben, 5 s Abklingzeit
+- [x] **Barriere** in der Mitte: Spieler kommen nicht rüber (Partikel-Vorhang in Teamfarbe), TNT & Blöcke fliegen durch; kein Brückenbau übers Niemandsland
+- [x] Eisen-Spitzhacke (Effizienz III) + Schere im Kit
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind
