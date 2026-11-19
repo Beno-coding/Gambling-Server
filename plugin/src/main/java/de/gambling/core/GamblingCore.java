@@ -6,6 +6,8 @@ import de.gambling.core.attack.DailyCommand;
 import de.gambling.core.attack.SellCommand;
 import de.gambling.core.casino.CasinoListener;
 import de.gambling.core.casino.GamesCommand;
+import de.gambling.core.casino.DuelCommand;
+import de.gambling.core.casino.Jackpot;
 import de.gambling.core.casino.table.TableManager;
 import de.gambling.core.economy.Economy;
 import de.gambling.core.economy.MoneyCommands;
@@ -34,6 +36,7 @@ public final class GamblingCore extends JavaPlugin {
     private Travel travel;
     private ResourcePackService resourcePack;
     private TableManager tables;
+    private Jackpot jackpot;
 
     public static GamblingCore get() {
         return instance;
@@ -62,6 +65,7 @@ public final class GamblingCore extends JavaPlugin {
         resourcePack = new ResourcePackService(this);
         resourcePack.start();
         pm.registerEvents(resourcePack, this);
+        jackpot = new Jackpot(this);
         tables = new TableManager(this);
         tables.start();
         pm.registerEvents(tables, this);
@@ -82,6 +86,7 @@ public final class GamblingCore extends JavaPlugin {
         register("sell", new SellCommand(this));
         register("gc", new AdminCommand(this));
         register("hud", hud);
+        register("cf", new DuelCommand(this));
 
         // Regelmäßig speichern
         getServer().getScheduler().runTaskTimer(this, () -> economy.saveIfDirty(), 20L * 30, 20L * 30);
@@ -93,6 +98,7 @@ public final class GamblingCore extends JavaPlugin {
         if (economy != null) economy.save();
         if (resourcePack != null) resourcePack.stop();
         if (tables != null) tables.stop();
+        if (jackpot != null) jackpot.save();
         if (attackStates != null) {
             // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.
             attackStates.flush();
@@ -115,4 +121,5 @@ public final class GamblingCore extends JavaPlugin {
     public Travel travel() { return travel; }
     public ResourcePackService resourcePack() { return resourcePack; }
     public TableManager tables() { return tables; }
+    public Jackpot jackpot() { return jackpot; }
 }

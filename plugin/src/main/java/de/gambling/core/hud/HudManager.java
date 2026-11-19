@@ -109,7 +109,7 @@ public final class HudManager implements Listener, CommandExecutor {
         int online = Bukkit.getOnlinePlayers().size();
         p.sendPlayerListHeaderAndFooter(
                 Msg.mm("\n<gradient:gold:yellow><b>GAMBLING SERVER</b></gradient>\n<gray>Lobby <dark_gray>• <gold>Casino <dark_gray>• <green>Gambling-Attack\n"),
-                Msg.mm("\n<gray>Online: <white>" + online + "<gray>/<white>" + Bukkit.getMaxPlayers()
+                Msg.mm("\n<light_purple>★ Jackpot: <gold>" + Msg.coins(plugin.jackpot().pool()) + " ⛃\n<gray>Online: <white>" + online + "<gray>/<white>" + Bukkit.getMaxPlayers()
                         + " <dark_gray>| <gray>Ping: <white>" + p.getPing() + "ms\n<dark_gray>/hud blendet die Sidebar aus\n"));
 
         // Sidebar

@@ -31,6 +31,14 @@ resource-pack:
   # true = plugins/GamblingCore/resourcepack.zip wird nicht überschrieben (eigenes Pack)
   use-custom-file: false
 
+jackpot:
+  # Startwert nach jedem Gewinn
+  seed: 5000
+  # Prozent jedes Einsatzes, die in den Jackpot wandern
+  percent: 1.0
+  # Chance pro Einsatz auf den "Mystery Jackpot" (bei 500 Coins Einsatz; skaliert mit dem Einsatz)
+  mystery-chance: 0.00025
+
 casino:
   min-bet: 10
   max-bet: 100000

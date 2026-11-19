@@ -148,4 +148,16 @@ class LogicTest {
         Shoe s = new Shoe(6, new Random(1));
         assertEquals(312, s.remaining());
     }
+
+    @Test
+    void fortuneWheelEqualEdge() {
+        assertEquals(26, FortuneWheel.SEGMENTS.length);
+        for (int v : FortuneWheel.BET_VALUES) {
+            assertEquals(24, FortuneWheel.count(v) * v, "Feld " + v);
+            long sum = 0;
+            for (int i = 0; i < 26; i++) sum += FortuneWheel.payout(v, i, 1);
+            assertEquals(24, sum);
+        }
+        assertEquals(2, FortuneWheel.count(0));
+    }
 }

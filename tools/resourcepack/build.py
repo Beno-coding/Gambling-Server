@@ -218,6 +218,46 @@ def roulette_wheel():
 
 item("roulette_wheel", roulette_wheel())
 
+# --------------------------------------------------------------------------- Glücksrad
+FORTUNE = [24, 2, 4, 2, 8, 2, 4, 2, 12, 2, 0, 2, 4, 2, 8, 2, 4, 2, 12, 2, 0, 2, 4, 2, 8, 4]  # 0 = Haus
+FCOL = {2: (235, 190, 40), 4: (40, 110, 220), 8: (40, 170, 70), 12: (150, 60, 200), 24: (210, 30, 40), 0: (25, 25, 25)}
+
+
+def fortune_wheel():
+    """Glücksrad von vorne. Segment i liegt bei i*360/26 im Uhrzeigersinn, Segment 0 oben."""
+    S = 256
+    big = Image.new("RGBA", (S * SS, S * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    c = S * SS / 2
+    R = c - 2 * SS
+    d.ellipse((c - R, c - R, c + R, c + R), fill=(120, 80, 20), outline=(240, 200, 80), width=4 * SS)
+    r1 = R * 0.93
+    seg = 360 / len(FORTUNE)
+    f = font(FONT_B, 22 * SS)
+    for i, v in enumerate(FORTUNE):
+        a0 = -90 + i * seg - seg / 2
+        d.pieslice((c - r1, c - r1, c + r1, c + r1), a0, a0 + seg, fill=FCOL[v], outline=(250, 230, 160), width=SS)
+        am = math.radians(-90 + i * seg)
+        tx, ty = c + math.cos(am) * r1 * 0.72, c + math.sin(am) * r1 * 0.72
+        t = Image.new("RGBA", big.size, (0, 0, 0, 0))
+        text_center(ImageDraw.Draw(t), (tx, ty), "★" if v == 0 else str(v), f if v else font(FONT_R, 20 * SS), (255, 255, 255))
+        big.alpha_composite(t.rotate(90 - i * seg, center=(tx, ty)))
+    # Lichterkranz
+    for k in range(26):
+        a = math.radians(k * seg - 90 + seg / 2)
+        x, y = c + math.cos(a) * R * 0.965, c + math.sin(a) * R * 0.965
+        d.ellipse((x - 3 * SS, y - 3 * SS, x + 3 * SS, y + 3 * SS), fill=(255, 245, 190))
+    r3 = R * 0.22
+    d.ellipse((c - r3, c - r3, c + r3, c + r3), fill=(240, 200, 80), outline=(120, 80, 20), width=3 * SS)
+    text_center(d, (c, c), "$", font(FONT_B, 34 * SS), (120, 70, 10))
+    return down(big, (S, S))
+
+
+item("fortune_wheel", fortune_wheel())
+ptr = Image.new("RGBA", (32 * SS, 32 * SS), (0, 0, 0, 0))
+ImageDraw.Draw(ptr).polygon([(4 * SS, 2 * SS), (28 * SS, 2 * SS), (16 * SS, 30 * SS)], fill=(220, 30, 30), outline=(255, 230, 120))
+item("fortune_pointer", down(ptr, (32, 32)))
+
 ball = Image.new("RGBA", (16 * SS, 16 * SS), (0, 0, 0, 0))
 ImageDraw.Draw(ball).ellipse((2 * SS, 2 * SS, 14 * SS, 14 * SS), fill=(250, 250, 250), outline=(170, 170, 170), width=SS)
 item("roulette_ball", down(ball, (16, 16)))

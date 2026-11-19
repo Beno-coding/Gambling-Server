@@ -104,6 +104,7 @@ public final class SlotsGui extends CasinoGui {
                     busy = false;
                     long payout = SlotMachine.payout(result[0], result[1], result[2], stake);
                     if (result[0] == Symbol.STAR && result[1] == Symbol.STAR && result[2] == Symbol.STAR) {
+                        plugin.jackpot().win(player, "Slot-Jackpot");
                         plugin.getServer().broadcast(Msg.mm(Msg.PREFIX + "<light_purple><b>JACKPOT!!!</b></light_purple> <yellow>" + player.getName() + "</yellow> hat 3 Nethersterne gedreht!"));
                     }
                     settle("Slots", payout, stake);

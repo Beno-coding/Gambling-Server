@@ -138,6 +138,7 @@ public abstract class CardTable {
             s.player.playSound(s.player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
             return false;
         }
+        plugin.jackpot().onBet(s.player, amount);
         return true;
     }
 

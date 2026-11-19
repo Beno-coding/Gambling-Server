@@ -110,6 +110,7 @@ public abstract class CasinoGui extends Gui {
             return false;
         }
         player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 1.4f);
+        plugin.jackpot().onBet(player, amount);
         return true;
     }
 

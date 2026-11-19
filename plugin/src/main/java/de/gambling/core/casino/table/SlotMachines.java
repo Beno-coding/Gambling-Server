@@ -109,6 +109,7 @@ public final class SlotMachines {
                 return;
             }
             busy = true;
+            plugin.jackpot().onBet(p, stake);
             Symbol[] result = {SlotMachine.roll(CasinoGui.RNG), SlotMachine.roll(CasinoGui.RNG), SlotMachine.roll(CasinoGui.RNG)};
             int[] stopAt = {20, 32, 44};
             screen.text(Msg.mm("<yellow>" + p.getName() + "\n<gold>" + Msg.money(stake)));
@@ -144,6 +145,7 @@ public final class SlotMachines {
             long net = payout - stake;
             plugin.economy().recordCasino(p.getUniqueId(), net);
             boolean jackpot = r[0] == Symbol.STAR && r[1] == Symbol.STAR && r[2] == Symbol.STAR;
+            if (jackpot && p.isOnline()) plugin.jackpot().win(p, "Slot-Jackpot");
             if (net > 0) {
                 screen.text(Msg.mm((jackpot ? "<light_purple><b>JACKPOT!</b>" : "<green><b>GEWINN!</b>") + "\n<gold>+" + Msg.money(net)));
                 w.spawnParticle(jackpot ? Particle.TOTEM_OF_UNDYING : Particle.HAPPY_VILLAGER, center().add(0, 0.6, 0.8), jackpot ? 80 : 15, 0.4, 0.4, 0.2);

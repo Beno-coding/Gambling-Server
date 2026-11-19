@@ -34,9 +34,14 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Lobby aufgehübscht**: Blumenbeete, Bänke, Schachbrett um den Brunnen, durchgehender Rand
 - [x] Screenshots in der README (automatisch gerendert, `tests/bot/screenshots.js`)
 
+## ✅ Iteration 5 – Casino 2.0 (Teil 1)
+- [x] **Glücksrad** an der Nordwand: 4 Blöcke großes Rad dreht sich mit Klackern, Zeiger oben, 2x–24x (Quote 92 %)
+- [x] **Jackpot-Pool**: 1 % jedes Einsatzes, Hologramm im Mittelgang + Tablist, Gewinn bei 3 Nethersternen oder als Mystery-Jackpot
+- [x] **Münzwurf-Duell** `/cf <spieler> <betrag>` mit klickbarem Annehmen/Ablehnen, Gewinner nimmt den Pott (−2 %)
+
 ## ⏳ Als Nächstes
-- [ ] **Casino 2.0**: Glücksrad (großes Rad an der Wand), Crash-Spiel, Poker gegen Freunde (Texas Hold'em, 2–6 Spieler), PvP-Münzwurf (`/cf <spieler> <betrag>`)
-- [ ] **Jackpot-Pool**: Teil jedes Einsatzes geht in einen Server-Jackpot, Anzeige als Hologramm
+- [ ] **Poker gegen Freunde** (Texas Hold'em am Tisch, 2–6 Spieler, Karten auf dem Tisch, private Hand in der Hotbar)
+- [ ] **Crash-Spiel** (Multiplikator steigt, rechtzeitig aussteigen)
 - [ ] **Gambling-Attack Features**: Spieler-Shops (Schild-/Kisten-Shops), Grundstücksschutz (Claims), Team-/Clan-System, Shop-Viertel am Spawn
 - [ ] **Coins verdienen**: Jobs (Miner, Farmer, Holzfäller), Quests, Belohnung für Spielzeit
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe

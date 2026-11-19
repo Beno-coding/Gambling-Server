@@ -21,6 +21,7 @@ public final class TableManager implements Listener {
     private BaccaratTable baccarat;
     private RouletteWheel3D wheel;
     private SlotMachines slots;
+    private FortuneWheel3D fortune;
 
     public TableManager(GamblingCore plugin) {
         this.plugin = plugin;
@@ -40,6 +41,9 @@ public final class TableManager implements Listener {
         wheel.spawn();
         slots = new SlotMachines(plugin);
         slots.start(casino);
+        fortune = new FortuneWheel3D(plugin, new Location(casino, CasinoBuilder.WHEEL_X + 0.5, CasinoBuilder.FLOOR + 6.2, -CasinoBuilder.Z_HALF + 1.08));
+        fortune.spawn();
+        plugin.jackpot().showAt(new Location(casino, 0.5, CasinoBuilder.FLOOR + 5.2, 7.5));
     }
 
     public void stop() {
@@ -47,6 +51,7 @@ public final class TableManager implements Listener {
         if (baccarat != null) baccarat.cleanup();
         if (wheel != null) wheel.remove();
         if (slots != null) slots.stop();
+        if (fortune != null) fortune.remove();
     }
 
     public BlackjackTable blackjack() { return blackjack; }
@@ -68,6 +73,7 @@ public final class TableManager implements Listener {
     }
     public RouletteWheel3D wheel() { return wheel; }
     public SlotMachines slots() { return slots; }
+    public FortuneWheel3D fortune() { return fortune; }
 
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {

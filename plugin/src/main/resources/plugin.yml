@@ -42,6 +42,10 @@ commands:
   hud:
     description: Sidebar ein-/ausblenden
     aliases: [sidebar, scoreboard]
+  cf:
+    description: Münzwurf-Duell gegen einen Spieler
+    usage: /cf <spieler> <betrag>
+    aliases: [duell, coinflip]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

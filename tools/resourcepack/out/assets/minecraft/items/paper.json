@@ -418,6 +418,20 @@
     }
    },
    {
+    "when": "gc_fortune_pointer",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/fortune_pointer"
+    }
+   },
+   {
+    "when": "gc_fortune_wheel",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/fortune_wheel"
+    }
+   },
+   {
     "when": "gc_roulette_ball",
     "model": {
      "type": "minecraft:model",

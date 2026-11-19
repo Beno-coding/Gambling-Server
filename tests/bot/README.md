@@ -11,6 +11,6 @@ rcon.password=testpw
 ```
 
 ```bash
-cd tests/bot && npm install && node smoke-test.js TestBot && node table-test.js
+cd tests/bot && npm install && node smoke-test.js TestBot && node table-test.js && node casino2-test.js
 ```
 Ausgabe: `PASS`/`FAIL` pro Prüfung.

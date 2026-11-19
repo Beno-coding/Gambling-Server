@@ -17,6 +17,7 @@ public final class GamesMenu extends Gui {
         set(14, Items.glow(Items.of(Material.NETHER_STAR, "<light_purple><b>Slots</b>", "3 Walzen, Jackpot 500x")), e -> open(plugin, p, "slots"));
         set(15, Items.of(Material.SUNFLOWER, "<gold><b>Münzwurf</b>", "Kopf oder Zahl"), e -> open(plugin, p, "coinflip"));
         set(16, Items.of(Material.GOLD_BLOCK, "<b>Bank</b>", "Kontostand, Tagesbonus, Rangliste"), e -> open(plugin, p, "bank"));
+        set(13, Items.glow(Items.of(Material.CLOCK, "<gold><b>Glücksrad</b>", "Das große Rad an der Wand", "<yellow>bis 24x")), e -> open(plugin, p, "wheel"));
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> p.closeInventory());
         fill(de.gambling.core.pack.PackItems.filler(p));
     }
@@ -29,6 +30,7 @@ public final class GamesMenu extends Gui {
             case "slots" -> new SlotsGui(plugin, p);
             case "coinflip" -> new CoinflipGui(plugin, p);
             case "bank" -> new BankGui(plugin, p);
+            case "wheel" -> new WheelGui(plugin, p);
             default -> new GamesMenu(plugin, p);
         };
         gui.open(p);

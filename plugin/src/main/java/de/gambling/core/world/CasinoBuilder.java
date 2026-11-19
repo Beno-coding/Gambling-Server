@@ -19,7 +19,9 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
+    public static final int WHEEL_X = 0;
+    public static final int Z_HALF = 20;
     public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
     public static final int BJ_X = 18, BJ_Z = -9;
     public static final int BAC_X = -18, BAC_Z = 7;
@@ -149,7 +151,15 @@ public final class CasinoBuilder {
             c.set(x, FLOOR + 1, z + 1, "minecraft:spruce_stairs[facing=south]");
             c.clickArea(x + 0.5, FLOOR + 1, z + 0.5, 1.05f, 3f, "slots");
         }
-        c.hologram(0.5, FLOOR + 6.2, SLOT_Z + 0.5, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.3f);
+        c.hologram(-5.5, FLOOR + 5.0, SLOT_Z + 1.0, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.1f);
+        c.hologram(6.5, FLOOR + 5.0, SLOT_Z + 1.0, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.1f);
+
+        // ---------------------------------------------------------- Glücksrad an der Nordwand (Rad = Display, TableManager)
+        c.fill(WHEEL_X - 1, FLOOR + 1, -Z + 1, WHEEL_X + 1, FLOOR + 1, -Z + 1, Material.POLISHED_BLACKSTONE_BRICKS);
+        c.fill(WHEEL_X - 1, FLOOR + 2, -Z + 1, WHEEL_X + 1, FLOOR + 2, -Z + 1, "minecraft:polished_blackstone_brick_slab[type=bottom]");
+        c.set(WHEEL_X, FLOOR + 2, -Z + 1, Material.GOLD_BLOCK);
+        c.clickArea(WHEEL_X + 0.5, FLOOR + 1, -Z + 2.0, 3f, 2.5f, "wheel");
+        c.hologram(WHEEL_X + 0.5, FLOOR + 3.0, -Z + 2.2, mm("<gold><b>GLÜCKSRAD</b>\n<gray>Klick zum Setzen – bis 24x"), 0.9f);
 
         // ---------------------------------------------------------- Bar (Südwesten)
         int bz = 15;
