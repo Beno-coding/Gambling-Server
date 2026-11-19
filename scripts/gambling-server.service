@@ -1,0 +1,22 @@
+# systemd-Dienst für den V-Server. Installation: siehe scripts/install-vps.sh
+# Konsole öffnen:  tmux attach -t gambling   (verlassen mit Strg+B, dann D)
+[Unit]
+Description=Gambling-Server (Minecraft)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=__USER__
+WorkingDirectory=__ROOT__
+Environment=AUTO_RESTART=0
+Environment=MEMORY=__MEMORY__
+ExecStart=/usr/bin/tmux new-session -d -s gambling __ROOT__/scripts/start.sh
+ExecStop=/usr/bin/tmux send-keys -t gambling "stop" Enter
+ExecStop=/bin/sh -c 'while tmux has-session -t gambling 2>/dev/null; do sleep 1; done'
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

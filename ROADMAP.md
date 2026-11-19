@@ -65,6 +65,7 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Teams** `/team create|invite|join|leave|kick|info|list`, Team-Chat `/tc`, Team-Tag im Chat & in der Tablist
 - [x] Teammitglieder bauen automatisch auf allen Team-Grundstücken, kein Friendly Fire
 - [x] Neues Chat-Format: `[Team] Name » Nachricht`
+- [x] **V-Server-Betrieb**: `install-vps.sh` (Java, Plugins, systemd-Dienst mit tmux-Konsole, tägliches Backup, Firewall), `backup.sh`/`backup.bat`
 
 ## ⏳ Als Nächstes
 - [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
@@ -72,5 +73,4 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)
 - [ ] **Minigames-Portal** im Westen der Lobby (z. B. Parkour mit Coin-Belohnung, Spleef)
-- [ ] **V-Server-Betrieb**: systemd-Dienst, automatische Backups, Docker-Variante
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

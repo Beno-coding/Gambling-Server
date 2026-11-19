@@ -44,13 +44,35 @@ Falls jemand versehentlich abgelehnt hat: *Mehrspieler → Server auswählen →
 
 Ports **25565** (Minecraft) und **8124** (Resourcepack) freigeben. Für 6 Spieler reicht ein V-Server mit **4 vCPU / 8 GB RAM** (z. B. Netcup, Hetzner, Contabo).
 
-Umzug:
+### Einrichtung (Ubuntu/Debian, ein Befehl)
+
+```bash
+git clone -b claude/sharp-gauss-hf07ek https://github.com/Beno-coding/Gambling-Server.git && cd Gambling-Server
+```
+```bash
+MEMORY=6G ./scripts/install-vps.sh
+```
+
+Das Skript installiert Java 21, lädt Paper + Plugins, richtet einen **systemd-Dienst** ein (startet automatisch beim
+Booten und nach Abstürzen), legt ein **tägliches Backup um 4:30** an (die letzten 14 bleiben) und öffnet die Ports.
+
+| Was | Befehl |
+|---|---|
+| Status | `sudo systemctl status gambling-server` |
+| Konsole (whitelist, op …) | `tmux attach -t gambling` – verlassen mit Strg+B, dann D |
+| Neustart | `sudo systemctl restart gambling-server` |
+| Backup jetzt | `./scripts/backup.sh` |
+| Update | `git pull && ./scripts/setup.sh && sudo systemctl restart gambling-server` |
+
+### Umzug vom PC
 1. Server am PC stoppen (`stop`).
-2. Den kompletten Ordner `run/` auf den V-Server kopieren (enthält Welten, Konten, Inventare).
-3. Auf dem V-Server: Repo klonen, `run/` hineinlegen, `./scripts/setup.sh` (aktualisiert nur Jars), `./scripts/start.sh`.
-4. Dauerhaft laufen lassen, z. B. in `tmux` oder als systemd-Dienst (kommt in einer späteren Iteration).
+2. Den Ordner `run/` vom PC in den `Gambling-Server`-Ordner auf dem V-Server kopieren (z. B. mit WinSCP) –
+   enthält Welten, Konten, Inventare, Grundstücke.
+3. `sudo systemctl restart gambling-server`.
 
 ## Backups
 
-Wichtig ist der Ordner `run/` – vor allem `attack*`, `lobby`, `casino` und `plugins/GamblingCore/`.
-Einfach regelmäßig kopieren (Server vorher stoppen oder `save-all` ausführen).
+- **V-Server:** automatisch täglich (siehe oben), manuell `./scripts/backup.sh`.
+- **Windows-PC:** Server stoppen, dann `scripts\backup.bat` – legt eine ZIP in `backups\` an.
+
+Wiederherstellen: Server stoppen, Archiv in `run/` entpacken (überschreibt die Welten), Server starten.

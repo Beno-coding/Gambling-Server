@@ -7,3 +7,4 @@ plugin/build/
 run/
 node_modules/
 .claude/
+backups/
