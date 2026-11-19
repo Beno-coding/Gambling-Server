@@ -68,6 +68,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/claim` / `/unclaim` | Grundstück (Chunk) sichern / freigeben – nur in Gambling-Attack |
 | `/trust <spieler>` / `/untrust` | Freund darf auf deinen Grundstücken bauen |
 | `/claims` | Deine Grundstücke |
+| `/job` | Job wählen und Level ansehen |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |
 | `/gc build` | Admin: Baumodus in Lobby/Casino |
@@ -83,7 +84,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
   100
   ```
   Kunden klicken aufs Schild – das Geld landet direkt auf deinem Konto.
-- **Coins verdienen:** `/sell` (Items an den Server), `/daily`, Shops – und dann ab ins Casino.
+- **Coins verdienen:** `/job` (Miner, Holzfäller, Farmer, Jäger, Fischer – mit Leveln), `/sell` (Items an den Server), `/daily`, Spielzeit-Bonus, eigene Shops – und dann ab ins Casino.
 
 ## Casino – so fühlt es sich an
 

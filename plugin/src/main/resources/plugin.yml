@@ -62,6 +62,9 @@ commands:
     usage: /untrust <spieler>
   claims:
     description: Zeigt deine Grundstücke
+  job:
+    description: Job wählen (Miner, Holzfäller, Farmer, Jäger, Fischer)
+    aliases: [jobs, beruf]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

@@ -2,6 +2,7 @@ package de.gambling.core;
 
 import de.gambling.core.attack.AttackListener;
 import de.gambling.core.attack.ClaimManager;
+import de.gambling.core.attack.Jobs;
 import de.gambling.core.attack.ShopListener;
 import de.gambling.core.attack.AttackStateStore;
 import de.gambling.core.attack.DailyCommand;
@@ -43,6 +44,7 @@ public final class GamblingCore extends JavaPlugin {
     private TableManager tables;
     private Jackpot jackpot;
     private CrashGame crash;
+    private Jobs jobs;
 
     public static GamblingCore get() {
         return instance;
@@ -71,6 +73,8 @@ public final class GamblingCore extends JavaPlugin {
         ClaimManager claims = new ClaimManager(this);
         pm.registerEvents(claims, this);
         pm.registerEvents(new ShopListener(this), this);
+        jobs = new Jobs(this);
+        pm.registerEvents(jobs, this);
         resourcePack = new ResourcePackService(this);
         resourcePack.start();
         pm.registerEvents(resourcePack, this);
@@ -97,6 +101,7 @@ public final class GamblingCore extends JavaPlugin {
         register("gc", new AdminCommand(this));
         register("hud", hud);
         register("cf", new DuelCommand(this));
+        register("job", jobs);
         for (String c : new String[]{"claim", "unclaim", "trust", "untrust", "claims"}) register(c, claims);
         register("crash", (sender, cmd, label, args) -> {
             if (!(sender instanceof org.bukkit.entity.Player p)) return true;
@@ -121,6 +126,7 @@ public final class GamblingCore extends JavaPlugin {
         if (resourcePack != null) resourcePack.stop();
         if (tables != null) tables.stop();
         if (crash != null) crash.stop();
+        if (jobs != null) jobs.save();
         if (jackpot != null) jackpot.save();
         if (attackStates != null) {
             // Spieler in der Attack-Welt behalten ihr Inventar (player.dat), nichts zu tun.

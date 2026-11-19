@@ -56,9 +56,14 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Kisten-Shops**: Schild `[Shop]` / `Verkauf 16` oder `Ankauf 16` / Preis an Kiste, Item in der Hand – Kunden klicken aufs Schild; Kiste & Schild nur für den Besitzer, Trichter-Schutz
 - [x] Bot-Test: Claim-Schutz, Trust, Shop-Kauf mit Geldfluss
 
+## ✅ Iteration 9 – Jobs
+- [x] **Jobs** `/job`: Miner, Holzfäller, Farmer (nur reife Pflanzen), Jäger, Fischer – Lohn pro Aktion, Level 1–20 (+5 % je Level), Wechsel-Cooldown
+- [x] Schutz gegen Ausnutzen: selbst platzierte Erze/Stämme zahlen nichts (Markierung im Chunk)
+- [x] **Spielzeit-Bonus**: alle 30 aktiven Minuten in Gambling-Attack 50 Coins (kein AFK)
+
 ## ⏳ Als Nächstes
 - [ ] **Teams/Clans** + **Shop-Viertel am Spawn** (Marktstände zum Mieten)
-- [ ] **Coins verdienen**: Jobs (Miner, Farmer, Holzfäller), Quests, Belohnung für Spielzeit
+- [ ] **Quests** (tägliche Aufgaben mit Coin-Belohnung)
 - [ ] **Ränge per LuckPerms** (Spieler / VIP-Spaß-Rang „High Roller“ ab X Coins / Admin), Chat-Prefixe
 - [ ] **Voice-Chat** (Simple Voice Chat Plugin – Client-Mod optional)
 - [ ] **Minigames-Portal** im Westen der Lobby (z. B. Parkour mit Coin-Belohnung, Spleef)

@@ -50,6 +50,15 @@ claims:
   free: 4
   price: 250
 
+jobs:
+  # Faktor für alle Job-Löhne
+  multiplier: 1.0
+  # Minuten Wartezeit zwischen Jobwechseln
+  switch-cooldown-minutes: 60
+  # Spielzeit-Bonus (nur in Gambling-Attack, nicht AFK)
+  playtime-reward: 50
+  playtime-minutes: 30
+
 casino:
   min-bet: 10
   max-bet: 100000
