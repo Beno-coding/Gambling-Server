@@ -78,6 +78,10 @@ commands:
   rang:
     description: Dein Rang und die Rangliste
     aliases: [rank, ränge]
+  stand:
+    description: Marktstand im Shop-Viertel am Spawn mieten/aufgeben
+    usage: /stand [mieten|aufgeben]
+    aliases: [markt, marktstand]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

@@ -70,6 +70,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/trust <spieler>` / `/untrust` | Freund darf auf deinen Grundstücken bauen |
 | `/claims` | Deine Grundstücke |
 | `/job` | Job wählen und Level ansehen |
+| `/stand mieten` / `/stand aufgeben` | Marktstand am Spawn |
 | `/quests` | Deine 3 Tagesquests |
 | `/rang` | Dein Rang (nach Kontostand) und alle Ränge |
 | `/team …` / `/tc` | Team gründen, einladen, Team-Chat |
@@ -82,6 +83,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 
 - **Grundstück sichern:** in deinem Chunk `/claim` – niemand außer dir (und Leuten mit `/trust`) kann dort bauen, Kisten öffnen oder Tiere schlagen.
 - **Team:** `/team create <name> [farbe]`, Freunde mit `/team invite` holen – ihr baut gemeinsam auf allen Team-Grundstücken, `/tc` ist der Team-Chat, kein Friendly Fire.
+- **Shop-Viertel:** Rund um den Spawn stehen 8 Marktstände – in einen freien Stand stellen, `/stand mieten` (500 Coins), dann darfst du dort bauen und deinen Shop aufziehen. Alle kommen am Spawn vorbei!
 - **Eigener Shop:** Kiste hinstellen, Wandschild daran, Item in die Hand nehmen und Schild beschriften:
   ```
   [Shop]

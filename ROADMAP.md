@@ -79,7 +79,10 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 ## ✅ Iteration 13 – Voice-Chat
 - [x] **Simple Voice Chat** (Proximity + Gruppen) als Plugin, Doku für UDP-Port/playit, Firewall-Regel im V-Server-Skript
 
+## ✅ Iteration 14 – Shop-Viertel
+- [x] **8 Marktstände** im Kreis um den Gambling-Attack-Spawn (bunte Dächer, Laterne, Hologramm mit Besitzer)
+- [x] `/stand mieten` (500 Coins) / `/stand aufgeben` – im eigenen Stand darf man trotz Spawnschutz bauen (z.B. Kisten-Shops), Teammitglieder auch
+
 ## ⏳ Als Nächstes
-- [ ] **Shop-Viertel am Spawn** (Marktstände zum Mieten)
 - [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

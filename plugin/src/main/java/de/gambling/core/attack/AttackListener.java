@@ -33,6 +33,7 @@ public final class AttackListener implements Listener {
     }
 
     private boolean deny(Player p, Location l) {
+        if (inSpawn(l) && plugin.market() != null && plugin.market().canBuild(p, l)) return false;
         return inSpawn(l) && !p.hasPermission("gambling.build");
     }
 

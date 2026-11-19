@@ -5,6 +5,7 @@ import de.gambling.core.attack.ClaimManager;
 import de.gambling.core.attack.Jobs;
 import de.gambling.core.attack.Teams;
 import de.gambling.core.attack.Quests;
+import de.gambling.core.attack.Market;
 import de.gambling.core.attack.ShopListener;
 import de.gambling.core.attack.AttackStateStore;
 import de.gambling.core.attack.DailyCommand;
@@ -52,6 +53,7 @@ public final class GamblingCore extends JavaPlugin {
     private Quests quests;
     private Ranks ranks;
     private Parkour parkour;
+    private Market market;
 
     public static GamblingCore get() {
         return instance;
@@ -83,6 +85,8 @@ public final class GamblingCore extends JavaPlugin {
         ranks = new Ranks(this);
         quests = new Quests(this);
         pm.registerEvents(quests, this);
+        market = new Market(this);
+        market.setup();
         teams = new Teams(this);
         pm.registerEvents(teams, this);
         ClaimManager claims = new ClaimManager(this);
@@ -119,6 +123,7 @@ public final class GamblingCore extends JavaPlugin {
         register("job", jobs);
         register("team", teams);
         register("quests", quests);
+        register("stand", market);
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());
@@ -185,4 +190,5 @@ public final class GamblingCore extends JavaPlugin {
     public Quests quests() { return quests; }
     public Ranks ranks() { return ranks; }
     public Parkour parkour() { return parkour; }
+    public Market market() { return market; }
 }
