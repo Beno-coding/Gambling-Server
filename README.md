@@ -102,9 +102,9 @@ echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **ph
 
 | Ort | Wie spielen? |
 |---|---|
-| **Blackjack-Tisch** | Auf den Tisch klicken → du setzt dich auf einen Hocker. Hotbar: Einsatz, *Austeilen*. Karten fliegen auf den Tisch, dann *Karte / Halten / Verdoppeln*. Aufstehen mit Shift. |
-| **Baccarat-Tisch** | Hinsetzen, dann per Hotbar auf *Spieler*, *Unentschieden* oder *Bank* setzen – die Karten werden ausgeteilt. |
-| **Roulette** | Auf den Tisch klicken, Wette wählen – das echte Rad dreht sich, die Kugel fällt ins Fach. |
+| **Blackjack-Tisch** | **Alle spielen zusammen gegen einen Dealer.** Auf den Tisch klicken → Hocker. *Setzen* (Smaragd) – ab dem ersten Einsatz 15 s Wettphase (sobald alle gesetzt haben, geht's sofort los). Dann ist jeder reihum dran: *Karte / Halten / Verdoppeln* (25 s). Der Dealer deckt einmal für alle auf. |
+| **Baccarat-Tisch** | **Gemeinsame Runde:** jeder setzt per Hotbar auf *Spieler*, *Unentschieden* oder *Bank*, nach der Wettphase wird einmal in der Tischmitte für alle ausgeteilt. |
+| **Roulette** | **Gemeinsame Runde:** Wetten wählen (auch mehrere), 15 s Wettfenster für alle am Tisch, dann dreht sich das echte Rad einmal für alle. |
 | **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
 | **Poker** | Texas Hold'em gegen Freunde (2–6): Klick auf den Tisch, Chips kaufen, Hand steht in der Hotbar (Fold / Check-Call / Raise / All-in). Blinds 10/20. |
 | **Münzwurf** | Über `/games`. |

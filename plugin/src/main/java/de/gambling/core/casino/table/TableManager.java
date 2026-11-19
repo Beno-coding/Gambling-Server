@@ -22,6 +22,7 @@ public final class TableManager implements Listener {
     private PokerTable poker;
     private RouletteWheel3D wheel;
     private SlotMachines slots;
+    private de.gambling.core.casino.SharedRoulette roulette;
     private FortuneWheel3D fortune;
     private de.gambling.core.casino.RaceTrack race;
 
@@ -42,6 +43,8 @@ public final class TableManager implements Listener {
         for (int x = -32 >> 4; x <= 110 >> 4; x++)
             for (int z = -22 >> 4; z <= 22 >> 4; z++) casino.getChunkAt(x, z).setForceLoaded(true);
         wheel.spawn();
+        roulette = new de.gambling.core.casino.SharedRoulette(plugin, wheel,
+                new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2, CasinoBuilder.ROULETTE_Z + 0.5));
         slots = new SlotMachines(plugin);
         slots.start(casino);
         fortune = new FortuneWheel3D(plugin, new Location(casino, CasinoBuilder.WHEEL_X + 0.5, CasinoBuilder.FLOOR + 6.2, -CasinoBuilder.Z_HALF + 1.08));
@@ -55,6 +58,7 @@ public final class TableManager implements Listener {
         if (blackjack != null) blackjack.cleanup();
         if (baccarat != null) baccarat.cleanup();
         if (poker != null) poker.cleanup();
+        if (roulette != null) roulette.stop();
         if (wheel != null) wheel.remove();
         if (slots != null) slots.stop();
         if (fortune != null) fortune.remove();
@@ -81,6 +85,7 @@ public final class TableManager implements Listener {
     }
     public RouletteWheel3D wheel() { return wheel; }
     public SlotMachines slots() { return slots; }
+    public de.gambling.core.casino.SharedRoulette roulette() { return roulette; }
     public FortuneWheel3D fortune() { return fortune; }
     public de.gambling.core.casino.RaceTrack race() { return race; }
 

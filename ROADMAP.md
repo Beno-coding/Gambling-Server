@@ -97,6 +97,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Anmelden per Klick aufs Gold oder `/spleef join`, ab 2 Spielern 15 s Countdown, Startgebühr in den Pott, Schaufel mit Effizienz X
 - [x] Wer fällt, ist raus; nach 90 s Sudden Death (Boden bröckelt); Letzter gewinnt Pott + 100 Bonus; Boden wird automatisch erneuert
 
+## ✅ Iteration 18 – Gemeinsam spielen
+- [x] **Blackjack**: alle am Tisch spielen eine Runde gegen einen gemeinsamen Dealer (Wettphase, Spieler reihum mit Timer, Dealer deckt einmal auf) – Logik mit Unit-Tests
+- [x] **Baccarat**: gemeinsame Wettphase, ein Austeilen in der Tischmitte für alle
+- [x] **Roulette**: gemeinsames Wettfenster (mehrere Wetten pro Spieler), das Rad dreht sich einmal für alle
+- [x] Resourcepack: `public-url` auch ohne `http://`, verwendete Adresse wird beim Start geloggt
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

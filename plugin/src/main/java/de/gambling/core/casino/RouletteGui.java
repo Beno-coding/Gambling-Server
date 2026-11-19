@@ -95,34 +95,29 @@ public final class RouletteGui extends CasinoGui {
     }
 
     void spin(Roulette.Bet bet) {
+        if (plugin.tables().roulette() != null && plugin.tables().roulette().spinning()
+                && plugin.tables().wheel() != null && plugin.tables().wheel().near(player.getLocation(), 9)) {
+            Msg.send(player, "<red>Rien ne va plus – das Rad dreht sich gerade.");
+            return;
+        }
         if (busy) return;
         long stake = this.bet;
         if (!takeBet(stake)) return;
         busy = true;
         int target = Roulette.spinIndex(CasinoGui.RNG);
         int steps = Roulette.WHEEL.length * 2 + Math.floorMod(target - wheelPos, Roulette.WHEEL.length);
-        Msg.send(player, "Einsatz " + Msg.money(stake) + " auf <yellow>" + bet.label() + "</yellow> – rien ne va plus!");
         drawBetPanel();
 
-        // Am Tisch: echtes Rad drehen und zuschauen lassen
-        var wheel3d = plugin.tables().wheel();
-        if (wheel3d != null && !wheel3d.spinning() && wheel3d.near(player.getLocation(), 9)) {
-            player.closeInventory();
-            player.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<gold>Rien ne va plus!"), Msg.mm("<gray>" + bet.label() + " • " + Msg.money(stake))));
-            wheel3d.spin(target, () -> {
-                wheelPos = target;
-                drawWheel();
-                int n = Roulette.WHEEL[target];
-                result(bet, stake, n);
-                player.showTitle(net.kyori.adventure.title.Title.title(Msg.mm(colorName(n)), Msg.mm(Roulette.wins(bet, n) ? "<green>Gewonnen!" : "<red>Verloren")));
-                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                    if (player.isOnline() && player.getOpenInventory().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING
-                            && plugin.worlds().casino().equals(player.getWorld())) open(player);
-                }, 40L);
-            });
+        // Am Tisch: gemeinsame Runde am echten Rad
+        var shared = plugin.tables().roulette();
+        if (shared != null && plugin.tables().wheel() != null && plugin.tables().wheel().near(player.getLocation(), 9)) {
+            busy = false;
+            if (shared.place(player, bet, stake)) {
+                drawBetPanel();
+                Msg.send(player, "<gray>Weitere Wetten möglich – Rad dreht in <yellow>" + shared.secondsLeft() + "s</yellow>. Deine Einsätze diese Runde: " + Msg.money(shared.totalOf(player.getUniqueId())));
+            }
             return;
         }
-
         new BukkitRunnable() {
             int done = 0;
             int wait = 0;
@@ -150,6 +145,11 @@ public final class RouletteGui extends CasinoGui {
             case BLACK -> "<dark_gray><b>" + n + " Schwarz</b>";
             case GREEN -> "<green><b>0 Grün</b>";
         };
+    }
+
+    static void addHistory(int n) {
+        HISTORY.addFirst(n);
+        while (HISTORY.size() > 10) HISTORY.removeLast();
     }
 
     private void result(Roulette.Bet bet, long stake, int n) {

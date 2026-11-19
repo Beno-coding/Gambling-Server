@@ -29,8 +29,9 @@ bot.once('spawn', async () => {
     ok(cards >= 5, 'Karten + Chips liegen auf dem Tisch');
     console.log('hotbar im Spiel', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
     if (bot.inventory.slots[40]?.name === 'red_dye') { bot.setQuickBarSlot(4); await sleep(200); bot.activateItem(); }
-    await sleep(6000);
-    ok(bot.inventory.slots[40]?.name === 'emerald', 'Runde vorbei, wieder Austeilen-Item');
+    // Dealer deckt auf, Abrechnung, 6 s Pause
+    for (let i = 0; i < 20 && bot.inventory.slots[40]?.name !== 'emerald'; i++) await sleep(1000);
+    ok(bot.inventory.slots[40]?.name === 'emerald', 'Runde vorbei, wieder Setzen-Item');
     // Aufstehen
     bot.setQuickBarSlot(6); await sleep(200); bot.activateItem(); await sleep(1500);
     console.log('server vehicle:', rcon('execute as TableBot on vehicle run say HASVEHICLE') || 'keins');
@@ -46,7 +47,7 @@ bot.once('spawn', async () => {
     bot.activateEntity(bi); await sleep(1500);
     console.log('baccarat hotbar', bot.inventory.items().map(i => i.slot + ':' + i.name).join(' '));
     ok(bot.inventory.slots[38]?.name === 'blue_wool', 'Baccarat: Wett-Items in der Hotbar');
-    bot.setQuickBarSlot(2); await sleep(200); bot.activateItem(); await sleep(2500);
+    bot.setQuickBarSlot(2); await sleep(200); bot.activateItem(); await sleep(5500);
     ok(/Count: [4-9]|Count: 1[0-9]/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=-17.5,y=66,z=7.5,distance=..4]')), 'Baccarat: Karten liegen auf dem Tisch');
     await sleep(7000);
     ok(chat.some(m => m.includes('Baccarat') && /gewinnt|Unentschieden/.test(m)), 'Baccarat: Runde abgerechnet');
@@ -72,10 +73,11 @@ bot.once('spawn', async () => {
     const ri = near('interaction', -17.5, -8.5, 1)[0];
     const w = await new Promise(r => { bot.once('windowOpen', r); bot.activateEntity(ri); });
     await bot.clickWindow(19, 0, 0); await sleep(1000);
-    ok(!bot.currentWindow, 'Menü schließt für echte Drehung');
-    const ball = near('item_display', -17.5, -8.5, 2).map(e => e.position.clone());
-    await sleep(8000);
-    console.log('nach Drehung Fenster offen:', !!bot.currentWindow);
+    ok(chat.some(m => m.includes('[Roulette]') && m.includes('setzt')), 'Roulette: Wette im gemeinsamen Wettfenster');
+    // Wettfenster 15 s + Drehung ~6 s
+    for (let i = 0; i < 30 && !chat.some(m => m.includes('Die Kugel fällt')); i++) await sleep(1000);
+    ok(chat.some(m => m.includes('Die Kugel fällt')), 'Roulette: Rad hat sich gedreht');
+    ok(chat.some(m => /Roulette .*(Gewonnen|Verloren|Einsatz zurück)/.test(m)), 'Roulette: abgerechnet');
   } catch (e) { console.log('EXC', e); }
   bot.quit(); setTimeout(() => process.exit(0), 300);
 });
