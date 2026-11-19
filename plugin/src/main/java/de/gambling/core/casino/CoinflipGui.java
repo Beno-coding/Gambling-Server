@@ -15,7 +15,7 @@ public final class CoinflipGui extends CasinoGui {
     private final ItemStack tails = Items.of(Material.IRON_BLOCK, "<white><b>ZAHL</b>");
 
     public CoinflipGui(GamblingCore plugin, Player player) {
-        super(plugin, player, 6, "<gold><b>Münzwurf</b>");
+        super(plugin, player, "coinflip", "<b>Münzwurf</b>");
         double mult = plugin.getConfig().getDouble("casino.coinflip-multiplier", 1.95);
         String m = String.valueOf(mult).replace('.', ',');
         set(20, Items.of(Material.GOLD_BLOCK, "<gold><b>Kopf</b>", "<yellow>Auszahlung " + m + "x", "<dark_gray>Klick = werfen"), e -> flip(true));
@@ -23,7 +23,7 @@ public final class CoinflipGui extends CasinoGui {
         set(13, Items.of(Material.SUNFLOWER, "<yellow>Die Münze"));
         backButton(36);
         drawBetPanel();
-        fill(Items.filler());
+        fill(filler());
     }
 
     private void flip(boolean pickHeads) {

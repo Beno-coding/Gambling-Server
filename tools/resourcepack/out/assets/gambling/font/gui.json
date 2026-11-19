@@ -1,0 +1,76 @@
+{
+ "providers": [
+  {
+   "type": "space",
+   "advances": {
+    "\uf801": -1,
+    "\uf808": -8,
+    "\uf8a9": -169,
+    "\uf8b1": -177
+   }
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/menu.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue000"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/roulette.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue001"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/blackjack.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue002"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/baccarat.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue003"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/slots.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue004"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/coinflip.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue005"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "gambling:gui/bank.png",
+   "ascent": 13,
+   "height": 222,
+   "chars": [
+    "\ue006"
+   ]
+  }
+ ]
+}

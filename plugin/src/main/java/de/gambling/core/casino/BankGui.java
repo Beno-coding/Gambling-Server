@@ -15,7 +15,7 @@ import java.util.List;
 public final class BankGui extends Gui {
 
     public BankGui(GamblingCore plugin, Player p) {
-        super(3, Msg.mm("<dark_green><b>Bank</b>"));
+        super(6, de.gambling.core.pack.PackItems.title(p, "bank", "<b>Bank</b>"));
         Economy eco = plugin.economy();
         long net = eco.casinoNet(p.getUniqueId());
         set(10, Items.glow(Items.of(Material.GOLD_BLOCK, "<gold><b>Kontostand</b>",
@@ -32,6 +32,6 @@ public final class BankGui extends Gui {
         set(14, Items.of(Material.DIAMOND, "<aqua><b>Reichste Spieler</b>", lore.toArray(String[]::new)));
         set(16, Items.of(Material.PAPER, "<white><b>Überweisen</b>", "<yellow>/pay <spieler> <betrag>"));
         set(22, Items.of(Material.ARROW, "<gray>Zur Spielauswahl"), e -> new GamesMenu(plugin, p).open(p));
-        fill(Items.filler());
+        fill(de.gambling.core.pack.PackItems.filler(p));
     }
 }

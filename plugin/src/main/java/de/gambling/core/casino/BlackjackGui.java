@@ -22,7 +22,7 @@ public final class BlackjackGui extends CasinoGui {
     private int dealerShown = 1;
 
     public BlackjackGui(GamblingCore plugin, Player player) {
-        super(plugin, player, 6, "<dark_gray><b>Blackjack</b>");
+        super(plugin, player, "blackjack", "<b>Blackjack</b>");
         set(0, Items.of(Material.VILLAGER_SPAWN_EGG, "<gold><b>Dealer</b>", "Steht auf 17"));
         set(18, Items.of(Material.PLAYER_HEAD, "<aqua><b>Du</b>"));
         backButton(36);
@@ -58,7 +58,7 @@ public final class BlackjackGui extends CasinoGui {
             set(44, Items.glow(Items.of(Material.EMERALD, "<green><b>Austeilen</b>", "Einsatz: " + Msg.money(bet))), e -> deal());
         }
         drawBetPanel();
-        fill(Items.filler());
+        fill(filler());
     }
 
     private void deal() {

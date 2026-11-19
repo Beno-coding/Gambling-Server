@@ -19,7 +19,7 @@ public final class SlotsGui extends CasinoGui {
     private static final int[] REEL_COLUMNS = {2, 4, 6};
 
     public SlotsGui(GamblingCore plugin, Player player) {
-        super(plugin, player, 6, "<light_purple><b>Slots</b>");
+        super(plugin, player, "slots", "<b>Slots</b>");
         for (int c : REEL_COLUMNS) {
             for (int row = 0; row < 3; row++) set(row * 9 + c, symbolItem(SlotMachine.roll(RNG)));
         }
@@ -34,7 +34,7 @@ public final class SlotsGui extends CasinoGui {
         set(36, Items.of(Material.BOOK, "<yellow>Gewinntabelle", lore.toArray(String[]::new)));
         backButton(44);
         drawBetPanel();
-        fill(Items.filler());
+        fill(filler());
     }
 
     private static String fmt(double d) {

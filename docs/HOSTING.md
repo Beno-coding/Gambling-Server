@@ -22,9 +22,27 @@ aktueller Prozessor. Der PC muss laufen, solange gespielt wird.
 3. Freunde verbinden sich mit deiner öffentlichen IP (z. B. über https://wieistmeineip.de).
    Achtung: Viele Anschlüsse (DS-Lite) haben keine echte IPv4 – dann Variante A nehmen.
 
+## Resourcepack (echte Karten, Chips, Roulette-Rad)
+
+Der Server verschickt beim Joinen automatisch ein Resourcepack. Dafür läuft im Plugin ein kleiner
+Webserver auf **Port 8124**. Spieler müssen diesen Port ebenfalls erreichen können:
+
+- **Du selbst am Server-PC** (`localhost`): funktioniert sofort.
+- **Port-Freigabe**: zusätzlich TCP **8124** freigeben – fertig, die Adresse wird automatisch erkannt.
+- **playit.gg**: einen zweiten Tunnel anlegen (Typ *TCP*, lokaler Port `8124`). playit zeigt dir eine Adresse
+  wie `abc.ply.gg:12345`. Trage sie in `run/plugins/GamblingCore/config.yml` ein:
+  ```yaml
+  resource-pack:
+    public-url: "http://abc.ply.gg:12345"
+  ```
+  und starte den Server neu.
+
+Wer das Pack ablehnt, kann trotzdem spielen – Karten erscheinen dann als Papier.
+Falls jemand versehentlich abgelehnt hat: *Mehrspieler → Server auswählen → Bearbeiten → Server-Ressourcenpakete: Aktiviert*.
+
 ## Phase 2: V-Server
 
-Für 6 Spieler reicht ein V-Server mit **4 vCPU / 8 GB RAM** (z. B. Netcup, Hetzner, Contabo).
+Ports **25565** (Minecraft) und **8124** (Resourcepack) freigeben. Für 6 Spieler reicht ein V-Server mit **4 vCPU / 8 GB RAM** (z. B. Netcup, Hetzner, Contabo).
 
 Umzug:
 1. Server am PC stoppen (`stop`).

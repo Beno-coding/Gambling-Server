@@ -16,6 +16,21 @@ hud:
   # Unterste Zeile der Sidebar (MiniMessage), z.B. eure Server-Adresse
   footer: "<dark_gray>/games • /daily • /money"
 
+resource-pack:
+  # Eigenes Casino-Resourcepack (Karten, Chips, Roulette, Filz-Menüs) an Spieler schicken
+  enabled: true
+  # Port des eingebauten Mini-Webservers, über den das Pack heruntergeladen wird
+  port: 8124
+  # Öffentliche Adresse, falls Freunde über playit.gg o.ä. kommen, z.B. "http://abc.ply.gg:12345"
+  # Leer = automatisch "http://<Adresse mit der der Spieler joint>:<port>"
+  public-url: ""
+  # true = Spieler ohne Pack werden gekickt
+  required: false
+  # Filz-Hintergründe in den Casino-Menüs
+  gui-backgrounds: true
+  # true = plugins/GamblingCore/resourcepack.zip wird nicht überschrieben (eigenes Pack)
+  use-custom-file: false
+
 casino:
   min-bet: 10
   max-bet: 100000

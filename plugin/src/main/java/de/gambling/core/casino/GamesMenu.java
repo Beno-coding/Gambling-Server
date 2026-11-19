@@ -10,15 +10,15 @@ import org.bukkit.entity.Player;
 public final class GamesMenu extends Gui {
 
     public GamesMenu(GamblingCore plugin, Player p) {
-        super(3, Msg.mm("<gold><b>Casino</b> <dark_gray>– Spielauswahl"));
+        super(6, de.gambling.core.pack.PackItems.title(p, "menu", "<b>Casino</b> – Spielauswahl"));
         set(10, Items.of(Material.RED_CONCRETE, "<red><b>Roulette</b>", "Rot/Schwarz, Dutzende, Zahlen", "<yellow>bis 36x"), e -> open(plugin, p, "roulette"));
         set(11, Items.of(Material.PAPER, "<white><b>Blackjack</b>", "Schlag den Dealer", "<yellow>Blackjack 3:2"), e -> open(plugin, p, "blackjack"));
         set(12, Items.of(Material.BLUE_CONCRETE, "<aqua><b>Baccarat</b>", "Spieler, Bank oder Tie", "<yellow>bis 9x"), e -> open(plugin, p, "baccarat"));
         set(14, Items.glow(Items.of(Material.NETHER_STAR, "<light_purple><b>Slots</b>", "3 Walzen, Jackpot 500x")), e -> open(plugin, p, "slots"));
         set(15, Items.of(Material.SUNFLOWER, "<gold><b>Münzwurf</b>", "Kopf oder Zahl"), e -> open(plugin, p, "coinflip"));
-        set(16, Items.of(Material.GOLD_BLOCK, "<green><b>Bank</b>", "Kontostand, Tagesbonus, Rangliste"), e -> open(plugin, p, "bank"));
+        set(16, Items.of(Material.GOLD_BLOCK, "<b>Bank</b>", "Kontostand, Tagesbonus, Rangliste"), e -> open(plugin, p, "bank"));
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> p.closeInventory());
-        fill(Items.filler());
+        fill(de.gambling.core.pack.PackItems.filler(p));
     }
 
     public static void open(GamblingCore plugin, Player p, String game) {

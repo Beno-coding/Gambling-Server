@@ -24,7 +24,7 @@ public final class RouletteGui extends CasinoGui {
     private int wheelPos = CasinoGui.RNG.nextInt(Roulette.WHEEL.length);
 
     public RouletteGui(GamblingCore plugin, Player player) {
-        super(plugin, player, 6, "<dark_red><b>Roulette</b>");
+        super(plugin, player, "roulette", "<b>Roulette</b>");
         draw();
     }
 
@@ -48,7 +48,7 @@ public final class RouletteGui extends CasinoGui {
         backButton(36);
         drawHistory();
         drawBetPanel();
-        fill(Items.filler());
+        fill(filler());
     }
 
     private void betButton(int slot, Material m, Roulette.BetType type, String color) {
@@ -147,7 +147,7 @@ public final class RouletteGui extends CasinoGui {
                 });
             }
             set(49, Items.of(Material.ARROW, "<gray>Zurück"), e -> RouletteGui.this.open(player));
-            fill(Items.filler());
+            fill(filler());
         }
     }
 }

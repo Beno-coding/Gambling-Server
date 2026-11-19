@@ -19,7 +19,7 @@ public final class BaccaratGui extends CasinoGui {
     private final Shoe shoe = new Shoe(8, CasinoGui.RNG);
 
     public BaccaratGui(GamblingCore plugin, Player player) {
-        super(plugin, player, 6, "<dark_blue><b>Baccarat</b>");
+        super(plugin, player, "baccarat", "<b>Baccarat</b>");
         set(0, Items.of(Material.BLUE_BANNER, "<aqua><b>Spieler</b>"));
         set(5, Items.of(Material.RED_BANNER, "<red><b>Bank</b>"));
         set(20, Items.of(Material.BLUE_WOOL, "<aqua><b>Auf Spieler</b>", "<yellow>Auszahlung 2x", "<dark_gray>Klick = setzen & austeilen"),
@@ -35,7 +35,7 @@ public final class BaccaratGui extends CasinoGui {
                 "Bei Unentschieden: Spieler/Bank-Wetten zurück."));
         backButton(36);
         drawBetPanel();
-        fill(Items.filler());
+        fill(filler());
     }
 
     private void play(BaccaratRound.Side side) {
@@ -45,7 +45,7 @@ public final class BaccaratGui extends CasinoGui {
         busy = true;
         shoe.maybeReshuffle();
         BaccaratRound r = new BaccaratRound(shoe);
-        for (int s : new int[]{1, 2, 3, 6, 7, 8, 11, 16}) set(s, Items.filler());
+        for (int s : new int[]{1, 2, 3, 6, 7, 8, 11, 16}) set(s, filler());
 
         // Reihenfolge des Austeilens: S, B, S, B, (S3), (B3)
         List<int[]> order = new ArrayList<>();

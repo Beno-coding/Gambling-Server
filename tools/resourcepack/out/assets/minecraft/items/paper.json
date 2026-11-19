@@ -1,0 +1,440 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:custom_model_data",
+  "index": 0,
+  "cases": [
+   {
+    "when": "gc_blank",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/blank"
+    }
+   },
+   {
+    "when": "gc_card_back",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_back"
+    }
+   },
+   {
+    "when": "gc_card_c1",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c1"
+    }
+   },
+   {
+    "when": "gc_card_c10",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c10"
+    }
+   },
+   {
+    "when": "gc_card_c11",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c11"
+    }
+   },
+   {
+    "when": "gc_card_c12",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c12"
+    }
+   },
+   {
+    "when": "gc_card_c13",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c13"
+    }
+   },
+   {
+    "when": "gc_card_c2",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c2"
+    }
+   },
+   {
+    "when": "gc_card_c3",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c3"
+    }
+   },
+   {
+    "when": "gc_card_c4",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c4"
+    }
+   },
+   {
+    "when": "gc_card_c5",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c5"
+    }
+   },
+   {
+    "when": "gc_card_c6",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c6"
+    }
+   },
+   {
+    "when": "gc_card_c7",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c7"
+    }
+   },
+   {
+    "when": "gc_card_c8",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c8"
+    }
+   },
+   {
+    "when": "gc_card_c9",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_c9"
+    }
+   },
+   {
+    "when": "gc_card_d1",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d1"
+    }
+   },
+   {
+    "when": "gc_card_d10",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d10"
+    }
+   },
+   {
+    "when": "gc_card_d11",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d11"
+    }
+   },
+   {
+    "when": "gc_card_d12",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d12"
+    }
+   },
+   {
+    "when": "gc_card_d13",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d13"
+    }
+   },
+   {
+    "when": "gc_card_d2",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d2"
+    }
+   },
+   {
+    "when": "gc_card_d3",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d3"
+    }
+   },
+   {
+    "when": "gc_card_d4",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d4"
+    }
+   },
+   {
+    "when": "gc_card_d5",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d5"
+    }
+   },
+   {
+    "when": "gc_card_d6",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d6"
+    }
+   },
+   {
+    "when": "gc_card_d7",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d7"
+    }
+   },
+   {
+    "when": "gc_card_d8",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d8"
+    }
+   },
+   {
+    "when": "gc_card_d9",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_d9"
+    }
+   },
+   {
+    "when": "gc_card_h1",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h1"
+    }
+   },
+   {
+    "when": "gc_card_h10",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h10"
+    }
+   },
+   {
+    "when": "gc_card_h11",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h11"
+    }
+   },
+   {
+    "when": "gc_card_h12",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h12"
+    }
+   },
+   {
+    "when": "gc_card_h13",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h13"
+    }
+   },
+   {
+    "when": "gc_card_h2",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h2"
+    }
+   },
+   {
+    "when": "gc_card_h3",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h3"
+    }
+   },
+   {
+    "when": "gc_card_h4",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h4"
+    }
+   },
+   {
+    "when": "gc_card_h5",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h5"
+    }
+   },
+   {
+    "when": "gc_card_h6",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h6"
+    }
+   },
+   {
+    "when": "gc_card_h7",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h7"
+    }
+   },
+   {
+    "when": "gc_card_h8",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h8"
+    }
+   },
+   {
+    "when": "gc_card_h9",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_h9"
+    }
+   },
+   {
+    "when": "gc_card_s1",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s1"
+    }
+   },
+   {
+    "when": "gc_card_s10",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s10"
+    }
+   },
+   {
+    "when": "gc_card_s11",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s11"
+    }
+   },
+   {
+    "when": "gc_card_s12",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s12"
+    }
+   },
+   {
+    "when": "gc_card_s13",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s13"
+    }
+   },
+   {
+    "when": "gc_card_s2",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s2"
+    }
+   },
+   {
+    "when": "gc_card_s3",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s3"
+    }
+   },
+   {
+    "when": "gc_card_s4",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s4"
+    }
+   },
+   {
+    "when": "gc_card_s5",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s5"
+    }
+   },
+   {
+    "when": "gc_card_s6",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s6"
+    }
+   },
+   {
+    "when": "gc_card_s7",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s7"
+    }
+   },
+   {
+    "when": "gc_card_s8",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s8"
+    }
+   },
+   {
+    "when": "gc_card_s9",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/card_s9"
+    }
+   },
+   {
+    "when": "gc_chip_10",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/chip_10"
+    }
+   },
+   {
+    "when": "gc_chip_100",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/chip_100"
+    }
+   },
+   {
+    "when": "gc_chip_1000",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/chip_1000"
+    }
+   },
+   {
+    "when": "gc_chip_10000",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/chip_10000"
+    }
+   },
+   {
+    "when": "gc_chip_100000",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/chip_100000"
+    }
+   },
+   {
+    "when": "gc_roulette_ball",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/roulette_ball"
+    }
+   },
+   {
+    "when": "gc_roulette_wheel",
+    "model": {
+     "type": "minecraft:model",
+     "model": "gambling:item/roulette_wheel"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "minecraft:item/paper"
+  }
+ }
+}

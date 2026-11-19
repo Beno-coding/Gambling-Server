@@ -2,6 +2,7 @@ package de.gambling.core.casino;
 
 import de.gambling.core.GamblingCore;
 import de.gambling.core.gui.Gui;
+import de.gambling.core.pack.PackItems;
 import de.gambling.core.util.Items;
 import de.gambling.core.util.Msg;
 import org.bukkit.Material;
@@ -28,11 +29,11 @@ public abstract class CasinoGui extends Gui {
     /** Während einer Runde/Animation kann der Einsatz nicht geändert werden. */
     protected boolean busy;
 
-    protected CasinoGui(GamblingCore plugin, Player player, int rows, String title) {
-        super(rows, Msg.mm(title));
+    protected CasinoGui(GamblingCore plugin, Player player, String guiKey, String title) {
+        super(6, PackItems.title(player, guiKey, title));
         this.plugin = plugin;
         this.player = player;
-        this.rows = rows;
+        this.rows = 6;
         this.bet = clamp(LAST_BET.getOrDefault(player.getUniqueId(), minBet() * 10));
     }
 
@@ -47,29 +48,37 @@ public abstract class CasinoGui extends Gui {
         return plugin.economy().balance(player.getUniqueId());
     }
 
-    /** Einsatz-Leiste in der letzten Reihe. */
+    /** Einsatz-Leiste in der letzten Reihe: Chips (Links +, Rechts −), Anzeige, Halbieren/Verdoppeln, Min/All-in. */
     protected void drawBetPanel() {
         int b = (rows - 1) * 9;
-        chip(b, Material.RED_CONCRETE, -1000);
-        chip(b + 1, Material.RED_TERRACOTTA, -100);
-        chip(b + 2, Material.PINK_TERRACOTTA, -10);
-        set(b + 3, Items.of(Material.IRON_NUGGET, "<red>Halbieren"), e -> changeBet(bet / 2));
-        ItemStack display = Items.glow(Items.of(Material.GOLD_INGOT, "<gold><b>Einsatz: " + Msg.money(bet) + "</b>",
+        for (int i = 0; i < 4; i++) {
+            long v = PackItems.CHIP_VALUES[i];
+            set(b + i, PackItems.chip(v, "<gold><b>Chip " + Msg.coins(v) + "</b>",
+                    "<green>Linksklick: +" + Msg.coins(v), "<red>Rechtsklick: −" + Msg.coins(v), "<dark_gray>Shift: x10"),
+                    e -> {
+                        long d = v * (e.isShiftClick() ? 10 : 1);
+                        changeBet(e.isRightClick() ? bet - d : bet + d);
+                    });
+        }
+        ItemStack display = Items.glow(PackItems.chip(chipFor(bet), "<gold><b>Einsatz: " + Msg.money(bet) + "</b>",
                 "Kontostand: " + Msg.money(balance()),
-                "Min " + Msg.coins(minBet()) + " • Max " + Msg.coins(maxBet()),
-                "",
-                "<dark_gray>Linksklick: Max (All-in)",
-                "<dark_gray>Rechtsklick: Minimum"));
-        set(b + 4, display, e -> changeBet(e.isRightClick() ? minBet() : Math.min(maxBet(), balance())));
-        set(b + 5, Items.of(Material.GOLD_NUGGET, "<green>Verdoppeln"), e -> changeBet(bet * 2));
-        chip(b + 6, Material.LIME_TERRACOTTA, 10);
-        chip(b + 7, Material.GREEN_TERRACOTTA, 100);
-        chip(b + 8, Material.GREEN_CONCRETE, 1000);
+                "Min " + Msg.coins(minBet()) + " • Max " + Msg.coins(maxBet())));
+        set(b + 4, display);
+        set(b + 5, Items.of(Material.IRON_NUGGET, "<red>Halbieren"), e -> changeBet(bet / 2));
+        set(b + 6, Items.of(Material.GOLD_NUGGET, "<green>Verdoppeln"), e -> changeBet(bet * 2));
+        set(b + 7, Items.of(Material.FEATHER, "<gray>Minimum"), e -> changeBet(minBet()));
+        set(b + 8, Items.of(Material.TNT, "<red><b>ALL-IN</b>", "Setzt alles (bis zum Maximum)"), e -> changeBet(Math.min(maxBet(), balance())));
     }
 
-    private void chip(int slot, Material m, long delta) {
-        String label = (delta > 0 ? "<green>+" : "<red>") + Msg.coins(delta);
-        set(slot, Items.of(m, label, "<dark_gray>Shift-Klick: x10"), e -> changeBet(bet + (e.isShiftClick() ? delta * 10 : delta)));
+    /** Größter Chip, der in den Betrag passt (für die Anzeige). */
+    public static long chipFor(long amount) {
+        long best = PackItems.CHIP_VALUES[0];
+        for (long v : PackItems.CHIP_VALUES) if (amount >= v) best = v;
+        return best;
+    }
+
+    protected ItemStack filler() {
+        return PackItems.filler(player);
     }
 
     private void changeBet(long v) {
