@@ -19,6 +19,8 @@ public final class LobbyBuilder {
 
     public static final int FLOOR = 100;
     public static final int RADIUS = 23;
+    /** Bei Änderungen erhöhen -> bestehende Lobbys werden beim Start neu gebaut. */
+    public static final int VERSION = 3;
 
     public static Location spawn(World w) {
         return new Location(w, 0.5, FLOOR + 1, 14.5, 180f, 0f);
@@ -69,7 +71,7 @@ public final class LobbyBuilder {
                 if (Math.abs(x) <= 1 && z < -4) m = Material.GOLD_BLOCK;                 // zum Casino
                 if (Math.abs(z) <= 1 && x > 4) m = Material.MOSS_BLOCK;                  // zur Attack-Welt
                 if (Math.abs(z) <= 1 && x < -4) m = Material.POLISHED_ANDESITE;          // Minigames (bald)
-                if (Math.abs(x) <= 1 && z > 4) m = Material.WHITE_GLAZED_TERRACOTTA;     // Spawn
+                if (Math.abs(x) <= 1 && z > 4) m = Material.DEEPSLATE_TILES;             // Spawn
                 if (d > RADIUS - 1.5) m = Material.POLISHED_BLACKSTONE_BRICKS;
                 c.set(x, FLOOR, z, m);
             }
@@ -78,8 +80,40 @@ public final class LobbyBuilder {
         for (int x = -RADIUS; x <= RADIUS; x++) {
             for (int z = -RADIUS; z <= RADIUS; z++) {
                 double d = Math.sqrt(x * x + z * z);
-                if (d > RADIUS - 0.5 && d <= RADIUS + 0.5) c.set(x, FLOOR + 1, z, Material.POLISHED_BLACKSTONE_WALL);
+                if (d > RADIUS - 0.5 && d <= RADIUS + 0.5) c.set(x, FLOOR + 1, z, "minecraft:polished_blackstone_brick_slab[type=bottom]");
             }
+        }
+
+        // --- Innenring um den Brunnen: Schachbrett aus Quarz und Diorit ---
+        for (int x = -7; x <= 7; x++)
+            for (int z = -7; z <= 7; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > 4.6 && d < 7.5 && Math.abs(x) > 1 && Math.abs(z) > 1)
+                    c.set(x, FLOOR, z, ((x + z) & 1) == 0 ? Material.POLISHED_DIORITE : Material.SMOOTH_QUARTZ);
+            }
+
+        // --- Blumenbeete (Ring zwischen r=10.5 und 12.5, Wege frei) ---
+        String[] flowers = {"minecraft:poppy", "minecraft:dandelion", "minecraft:azure_bluet", "minecraft:cornflower",
+                "minecraft:allium", "minecraft:oxeye_daisy", "minecraft:pink_petals[flower_amount=4,facing=north]", "minecraft:lily_of_the_valley"};
+        for (int x = -13; x <= 13; x++)
+            for (int z = -13; z <= 13; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d < 10.5 || d > 12.5 || Math.abs(x) <= 2 || Math.abs(z) <= 2) continue;
+                boolean rim = d > 12.0 || d < 11.0;
+                c.set(x, FLOOR, z, rim ? Material.MOSS_BLOCK : Material.ROOTED_DIRT);
+                if (rim) c.set(x, FLOOR + 1, z, Material.MOSS_CARPET);
+                else c.set(x, FLOOR + 1, z, flowers[Canvas.hash(x, z) % flowers.length]);
+            }
+
+        // --- Bänke an den Wegen (Blick zum Brunnen) ---
+        for (int[] b : new int[][]{{3, 9, 0}, {-3, 9, 0}, {3, -9, 1}, {-3, -9, 1}, {9, 3, 2}, {9, -3, 2}, {-9, 3, 3}, {-9, -3, 3}}) {
+            String facing = switch (b[2]) {
+                case 0 -> "south"; // Bank im Süden, Rücken nach Süden
+                case 1 -> "north";
+                case 2 -> "east";
+                default -> "west";
+            };
+            c.set(b[0], FLOOR + 1, b[1], "minecraft:dark_oak_stairs[facing=" + facing + "]");
         }
 
         // --- Brunnen ---

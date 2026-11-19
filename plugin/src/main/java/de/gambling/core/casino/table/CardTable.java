@@ -172,8 +172,28 @@ public abstract class CardTable {
         return new Location(world, cx + 2.6, topY + 1.05, cz - 1.3);
     }
 
+    private org.bukkit.entity.Villager dealer;
+
+    /** Der Dealer dreht sich zum Platz, an dem gerade gespielt wird, und schwenkt den Arm. */
+    protected void dealerLook(Seat s) {
+        if (dealer == null || !dealer.isValid()) {
+            dealer = null;
+            for (Entity e : world.getNearbyEntities(new Location(world, cx + 0.5, topY, cz - 2.5), 2, 2, 2)) {
+                if (e instanceof org.bukkit.entity.Villager v) { dealer = v; break; }
+            }
+        }
+        if (dealer == null) return;
+        Location d = dealer.getLocation();
+        Location t = s.standLoc().add(0, 1, 0);
+        double dx = t.getX() - d.getX(), dz = t.getZ() - d.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        dealer.setRotation(yaw, 20f);
+        dealer.swingMainHand();
+    }
+
     /** Wirft eine Karte vom Schuh an die Position (top=true -> Dealer-/Bank-Reihe). */
     protected ItemDisplay throwCard(Seat s, boolean top, int index, ItemStack face) {
+        dealerLook(s);
         ItemDisplay d = Fx.item(shoeLoc(), face, Fx.flat(0), 0.62f);
         (top ? s.topCards : s.bottomCards).add(d);
         Location target = s.cardLoc(top, index);

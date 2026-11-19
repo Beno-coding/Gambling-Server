@@ -22,6 +22,7 @@ public final class CasinoListener implements Listener {
 
     private final GamblingCore plugin;
     private final Map<UUID, Long> debounce = new HashMap<>();
+    private final Map<UUID, Long> drinks = new HashMap<>();
 
     public CasinoListener(GamblingCore plugin) {
         this.plugin = plugin;
@@ -42,6 +43,22 @@ public final class CasinoListener implements Listener {
                 m.spin(p);
                 return;
             }
+        }
+        if (game.equals("bar")) {
+            long now = System.currentTimeMillis();
+            Long last = drinks.get(p.getUniqueId());
+            if (last != null && now - last < 60_000) {
+                de.gambling.core.util.Msg.send(p, "<gold>Barkeeper:</gold> Langsam, langsam! Komm gleich wieder.");
+                return;
+            }
+            drinks.put(p.getUniqueId(), now);
+            String[] names = {"Golden Ace", "Lucky Seven", "Jackpot Spritz", "Royal Flush", "High Roller"};
+            String drink = names[de.gambling.core.casino.CasinoGui.RNG.nextInt(names.length)];
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 20 * 60, 0, false, false, true));
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LUCK, 20 * 60, 0, false, false, true));
+            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_GENERIC_DRINK, 1f, 1f);
+            de.gambling.core.util.Msg.send(p, "<gold>Barkeeper:</gold> Ein <yellow>" + drink + "</yellow> aufs Haus – viel Glück am Tisch! <dark_gray>(Speed 1 Min.)");
+            return;
         }
         if (game.equals("slots") && p.isSneaking()) {
             new de.gambling.core.casino.table.BetGui(plugin, p, "slots", "<b>Slots – Einsatz</b>", () -> {}).open(p);

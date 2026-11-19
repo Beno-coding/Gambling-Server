@@ -43,10 +43,11 @@ public final class WorldManager {
         hubRules(casino, 18000);
         attack.setGameRule(GameRules.RESPAWN_RADIUS, 0);
 
-        if (!data.getBoolean("built.lobby")) {
-            plugin.getLogger().info("Baue Lobby...");
+        if (!data.getBoolean("built.lobby") || data.getInt("built.lobby-version", 1) < LobbyBuilder.VERSION) {
+            plugin.getLogger().info("Baue Lobby (Version " + LobbyBuilder.VERSION + ")...");
             LobbyBuilder.build(lobby);
             data.set("built.lobby", true);
+            data.set("built.lobby-version", LobbyBuilder.VERSION);
         }
         if (!data.getBoolean("built.casino") || data.getInt("built.casino-version", 1) < CasinoBuilder.VERSION) {
             plugin.getLogger().info("Baue Casino (Version " + CasinoBuilder.VERSION + ")...");

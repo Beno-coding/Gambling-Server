@@ -33,7 +33,7 @@ public final class SlotMachines {
     }
 
     public void start(World w) {
-        for (int x : CasinoBuilder.SLOT_XS) machines.add(new Machine(w, x, CasinoBuilder.SLOT_Z));
+        for (int[] sl : CasinoBuilder.SLOTS) machines.add(new Machine(w, sl[0], sl[1]));
     }
 
     public void stop() {

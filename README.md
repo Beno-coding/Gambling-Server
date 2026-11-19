@@ -8,6 +8,13 @@ Ein Minecraft-Server für dich und deine Freunde (~6 Leute) mit drei Bereichen:
 | **Casino** | Große Halle mit Dealern: **Roulette, Blackjack, Baccarat, Slots, Münzwurf** + Bank. Gespielt wird mit Ingame-Coins. |
 | **Gambling-Attack** | Survival-Welt im CraftAttack-Stil (inkl. Nether/End). Items mit `/sell` zu Coins machen – und im Casino verzocken. |
 
+| Lobby | Casino |
+|---|---|
+| ![Lobby](docs/screenshots/lobby.jpg) | ![Casino](docs/screenshots/casino.jpg) |
+| ![Lobby Portale](docs/screenshots/lobby-portale.jpg) | ![Slots](docs/screenshots/casino-slots.jpg) |
+
+<sub>Automatisch gerenderte Vorschau (ohne Resourcepack, Dealer, Karten & Roulette-Rad – die sieht man nur im Spiel).</sub>
+
 Lobby und Casino werden vom eigenen Plugin **GamblingCore** automatisch gebaut. Das Survival-Inventar bleibt
 getrennt: In Lobby/Casino hast du nur Navigator & Co., in der Attack-Welt wieder dein echtes Inventar.
 
@@ -61,7 +68,24 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/gc build` | Admin: Baumodus in Lobby/Casino |
 | `/gc setattackspawn` | Admin: Attack-Spawn an deine Position verlegen |
 
-## Casino-Spiele
+## Casino – so fühlt es sich an
+
+Das Casino arbeitet mit einem **eigenen Resourcepack** (wird beim Joinen automatisch angeboten – bitte annehmen):
+echte Spielkarten, Chips, ein Roulette-Rad und Filz-Menüs. Die Tische sind **physisch**:
+
+| Ort | Wie spielen? |
+|---|---|
+| **Blackjack-Tisch** | Auf den Tisch klicken → du setzt dich auf einen Hocker. Hotbar: Einsatz, *Austeilen*. Karten fliegen auf den Tisch, dann *Karte / Halten / Verdoppeln*. Aufstehen mit Shift. |
+| **Baccarat-Tisch** | Hinsetzen, dann per Hotbar auf *Spieler*, *Unentschieden* oder *Bank* setzen – die Karten werden ausgeteilt. |
+| **Roulette** | Auf den Tisch klicken, Wette wählen – das echte Rad dreht sich, die Kugel fällt ins Fach. |
+| **Slot-Automaten** | Klick auf den Automaten oder den Hebel = drehen, Shift-Klick = Einsatz ändern. Walzen drehen sich vorne am Gerät. |
+| **Münzwurf** | Klick auf den Tisch (Menü). |
+| **Bar** | Barkeeper anklicken – ein Drink aufs Haus. |
+| **Bank** | Kontostand, Tagesbonus, Rangliste. |
+
+Alle Spiele gibt es zusätzlich als Menü über `/games`.
+
+## Casino-Spiele (Regeln)
 
 | Spiel | Regeln / Auszahlung |
 |---|---|

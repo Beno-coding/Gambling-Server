@@ -19,13 +19,15 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 4;
+    public static final int VERSION = 6;
     public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
     public static final int BJ_X = 18, BJ_Z = -9;
     public static final int BAC_X = -18, BAC_Z = 7;
-    public static final int[] SLOT_XS = {-9, -6, -3, 0, 3, 6, 9};
     public static final int SLOT_Z = -18;
-    static final int X = 30, Z = 20, H = 13;
+    /** Slot-Automaten (x, z) – Front zeigt nach Süden. Reihe an der Nordwand + Insel in der Mitte. */
+    public static final int[][] SLOTS = {{-9, SLOT_Z}, {-6, SLOT_Z}, {-3, SLOT_Z}, {3, SLOT_Z}, {6, SLOT_Z}, {9, SLOT_Z},
+            {-10, -5}, {-7, -5}, {7, -5}, {10, -5}};
+    static final int X = 30, Z = 20, H = 10;
 
     public static Location spawn(World w) {
         return new Location(w, 0.5, FLOOR + 1, 16.5, 180f, 0f);
@@ -39,20 +41,38 @@ public final class CasinoBuilder {
         Canvas c = new Canvas(w);
         c.clearBuildEntities();
 
-        // Hülle
-        c.fill(-X, FLOOR, -Z, X, FLOOR + H, Z, Material.AIR);
-        // Boden: rot mit goldenem Rautenmuster, Teppich-Gang in der Mitte
+        // Hülle (alter, höherer Bau wird mit entfernt)
+        c.fill(-X, FLOOR, -Z, X, FLOOR + 14, Z, Material.AIR);
+
+        // ---------------------------------------------------------- Boden: dunkelroter Casino-Teppich
         for (int x = -X; x <= X; x++) {
             for (int z = -Z; z <= Z; z++) {
-                Material m = ((Math.abs(x) + Math.abs(z)) % 6 == 0) ? Material.YELLOW_TERRACOTTA : Material.RED_TERRACOTTA;
-                if (Math.abs(x) <= 1) m = Material.GOLD_BLOCK;
+                int ax = Math.abs(x), az = Math.abs(z);
+                Material m = Material.RED_TERRACOTTA;
+                if (((x + 100) % 6 == 0 && (z + 100) % 6 == 0)) m = Material.ORANGE_TERRACOTTA;          // Teppich-Punkte
+                else if (((x + z + 200) % 6 == 0) || ((x - z + 200) % 6 == 0)) m = Material.BROWN_TERRACOTTA; // Rautengitter
+                if (ax <= 2) m = Material.DARK_OAK_PLANKS;                                                  // Laufsteg
+                if (ax == 3) m = Material.POLISHED_BLACKSTONE;
+                if (ax == X || az == Z) m = Material.DARK_OAK_PLANKS;
                 c.set(x, FLOOR, z, m);
                 c.set(x, FLOOR - 1, z, Material.STONE);
             }
         }
-        for (int z = -Z + 3; z <= Z - 1; z++) c.set(0, FLOOR + 1, z, Material.RED_CARPET);
+        for (int z = -Z + 1; z <= Z - 1; z++) c.fill(-1, FLOOR + 1, z, 1, FLOOR + 1, z, Material.RED_CARPET);
 
-        // Wände
+        // Tisch-Inseln: Parkett mit schwarzer Einfassung
+        for (int[] t : new int[][]{{ROULETTE_X, ROULETTE_Z}, {BJ_X, BJ_Z}, {BAC_X, BAC_Z}, {18, 7}}) {
+            for (int x = t[0] - 6; x <= t[0] + 6; x++)
+                for (int z = t[1] - 4; z <= t[1] + 4; z++) {
+                    boolean edge = Math.abs(x - t[0]) == 6 || Math.abs(z - t[1]) == 4;
+                    c.set(x, FLOOR, z, edge ? Material.POLISHED_BLACKSTONE_BRICKS : Material.DARK_OAK_PLANKS);
+                }
+            hangingLamp(c, t[0], t[1] - 1);
+            hangingLamp(c, t[0], t[1] + 2);
+            for (int[] o : new int[][]{{-6, -4}, {6, -4}, {-6, 4}, {6, 4}}) c.set(t[0] + o[0], FLOOR + 1, t[1] + o[1], Material.POTTED_AZALEA_BUSH);
+        }
+
+        // ---------------------------------------------------------- Wände: Holzvertäfelung, Goldleiste, rote Bespannung
         for (int y = FLOOR + 1; y < FLOOR + H; y++) {
             for (int x = -X; x <= X; x++) {
                 c.set(x, y, -Z, wall(x, y));
@@ -63,91 +83,135 @@ public final class CasinoBuilder {
                 c.set(X, y, z, wall(z, y));
             }
         }
-        // Decke mit Lichtraster
+        // ---------------------------------------------------------- Kassettendecke mit warmem Licht
         for (int x = -X; x <= X; x++) {
             for (int z = -Z; z <= Z; z++) {
-                boolean light = (x % 5 == 0) && (z % 5 == 0);
-                c.set(x, FLOOR + H, z, light ? Material.SEA_LANTERN : Material.BLACK_CONCRETE);
+                Material m = Material.DARK_OAK_PLANKS;
+                if ((x + 100) % 10 == 0 || (z + 100) % 10 == 0) m = Material.STRIPPED_DARK_OAK_WOOD;
+                if ((x + 100) % 5 == 0 && (z + 100) % 5 == 0 && (x + 100) % 10 != 0 && (z + 100) % 10 != 0) m = Material.OCHRE_FROGLIGHT;
+                c.set(x, FLOOR + H, z, m);
+                c.set(x, FLOOR + H + 1, z, Material.BLACK_CONCRETE);
             }
         }
-        // Kronleuchter
-        for (int[] o : new int[][]{{0, 0}, {-15, 0}, {15, 0}}) chandelier(c, o[0], o[1]);
+        chandelier(c, 0, 2);
+        chandelier(c, 0, -10);
 
-        // Ausgang (Portal zur Lobby) in der Südwand
+        // ---------------------------------------------------------- Eingang
         for (int x = -3; x <= 3; x++)
             for (int y = FLOOR; y <= FLOOR + 6; y++)
                 if (x == -3 || x == 3 || y == FLOOR + 6) c.set(x, y, Z, Material.GOLD_BLOCK);
         c.fill(-2, FLOOR + 1, Z, 2, FLOOR + 5, Z, "minecraft:nether_portal[axis=x]");
         c.fill(-2, FLOOR + 1, Z + 1, 2, FLOOR + 5, Z + 1, Material.BLACK_CONCRETE);
         c.hologram(0.5, FLOOR + 7.2, Z - 0.6, mm("<yellow>⬅ Zurück zur Lobby"), 1.0f);
+        // Absperrkordeln am Eingang
+        for (int z = Z - 5; z <= Z - 1; z += 2) {
+            c.set(-3, FLOOR + 1, z, "minecraft:polished_blackstone_wall");
+            c.set(3, FLOOR + 1, z, "minecraft:polished_blackstone_wall");
+            c.set(-3, FLOOR + 2, z, Material.LIGHT_WEIGHTED_PRESSURE_PLATE);
+            c.set(3, FLOOR + 2, z, Material.LIGHT_WEIGHTED_PRESSURE_PLATE);
+        }
 
-        // --- Spieltische ---
-        table(c, -18, -9, Material.GREEN_CONCRETE, Material.DARK_OAK_PLANKS);
-        // Das echte Rad liegt als Display-Entity auf dem Tisch (TableManager)
-        dealer(w, -18, -12, "roulette", "<red><b>Roulette</b>", Villager.Profession.CLERIC);
-        c.clickArea(-17.5, FLOOR + 1, -8.5, 5f, 1.3f, "roulette");
-        c.hologram(-17.5, FLOOR + 4.6, -8.5, mm("<red><b>ROULETTE</b>\n<gray>Rot, Schwarz, Zahlen – bis 36x"), 1.2f);
+        // ---------------------------------------------------------- Spieltische
+        table(c, ROULETTE_X, ROULETTE_Z, Material.GREEN_WOOL, Material.DARK_OAK_PLANKS);
+        dealer(w, ROULETTE_X, ROULETTE_Z - 3, "roulette", "<red><b>Croupier</b>", Villager.Profession.CLERIC);
+        for (int sx = ROULETTE_X - 2; sx <= ROULETTE_X + 2; sx += 2) c.set(sx, FLOOR + 1, ROULETTE_Z + 3, "minecraft:spruce_stairs[facing=south]");
+        c.clickArea(ROULETTE_X + 0.5, FLOOR + 1, ROULETTE_Z + 0.5, 5f, 1.3f, "roulette");
+        c.hologram(ROULETTE_X + 0.5, FLOOR + 4.3, ROULETTE_Z + 0.5, mm("<red><b>ROULETTE</b>\n<gray>Klick auf den Tisch"), 1.1f);
 
-        table(c, 18, -9, Material.GREEN_CONCRETE, Material.SPRUCE_PLANKS);
-        c.set(20, FLOOR + 2, -10, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
-        for (int sx = 16; sx <= 20; sx += 2) c.set(sx, FLOOR + 1, -6, "minecraft:spruce_stairs[facing=south]"); // Hocker
-        dealer(w, 18, -12, "blackjack", "<dark_gray><b>Blackjack</b>", Villager.Profession.LIBRARIAN);
-        c.clickArea(18.5, FLOOR + 1, -8.5, 5f, 1.3f, "blackjack");
-        c.hologram(18.5, FLOOR + 4.6, -8.5, mm("<white><b>BLACKJACK</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.2f);
+        table(c, BJ_X, BJ_Z, Material.GREEN_WOOL, Material.DARK_OAK_PLANKS);
+        c.set(BJ_X + 2, FLOOR + 2, BJ_Z - 1, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
+        for (int sx = BJ_X - 2; sx <= BJ_X + 2; sx += 2) c.set(sx, FLOOR + 1, BJ_Z + 3, "minecraft:spruce_stairs[facing=south]");
+        dealer(w, BJ_X, BJ_Z - 3, "blackjack", "<white><b>Dealer</b>", Villager.Profession.LIBRARIAN);
+        c.clickArea(BJ_X + 0.5, FLOOR + 1, BJ_Z + 0.5, 5f, 1.3f, "blackjack");
+        c.hologram(BJ_X + 0.5, FLOOR + 4.3, BJ_Z + 0.5, mm("<white><b>BLACKJACK</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.1f);
 
-        table(c, -18, 7, Material.BLUE_CONCRETE, Material.GOLD_BLOCK);
-        c.set(-16, FLOOR + 2, 6, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
-        for (int sx = -20; sx <= -16; sx += 2) c.set(sx, FLOOR + 1, 10, "minecraft:spruce_stairs[facing=south]"); // Hocker
-        dealer(w, -18, 4, "baccarat", "<blue><b>Baccarat</b>", Villager.Profession.CARTOGRAPHER);
-        c.clickArea(-17.5, FLOOR + 1, 7.5, 5f, 1.3f, "baccarat");
-        c.hologram(-17.5, FLOOR + 4.6, 7.5, mm("<aqua><b>BACCARAT</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.2f);
+        table(c, BAC_X, BAC_Z, Material.GREEN_WOOL, Material.STRIPPED_DARK_OAK_WOOD);
+        c.set(BAC_X + 2, FLOOR + 2, BAC_Z - 1, Material.DARK_OAK_TRAPDOOR); // Kartenschuh
+        for (int sx = BAC_X - 2; sx <= BAC_X + 2; sx += 2) c.set(sx, FLOOR + 1, BAC_Z + 3, "minecraft:spruce_stairs[facing=south]");
+        dealer(w, BAC_X, BAC_Z - 3, "baccarat", "<aqua><b>Croupier</b>", Villager.Profession.CARTOGRAPHER);
+        c.clickArea(BAC_X + 0.5, FLOOR + 1, BAC_Z + 0.5, 5f, 1.3f, "baccarat");
+        c.hologram(BAC_X + 0.5, FLOOR + 4.3, BAC_Z + 0.5, mm("<aqua><b>BACCARAT</b>\n<gray>Klick auf den Tisch zum Hinsetzen"), 1.1f);
 
-        table(c, 18, 7, Material.PURPLE_CONCRETE, Material.DARK_OAK_PLANKS);
-        c.set(18, FLOOR + 2, 7, Material.GOLD_BLOCK);
-        dealer(w, 18, 4, "coinflip", "<gold><b>Münzwurf</b>", Villager.Profession.WEAPONSMITH);
+        table(c, 18, 7, Material.PURPLE_WOOL, Material.DARK_OAK_PLANKS);
+        c.set(18, FLOOR + 2, 7, Material.LIGHT_WEIGHTED_PRESSURE_PLATE);
+        dealer(w, 18, 4, "coinflip", "<gold><b>Münzwerfer</b>", Villager.Profession.WEAPONSMITH);
         c.clickArea(18.5, FLOOR + 1, 7.5, 5f, 1.3f, "coinflip");
-        c.hologram(18.5, FLOOR + 4.6, 7.5, mm("<gold><b>MÜNZWURF</b>\n<gray>Kopf oder Zahl – 50/50"), 1.2f);
+        c.hologram(18.5, FLOOR + 4.3, 7.5, mm("<gold><b>MÜNZWURF</b>\n<gray>Kopf oder Zahl – 50/50"), 1.1f);
 
-        // Slot-Maschinen an der Nordwand
-        for (int x : SLOT_XS) {
-            int z = SLOT_Z;
+        // ---------------------------------------------------------- Slot-Automaten
+        for (int[] sl : SLOTS) {
+            int x = sl[0], z = sl[1];
             c.set(x, FLOOR + 1, z, Material.RED_CONCRETE);
             c.set(x, FLOOR + 2, z, Material.BLACK_CONCRETE);   // Walzen-Fenster (Walzen = Displays davor)
             c.set(x, FLOOR + 3, z, Material.GOLD_BLOCK);
-            c.set(x, FLOOR + 4, z, Material.SEA_LANTERN);
+            c.set(x, FLOOR + 4, z, Material.PEARLESCENT_FROGLIGHT);
             c.set(x + 1, FLOOR + 2, z, "minecraft:lever[face=wall,facing=east]");
-            c.set(x, FLOOR + 1, z + 1, Material.RED_CARPET);
+            c.set(x, FLOOR + 1, z + 1, "minecraft:spruce_stairs[facing=south]");
             c.clickArea(x + 0.5, FLOOR + 1, z + 0.5, 1.05f, 3f, "slots");
         }
-        c.hologram(0.5, FLOOR + 6.2, -Z + 2.5, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.3f);
+        c.hologram(0.5, FLOOR + 6.2, SLOT_Z + 0.5, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.3f);
 
-        // Bank / Kasse neben dem Eingang
-        c.fill(8, FLOOR + 1, 14, 12, FLOOR + 1, 14, Material.POLISHED_ANDESITE);
-        c.fill(8, FLOOR + 2, 14, 12, FLOOR + 2, 14, "minecraft:polished_andesite_slab[type=bottom]");
-        dealer(w, 10, 12, "bank", "<green><b>Bank</b>", Villager.Profession.LIBRARIAN);
-        c.hologram(10.5, FLOOR + 4.4, 14.5, mm("<green><b>BANK</b>\n<gray>Kontostand & Tagesbonus"), 1.1f);
-        // Bar links vom Eingang
-        c.fill(-12, FLOOR + 1, 14, -8, FLOOR + 1, 14, Material.DARK_OAK_PLANKS);
-        c.fill(-12, FLOOR + 2, 14, -8, FLOOR + 2, 14, "minecraft:dark_oak_slab[type=bottom]");
-        for (int x = -12; x <= -8; x += 2) c.set(x, FLOOR + 1, 12, "minecraft:spruce_stairs[facing=south]");
-        c.hologram(-9.5, FLOOR + 4.4, 14.5, mm("<gold><b>BAR</b>\n<gray>Gratis-Getränke (bald)"), 1.1f);
+        // ---------------------------------------------------------- Bar (Südwesten)
+        int bz = 15;
+        for (int x = -27; x <= -19; x++) {
+            c.set(x, FLOOR + 1, bz, Material.POLISHED_DEEPSLATE);
+            c.set(x, FLOOR + 2, bz, "minecraft:dark_oak_slab[type=bottom]");
+            if (x % 2 != 0) c.set(x, FLOOR + 1, bz - 2, "minecraft:spruce_stairs[facing=north]");
+            c.set(x, FLOOR + 1, Z - 1, Material.BARREL);
+            c.set(x, FLOOR + 2, Z - 1, (x % 3 == 0) ? Material.BREWING_STAND : (x % 3 == 1) ? Material.DECORATED_POT : Material.POTTED_RED_TULIP);
+            c.set(x, FLOOR + 3, Z - 1, Material.DARK_OAK_SLAB);
+        }
+        c.set(-28, FLOOR + 1, bz, Material.POLISHED_DEEPSLATE);
+        dealer(w, -23, 17, "bar", "<gold><b>Barkeeper</b>", Villager.Profession.BUTCHER);
+        c.hologram(-22.5, FLOOR + 4.4, bz + 0.5, mm("<gold><b>BAR</b>\n<gray>Ein Drink aufs Haus"), 1.1f);
 
-        // Pflanzen an den Säulen
-        for (int x = -24; x <= 24; x += 12) {
-            c.set(x, FLOOR + 1, -Z + 1, Material.POTTED_BAMBOO);
-            c.set(x, FLOOR + 1, Z - 1, Material.POTTED_BAMBOO);
+        // ---------------------------------------------------------- Bank / Kasse (Südosten) mit Gitter
+        for (int x = 19; x <= 27; x++) {
+            c.set(x, FLOOR + 1, bz, Material.POLISHED_ANDESITE);
+            c.set(x, FLOOR + 2, bz, (x % 2 == 0) ? "minecraft:iron_bars[east=true,west=true]" : "minecraft:polished_andesite_slab[type=bottom]");
+            c.set(x, FLOOR + 3, bz, "minecraft:iron_bars[east=true,west=true]");
+            c.set(x, FLOOR + 4, bz, Material.STRIPPED_DARK_OAK_WOOD);
+            c.set(x, FLOOR + 1, Z - 1, Material.CHEST);
+        }
+        dealer(w, 23, 17, "bank", "<green><b>Bankier</b>", Villager.Profession.LIBRARIAN);
+        c.clickArea(23.5, FLOOR + 1, bz + 0.5, 3f, 2.5f, "bank");
+        c.hologram(23.5, FLOOR + 5.4, bz + 0.5, mm("<green><b>BANK</b>\n<gray>Kontostand & Tagesbonus"), 1.1f);
+
+        // ---------------------------------------------------------- Lounge-Sofas an den Seitenwänden
+        for (int side : new int[]{-1, 1}) {
+            int wx = side * (X - 1);
+            for (int z = -2; z <= 2; z++) {
+                c.set(wx, FLOOR + 1, z, "minecraft:red_nether_brick_stairs[facing=" + (side < 0 ? "west" : "east") + "]");
+            }
+            c.set(wx, FLOOR + 1, -3, "minecraft:dark_oak_slab[type=top]");
+            c.set(wx, FLOOR + 1, 3, "minecraft:dark_oak_slab[type=top]");
+            c.set(wx - side * 2, FLOOR + 1, 0, "minecraft:dark_oak_fence");
+            c.set(wx - side * 2, FLOOR + 2, 0, Material.DARK_OAK_PRESSURE_PLATE);
+            c.set(wx, FLOOR + 1, -4, Material.POTTED_FLOWERING_AZALEA_BUSH);
+            c.set(wx, FLOOR + 1, 4, Material.POTTED_FLOWERING_AZALEA_BUSH);
+        }
+
+        // Pflanzen in den Ecken
+        for (int[] o : new int[][]{{-X + 1, -Z + 1}, {X - 1, -Z + 1}}) {
+            c.set(o[0], FLOOR + 1, o[1], Material.MOSS_BLOCK);
+            c.set(o[0], FLOOR + 2, o[1], Material.FLOWERING_AZALEA);
         }
 
         w.setSpawnLocation(spawn(w));
     }
 
     private static Material wall(int pos, int y) {
-        if (pos % 6 == 0) return Material.QUARTZ_PILLAR;
         int rel = y - FLOOR;
-        if (rel == 1) return Material.DARK_OAK_PLANKS;
-        if (rel == 5) return Material.GOLD_BLOCK;
-        if (rel == H - 1) return Material.CHISELED_QUARTZ_BLOCK;
+        if ((pos + 100) % 6 == 0) return rel == 5 ? Material.OCHRE_FROGLIGHT : Material.STRIPPED_DARK_OAK_LOG;
+        if (rel <= 2) return Material.DARK_OAK_PLANKS;
+        if (rel == 3) return Material.GOLD_BLOCK;
+        if (rel == H - 1) return Material.DARK_OAK_PLANKS;
         return Material.RED_NETHER_BRICKS;
+    }
+
+    private static void hangingLamp(Canvas c, int x, int z) {
+        c.fill(x, FLOOR + 6, z, x, FLOOR + H - 1, z, "minecraft:iron_chain[axis=y]");
+        c.set(x, FLOOR + 5, z, "minecraft:lantern[hanging=true]");
     }
 
     private static void table(Canvas c, int cx, int cz, Material top, Material rim) {
@@ -196,9 +260,12 @@ public final class CasinoBuilder {
     }
 
     private static void chandelier(Canvas c, int x, int z) {
-        c.fill(x, FLOOR + H - 3, z, x, FLOOR + H - 1, z, "minecraft:iron_chain[axis=y]");
-        c.fill(x - 1, FLOOR + H - 4, z - 1, x + 1, FLOOR + H - 4, z + 1, Material.GLOWSTONE);
-        c.set(x, FLOOR + H - 5, z, Material.GLOWSTONE);
-        for (int[] o : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) c.set(x + o[0], FLOOR + H - 4, z + o[1], "minecraft:lantern[hanging=true]");
+        c.fill(x, FLOOR + H - 2, z, x, FLOOR + H - 1, z, "minecraft:iron_chain[axis=y]");
+        c.fill(x - 1, FLOOR + H - 3, z - 1, x + 1, FLOOR + H - 3, z + 1, Material.GOLD_BLOCK);
+        c.set(x, FLOOR + H - 4, z, Material.PEARLESCENT_FROGLIGHT);
+        for (int[] o : new int[][]{{1, 1}, {-1, 1}, {1, -1}, {-1, -1}}) c.set(x + o[0], FLOOR + H - 4, z + o[1], "minecraft:lantern[hanging=true]");
+        for (int[] o : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+            c.set(x + o[0], FLOOR + H - 3, z + o[1], "minecraft:end_rod[facing=down]");
+        }
     }
 }
