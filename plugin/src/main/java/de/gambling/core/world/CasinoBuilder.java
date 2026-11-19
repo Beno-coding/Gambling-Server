@@ -19,10 +19,12 @@ public final class CasinoBuilder {
 
     public static final int FLOOR = 64;
     /** Bei Änderungen am Bau erhöhen -> bestehende Casinos werden beim Start neu gebaut. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     public static final int ROULETTE_X = -18, ROULETTE_Z = -9;
     public static final int BJ_X = 18, BJ_Z = -9;
     public static final int BAC_X = -18, BAC_Z = 7;
+    public static final int[] SLOT_XS = {-9, -6, -3, 0, 3, 6, 9};
+    public static final int SLOT_Z = -18;
     static final int X = 30, Z = 20, H = 13;
 
     public static Location spawn(World w) {
@@ -107,17 +109,17 @@ public final class CasinoBuilder {
         c.hologram(18.5, FLOOR + 4.6, 7.5, mm("<gold><b>MÜNZWURF</b>\n<gray>Kopf oder Zahl – 50/50"), 1.2f);
 
         // Slot-Maschinen an der Nordwand
-        for (int i = 0; i < 7; i++) {
-            int x = -9 + i * 3;
-            int z = -Z + 2;
-            c.set(x, FLOOR + 1, z, Material.BLACK_CONCRETE);
-            c.set(x, FLOOR + 2, z, Material.GLOWSTONE);
+        for (int x : SLOT_XS) {
+            int z = SLOT_Z;
+            c.set(x, FLOOR + 1, z, Material.RED_CONCRETE);
+            c.set(x, FLOOR + 2, z, Material.BLACK_CONCRETE);   // Walzen-Fenster (Walzen = Displays davor)
             c.set(x, FLOOR + 3, z, Material.GOLD_BLOCK);
+            c.set(x, FLOOR + 4, z, Material.SEA_LANTERN);
             c.set(x + 1, FLOOR + 2, z, "minecraft:lever[face=wall,facing=east]");
             c.set(x, FLOOR + 1, z + 1, Material.RED_CARPET);
             c.clickArea(x + 0.5, FLOOR + 1, z + 0.5, 1.05f, 3f, "slots");
         }
-        c.hologram(0.5, FLOOR + 5.2, -Z + 2.5, mm("<light_purple><b>SLOTS</b>\n<gray>Klick auf einen Automaten"), 1.3f);
+        c.hologram(0.5, FLOOR + 6.2, -Z + 2.5, mm("<light_purple><b>SLOTS</b>\n<gray>Klick = drehen • Shift-Klick = Einsatz"), 1.3f);
 
         // Bank / Kasse neben dem Eingang
         c.fill(8, FLOOR + 1, 14, 12, FLOOR + 1, 14, Material.POLISHED_ANDESITE);

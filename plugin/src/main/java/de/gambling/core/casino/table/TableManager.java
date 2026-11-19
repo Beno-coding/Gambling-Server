@@ -20,6 +20,7 @@ public final class TableManager implements Listener {
     private BlackjackTable blackjack;
     private BaccaratTable baccarat;
     private RouletteWheel3D wheel;
+    private SlotMachines slots;
 
     public TableManager(GamblingCore plugin) {
         this.plugin = plugin;
@@ -32,15 +33,20 @@ public final class TableManager implements Listener {
         blackjack = new BlackjackTable(plugin, casino, CasinoBuilder.BJ_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BJ_Z);
         baccarat = new BaccaratTable(plugin, casino, CasinoBuilder.BAC_X, CasinoBuilder.FLOOR + 1, CasinoBuilder.BAC_Z);
         wheel = new RouletteWheel3D(plugin, new Location(casino, CasinoBuilder.ROULETTE_X + 0.5, CasinoBuilder.FLOOR + 2.02, CasinoBuilder.ROULETTE_Z + 0.5));
-        // Chunk muss geladen sein, damit die Displays erscheinen
-        casino.getChunkAt(CasinoBuilder.ROULETTE_X >> 4, CasinoBuilder.ROULETTE_Z >> 4).load();
+        // Tisch-Displays sind nicht persistent -> Casino-Halle dauerhaft geladen halten,
+        // sonst würden Rad, Walzen & Karten beim Entladen des Chunks verschwinden.
+        for (int x = -32 >> 4; x <= 32 >> 4; x++)
+            for (int z = -22 >> 4; z <= 22 >> 4; z++) casino.getChunkAt(x, z).setForceLoaded(true);
         wheel.spawn();
+        slots = new SlotMachines(plugin);
+        slots.start(casino);
     }
 
     public void stop() {
         if (blackjack != null) blackjack.cleanup();
         if (baccarat != null) baccarat.cleanup();
         if (wheel != null) wheel.remove();
+        if (slots != null) slots.stop();
     }
 
     public BlackjackTable blackjack() { return blackjack; }
@@ -61,6 +67,7 @@ public final class TableManager implements Listener {
         return null;
     }
     public RouletteWheel3D wheel() { return wheel; }
+    public SlotMachines slots() { return slots; }
 
     /** Hotbar-Item eines Tisches benutzt. */
     public boolean handleItem(Player p, String tag) {

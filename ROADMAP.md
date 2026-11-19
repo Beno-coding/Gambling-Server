@@ -24,8 +24,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Blackjack-Tisch physisch**: hinsetzen (Hocker), Karten fliegen auf den Tisch, Dealer-Karte wird umgedreht, Chips-Stapel, Hotbar-Steuerung, Anzeige über dem Platz, 3 Plätze
 - [x] **Roulette-Rad physisch**: Rad dreht sich auf dem Tisch, Kugel läuft aus und landet im richtigen Fach
 
+## ✅ Iteration 4 – Alle Tische physisch
+- [x] Baccarat-Tisch physisch (Bank oben, Spieler unten, Wetten per Hotbar)
+- [x] Slot-Automaten mit sichtbaren Walzen vorne am Gerät, Hebel ziehen, Anzeige oben, Jackpot-Effekte
+- [x] Gewinn-Chips werden vom Dealer zum Spieler geschoben, verlorene Chips wandern zum Dealer
+- [x] Casino-Halle bleibt geladen (Tisch-Displays verschwinden nie)
+
 ## ⏳ Als Nächstes
-- [ ] **Baccarat-Tisch physisch** (Karten für Spieler/Bank auf dem Tisch) + Slot-Automaten mit sichtbaren Walzen
 - [ ] **Dealer-Animationen**: Villager schaut zum Spieler, Chips werden bei Gewinn zum Spieler geschoben
 - [ ] **Screenshots** der Lobby & des Casinos für die README (Headless-Render)
 - [ ] **Casino 2.0**: Glücksrad (großes Rad an der Wand), Crash-Spiel, Poker gegen Freunde (Texas Hold'em, 2–6 Spieler), PvP-Münzwurf (`/cf <spieler> <betrag>`)

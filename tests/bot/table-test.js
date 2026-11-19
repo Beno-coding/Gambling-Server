@@ -53,6 +53,19 @@ bot.once('spawn', async () => {
     bot.setQuickBarSlot(7); await sleep(200); bot.activateItem(); await sleep(1500);
     ok(bot.inventory.slots[36]?.name === 'compass', 'Baccarat: aufgestanden');
 
+    // Slots
+    rcon('execute in minecraft:casino run tp TableBot 0.5 65 -15.5 180 0'); await sleep(2000);
+    ok(/Count: 21/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=0,y=66,z=-17,distance=..12]')), 'Slots: 7 Automaten mit je 3 Walzen');
+    const bal = () => Number((rcon('money TableBot').replace(/§./g, '').match(/hat ([\d.]+)/) || [0, '0'])[1].replace(/\./g, ''));
+    const before = bal();
+    const si = near('interaction', 0.5, -17.5, 1)[0];
+    ok(!!si, 'Slots: Klickfläche gefunden');
+    bot.activateEntity(si); await sleep(500);
+    ok(bal() === before - 100, 'Slots: Einsatz abgebucht (' + before + ' -> ' + bal() + ')');
+    await sleep(3000);
+    const diff = bal() - (before - 100);
+    ok(diff === 0 || diff >= 100, 'Slots: Auszahlung plausibel (+' + diff + ')');
+
     // Roulette
     rcon('execute in minecraft:casino run tp TableBot -17.5 65 -4.5 180 0'); await sleep(2000);
     ok(/Count: 2/.test(rcon('execute in minecraft:casino if entity @e[type=item_display,x=-17.5,y=66,z=-8.5,distance=..2]')), 'Roulette-Rad + Kugel vorhanden');
