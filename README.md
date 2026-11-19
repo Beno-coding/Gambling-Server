@@ -64,6 +64,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/daily` | Tagesbonus (mit Streak) |
 | `/hud` | Sidebar ein-/ausblenden |
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
+| `/tnt [join\|leave\|zuschauen]` | TNT-Wars: zwei Teams, TNT-Kanonen bauen, Gegner wegsprengen |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |

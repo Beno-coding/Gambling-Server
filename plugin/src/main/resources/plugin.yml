@@ -89,6 +89,10 @@ commands:
   spleef:
     description: Spleef-Arena (join / leave)
     usage: /spleef [join|leave]
+  tnt:
+    description: TNT-Wars (join / leave / zuschauen)
+    usage: /tnt [join|leave|zuschauen]
+    aliases: [tntwars]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

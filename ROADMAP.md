@@ -110,6 +110,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] **Spleef**: Countdown 5 s
 - [x] **Crash-Item in der Hotbar** (Casino, Slot 3): Rechtsklick = setzen / aussteigen, Shift = Einsatz ändern, zeigt Countdown & aktuellen Gewinn
 
+## ✅ Iteration 20 – TNT-Wars
+- [x] **TNT-Wars** (eigene Welt): zwei schwebende Basen (Rot/Blau) mit 30 Blöcken Abgrund dazwischen
+- [x] Kit: TNT, Redstone, Verstärker, Knöpfe, Hebel, Wassereimer, Feuerzeug, Baublöcke, Leiter – Nachschub alle 20 s; Team-Rüstung
+- [x] **Wurf-TNT** (Feuerball, 2,5 s Abklingzeit) für schnelle Action, eigene Kanonen mit Redstone & Wasser
+- [x] 3 Leben pro Spieler, 10 Minuten, Bossbar mit Team-Leben & Zeit, Sieger +300 Coins, alle anderen +50
+- [x] Anmelden: `/tnt join` oder Navigator, ab 2 Spielern 10 s Countdown, Teams automatisch; `/tnt zuschauen`; Arena wird nach jeder Runde neu gebaut
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

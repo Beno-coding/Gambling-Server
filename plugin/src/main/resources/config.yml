@@ -89,6 +89,13 @@ spleef:
   entry-fee: 50
   winner-bonus: 100
 
+tntwars:
+  lives: 3
+  minutes: 10
+  countdown-seconds: 10
+  win-reward: 300
+  participation: 50
+
 casino:
   min-bet: 10
   max-bet: 100000

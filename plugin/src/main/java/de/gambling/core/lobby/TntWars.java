@@ -1,0 +1,506 @@
+package de.gambling.core.lobby;
+
+import de.gambling.core.GamblingCore;
+import de.gambling.core.casino.table.Fx;
+import de.gambling.core.util.Items;
+import de.gambling.core.util.Msg;
+import de.gambling.core.world.Canvas;
+import de.gambling.core.world.VoidGenerator;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.title.Title;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+
+import java.time.Duration;
+import java.util.*;
+
+/**
+ * TNT-Wars: zwei Teams auf schwebenden Basen, dazwischen der Abgrund. Mit TNT-Kanonen (Redstone, Wasser) und
+ * Wurf-TNT die Gegner wegsprengen. Jeder hat 3 Leben; das letzte Team mit Leben gewinnt (sonst nach 10 Minuten
+ * das Team mit mehr Leben). Eigene Welt, wird nach jeder Runde neu gebaut.
+ */
+public final class TntWars implements Listener, CommandExecutor {
+
+    public static final String WORLD = "tntwars";
+    static final int FLOOR = 64, HALF_W = 11, BASE_NEAR = 15, BASE_FAR = 27;
+    static final String IT_THROW = "tnt_throw";
+
+    enum State { WAITING, COUNTDOWN, RUNNING, ENDING }
+
+    enum Team {
+        ROT("Rot", NamedTextColorHolder.RED, Material.RED_WOOL, Color.RED, -1),
+        BLAU("Blau", NamedTextColorHolder.BLUE, Material.BLUE_WOOL, Color.BLUE, 1);
+
+        final String label, mm;
+        final Material wool;
+        final Color armor;
+        final int side; // -1 = Norden (negatives z), +1 = Süden
+
+        Team(String label, String mm, Material wool, Color armor, int side) {
+            this.label = label;
+            this.mm = mm;
+            this.wool = wool;
+            this.armor = armor;
+            this.side = side;
+        }
+    }
+
+    /** MiniMessage-Farben (als Konstanten, damit das Enum lesbar bleibt). */
+    private static final class NamedTextColorHolder {
+        static final String RED = "red", BLUE = "blue";
+    }
+
+    private final GamblingCore plugin;
+    private World w;
+    private final Set<UUID> queue = new LinkedHashSet<>();
+    private final Map<UUID, Team> team = new HashMap<>();
+    private final Map<UUID, Integer> lives = new HashMap<>();
+    private final Map<UUID, Long> throwCd = new HashMap<>();
+    private final BossBar bar = BossBar.bossBar(Msg.mm(""), 1f, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+    private State state = State.WAITING;
+    private int timer;
+
+    public TntWars(GamblingCore plugin) {
+        this.plugin = plugin;
+    }
+
+    int maxLives() { return plugin.getConfig().getInt("tntwars.lives", 3); }
+    int matchSeconds() { return plugin.getConfig().getInt("tntwars.minutes", 10) * 60; }
+
+    public void setup() {
+        w = Bukkit.getWorld(WORLD);
+        if (w == null) {
+            w = new WorldCreator(WORLD).generator(new VoidGenerator(FLOOR + 1)).environment(World.Environment.NORMAL)
+                    .generateStructures(false).createWorld();
+        }
+        w.setGameRule(GameRules.ADVANCE_TIME, false);
+        w.setGameRule(GameRules.ADVANCE_WEATHER, false);
+        w.setGameRule(GameRules.SPAWN_MOBS, false);
+        w.setGameRule(GameRules.SPAWN_MONSTERS, false);
+        w.setGameRule(GameRules.SPAWN_PHANTOMS, false);
+        w.setGameRule(GameRules.KEEP_INVENTORY, true);
+        w.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
+        w.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
+        w.setGameRule(GameRules.SHOW_DEATH_MESSAGES, false);
+        w.setGameRule(GameRules.RANDOM_TICK_SPEED, 0);
+        w.setDifficulty(Difficulty.NORMAL);
+        w.setTime(6000);
+        w.setStorm(false);
+        w.setSpawnLocation(new Location(w, 0.5, FLOOR + 22, 0.5));
+        for (int x = -3; x <= 2; x++) for (int z = -3; z <= 2; z++) w.getChunkAt(x, z).setForceLoaded(true);
+        buildArena();
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+    }
+
+    // ------------------------------------------------------------------ Arena
+
+    Location spawn(Team t) {
+        int z = t.side * (BASE_FAR - 3);
+        return new Location(w, 0.5, FLOOR + 1, z + 0.5, t.side < 0 ? 0f : 180f, 0f);
+    }
+
+    Location spectator() {
+        return new Location(w, 0.5, FLOOR + 22, 0.5, 0f, 60f);
+    }
+
+    boolean inArena(Location l) {
+        return l.getWorld().equals(w) && Math.abs(l.getX()) <= 45 && Math.abs(l.getZ()) <= 45 && l.getY() > FLOOR - 25 && l.getY() < FLOOR + 40;
+    }
+
+    void buildArena() {
+        Canvas c = new Canvas(w);
+        c.fill(-46, FLOOR - 25, -46, 46, FLOOR + 40, 46, Material.AIR);
+        for (Entity e : w.getEntities()) if (!(e instanceof Player)) e.remove();
+        for (Team t : Team.values()) {
+            int s = t.side;
+            for (int x = -HALF_W; x <= HALF_W; x++) {
+                for (int dz = BASE_NEAR; dz <= BASE_FAR; dz++) {
+                    int z = s * dz;
+                    boolean edge = Math.abs(x) == HALF_W || dz == BASE_NEAR || dz == BASE_FAR;
+                    // dreilagiger Boden, Unterseite Stein
+                    c.set(x, FLOOR - 2, z, Material.STONE);
+                    c.set(x, FLOOR - 1, z, Material.SANDSTONE);
+                    c.set(x, FLOOR, z, edge ? t.wool : ((x + dz) % 5 == 0 ? Material.CUT_SANDSTONE : Material.SMOOTH_SANDSTONE));
+                }
+            }
+            // Rückwand mit Fenstern + Unterstand
+            int back = s * BASE_FAR;
+            for (int x = -HALF_W; x <= HALF_W; x++)
+                for (int y = FLOOR + 1; y <= FLOOR + 6; y++)
+                    c.set(x, y, back, (y == FLOOR + 3 || y == FLOOR + 4) && x % 4 == 0 ? Material.GLASS : Material.SMOOTH_SANDSTONE);
+            c.fill(-4, FLOOR + 5, back - s * 4, 4, FLOOR + 5, back, Material.SANDSTONE_SLAB);
+            // Seitenmauern (niedrig)
+            for (int dz = BASE_NEAR; dz <= BASE_FAR; dz++) {
+                c.set(-HALF_W, FLOOR + 1, s * dz, Material.SMOOTH_SANDSTONE_SLAB);
+                c.set(HALF_W, FLOOR + 1, s * dz, Material.SMOOTH_SANDSTONE_SLAB);
+            }
+            // Vordere Brüstung mit Lücken für Kanonen
+            for (int x = -HALF_W; x <= HALF_W; x++) if (Math.abs(x) % 4 != 0) c.set(x, FLOOR + 1, s * BASE_NEAR, Material.SMOOTH_SANDSTONE_SLAB);
+            c.hologram(0.5, FLOOR + 8, back - s * 0.5, Msg.mm("<" + t.mm + "><b>TEAM " + t.label.toUpperCase() + "</b>"), 2f);
+        }
+        // Tipp-Schild in der Mitte (schwebend)
+        c.hologram(0.5, FLOOR + 6, 0.5, Msg.mm("<gold><b>TNT-WARS</b>\n<gray>Bau Kanonen: TNT ins Wasser = Treibladung,\n<gray>Geschoss-TNT davor, mit Redstone zünden!\n<yellow>Feuerball = Wurf-TNT"), 1.3f);
+    }
+
+    // ------------------------------------------------------------------ Beitreten
+
+    public void join(Player p) {
+        if (state == State.RUNNING || state == State.ENDING) {
+            Msg.send(p, "<red>Eine Runde läuft gerade. <gray>/tnt zuschauen");
+            return;
+        }
+        if (!queue.add(p.getUniqueId())) {
+            Msg.send(p, "Du bist schon angemeldet. <gray>(/tnt leave)");
+            return;
+        }
+        Msg.send(p, "Für <red>TNT</red>-<gold>Wars</gold> angemeldet! (" + queue.size() + " Spieler) – ab 2 Spielern geht's los.");
+        for (UUID id : queue) {
+            Player o = Bukkit.getPlayer(id);
+            if (o != null && o != p) Msg.send(o, "<yellow>" + p.getName() + "</yellow> macht bei TNT-Wars mit (" + queue.size() + ")");
+        }
+    }
+
+    private void tick() {
+        queue.removeIf(id -> Bukkit.getPlayer(id) == null);
+        switch (state) {
+            case WAITING -> {
+                if (queue.size() >= 2) {
+                    state = State.COUNTDOWN;
+                    timer = plugin.getConfig().getInt("tntwars.countdown-seconds", 10);
+                }
+            }
+            case COUNTDOWN -> {
+                if (queue.size() < 2) { state = State.WAITING; return; }
+                for (UUID id : queue) {
+                    Player p = Bukkit.getPlayer(id);
+                    if (p != null) p.sendActionBar(Msg.mm("<gold>TNT-Wars startet in <white>" + timer + "s</white> – " + queue.size() + " Spieler"));
+                }
+                if (--timer <= 0) start();
+            }
+            case RUNNING -> {
+                timer--;
+                int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
+                bar.name(Msg.mm("<red><b>Rot</b> ❤ " + red + "</red>  <gray>|</gray>  <blue><b>Blau</b> ❤ " + blue + "</blue>  <gray>| " + timer / 60 + ":" + String.format("%02d", timer % 60)));
+                bar.progress(Math.max(0f, Math.min(1f, timer / (float) matchSeconds())));
+                if (timer % 20 == 0) refillAll();
+                if (red == 0 || blue == 0 || timer <= 0) end();
+            }
+            default -> {}
+        }
+    }
+
+    private int teamLives(Team t) {
+        int n = 0;
+        for (var e : team.entrySet()) if (e.getValue() == t) n += lives.getOrDefault(e.getKey(), 0);
+        return n;
+    }
+
+    private void start() {
+        List<Player> players = new ArrayList<>();
+        for (UUID id : queue) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) players.add(p);
+        }
+        queue.clear();
+        if (players.size() < 2) { state = State.WAITING; return; }
+        buildArena();
+        Collections.shuffle(players, de.gambling.core.casino.CasinoGui.RNG);
+        team.clear();
+        lives.clear();
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            Team t = i % 2 == 0 ? Team.ROT : Team.BLAU;
+            team.put(p.getUniqueId(), t);
+            lives.put(p.getUniqueId(), maxLives());
+            if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
+            p.teleport(spawn(t));
+            prepare(p, t);
+            p.showBossBar(bar);
+            p.showTitle(Title.title(Msg.mm("<" + t.mm + "><b>TEAM " + t.label.toUpperCase()), Msg.mm("<gray>Spreng die Gegner von ihrer Insel!"),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(500))));
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.2f);
+        }
+        state = State.RUNNING;
+        timer = matchSeconds();
+        broadcast("<gold><b>TNT-Wars beginnt!</b></gold> " + players.size() + " Spieler, je " + maxLives() + " Leben.");
+    }
+
+    private void prepare(Player p, Team t) {
+        p.setGameMode(GameMode.SURVIVAL);
+        p.setHealth(20);
+        p.setFoodLevel(20);
+        p.setFallDistance(0);
+        p.setFireTicks(0);
+        for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        inv.setItem(0, Items.tagged(Items.glow(Items.of(Material.FIRE_CHARGE, "<gold><b>Wurf-TNT</b> <gray>(Rechtsklick)", "Wirft scharfes TNT – 2,5 s Abklingzeit")), IT_THROW));
+        inv.setItem(1, new ItemStack(Material.TNT, 64));
+        inv.setItem(2, new ItemStack(Material.REDSTONE, 64));
+        inv.setItem(3, new ItemStack(Material.REPEATER, 32));
+        inv.setItem(4, new ItemStack(Material.STONE_BUTTON, 16));
+        inv.setItem(5, new ItemStack(Material.WATER_BUCKET));
+        inv.setItem(6, new ItemStack(Material.WATER_BUCKET));
+        inv.setItem(7, new ItemStack(Material.SMOOTH_SANDSTONE, 64));
+        inv.setItem(8, new ItemStack(Material.SANDSTONE_SLAB, 64));
+        inv.setItem(9, new ItemStack(Material.TNT, 64));
+        inv.setItem(10, new ItemStack(Material.LEVER, 8));
+        inv.setItem(11, new ItemStack(Material.FLINT_AND_STEEL));
+        inv.setItem(12, new ItemStack(Material.REDSTONE_TORCH, 16));
+        inv.setItem(13, new ItemStack(Material.SMOOTH_SANDSTONE, 64));
+        inv.setItem(14, new ItemStack(Material.LADDER, 16));
+        inv.setItem(15, new ItemStack(Material.BUCKET));
+        inv.setHelmet(armor(Material.LEATHER_HELMET, t));
+        inv.setChestplate(armor(Material.LEATHER_CHESTPLATE, t));
+        inv.setHeldItemSlot(0);
+    }
+
+    private ItemStack armor(Material m, Team t) {
+        ItemStack it = new ItemStack(m);
+        it.editMeta(meta -> {
+            if (meta instanceof LeatherArmorMeta lm) lm.setColor(t.armor);
+            meta.setUnbreakable(true);
+        });
+        return it;
+    }
+
+    private void refillAll() {
+        for (UUID id : team.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || p.getGameMode() != GameMode.SURVIVAL || !p.getWorld().equals(w)) continue;
+            topUp(p, Material.TNT, 128);
+            topUp(p, Material.SMOOTH_SANDSTONE, 64);
+            topUp(p, Material.REDSTONE, 64);
+        }
+    }
+
+    private void topUp(Player p, Material m, int target) {
+        int have = 0;
+        for (ItemStack it : p.getInventory().getStorageContents()) if (it != null && it.getType() == m) have += it.getAmount();
+        if (have < target) p.getInventory().addItem(new ItemStack(m, target - have));
+    }
+
+    private void end() {
+        state = State.ENDING;
+        int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
+        Team winner = red == blue ? null : red > blue ? Team.ROT : Team.BLAU;
+        long reward = plugin.getConfig().getLong("tntwars.win-reward", 300), part = plugin.getConfig().getLong("tntwars.participation", 50);
+        for (var e : team.entrySet()) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            boolean won = e.getValue() == winner;
+            long r = won ? reward : part;
+            plugin.economy().deposit(e.getKey(), r);
+            if (p != null) {
+                p.showTitle(Title.title(Msg.mm(winner == null ? "<yellow><b>Unentschieden" : won ? "<gold><b>SIEG!" : "<red><b>Niederlage"),
+                        Msg.mm("<gold>+" + Msg.money(r))));
+                p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 0.8f, 1f);
+                p.hideBossBar(bar);
+            }
+        }
+        String res = winner == null ? "<yellow>Unentschieden!" : "<" + winner.mm + "><b>Team " + winner.label + " gewinnt!</b>";
+        Bukkit.broadcast(Msg.mm(Msg.PREFIX + "<red>TNT</red>-<gold>Wars:</gold> " + res + " <gray>(Rot ❤" + red + " : Blau ❤" + blue + ")"));
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (UUID id : new ArrayList<>(team.keySet())) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null && p.getWorld().equals(w)) {
+                    p.setGameMode(GameMode.ADVENTURE);
+                    plugin.travel().toLobby(p);
+                }
+            }
+            for (Player p : w.getPlayers()) {
+                p.setGameMode(GameMode.ADVENTURE);
+                plugin.travel().toLobby(p);
+            }
+            team.clear();
+            lives.clear();
+            buildArena();
+            state = State.WAITING;
+        }, 20L * 6);
+    }
+
+    private void broadcast(String mini) {
+        Set<Player> to = new HashSet<>(w.getPlayers());
+        for (UUID id : team.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) to.add(p); }
+        for (Player p : to) Msg.send(p, "<red>[TNT-Wars]</red> " + mini);
+    }
+
+    private boolean inMatch(Player p) {
+        return state == State.RUNNING && team.containsKey(p.getUniqueId()) && p.getWorld().equals(w);
+    }
+
+    // ------------------------------------------------------------------ Events
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onUse(PlayerInteractEvent e) {
+        Player p = e.getPlayer();
+        if (!p.getWorld().equals(w) || e.getHand() != EquipmentSlot.HAND) return;
+        if (!IT_THROW.equals(Items.tag(e.getItem()))) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        e.setCancelled(true);
+        if (!inMatch(p)) return;
+        long now = System.currentTimeMillis();
+        if (now - throwCd.getOrDefault(p.getUniqueId(), 0L) < 2500) return;
+        throwCd.put(p.getUniqueId(), now);
+        p.setCooldown(Material.FIRE_CHARGE, 50);
+        Location eye = p.getEyeLocation();
+        TNTPrimed tnt = w.spawn(eye.clone().add(eye.getDirection().multiply(0.8)), TNTPrimed.class, t -> {
+            t.setFuseTicks(45);
+            t.setSource(p);
+            t.setVelocity(eye.getDirection().multiply(1.25).add(new org.bukkit.util.Vector(0, 0.15, 0)));
+        });
+        w.playSound(eye, Sound.ENTITY_TNT_PRIMED, 1f, 1.2f);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        if (!e.getBlock().getWorld().equals(w) || e.getPlayer().hasPermission("gambling.admin") && e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
+        if (!inMatch(e.getPlayer()) || !inArena(e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        if (!e.getBlock().getWorld().equals(w) || e.getPlayer().hasPermission("gambling.admin") && e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
+        if (!inMatch(e.getPlayer())) e.setCancelled(true);
+        else e.setDropItems(false);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucket(PlayerBucketEmptyEvent e) {
+        if (e.getBlock().getWorld().equals(w) && !inMatch(e.getPlayer())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        if (e.getPlayer().getWorld().equals(w)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent e) {
+        if (e.getEntity().getWorld().equals(w)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        if (!e.getEntity().getWorld().equals(w)) return;
+        e.setYield(0f); // keine Drops
+        e.blockList().removeIf(b -> !inArena(b.getLocation()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMelee(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player v) || !v.getWorld().equals(w)) return;
+        if (!inMatch(v)) { e.setCancelled(true); return; }
+        if (e.getDamager() instanceof Player a && team.get(a.getUniqueId()) == team.get(v.getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onMove(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        if (!p.getWorld().equals(w) || e.getTo().getY() > FLOOR - 20) return;
+        if (inMatch(p) && p.getGameMode() == GameMode.SURVIVAL) p.setHealth(0);
+        else if (p.getGameMode() != GameMode.SURVIVAL) p.teleport(spectator());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDeath(PlayerDeathEvent e) {
+        Player p = e.getEntity();
+        if (!p.getWorld().equals(w)) return;
+        e.setKeepInventory(true);
+        e.getDrops().clear();
+        e.setKeepLevel(true);
+        e.deathMessage(null);
+        if (!inMatch(p)) return;
+        int left = lives.merge(p.getUniqueId(), -1, Integer::sum);
+        Team t = team.get(p.getUniqueId());
+        Player killer = p.getKiller();
+        String how = p.getLastDamageCause() != null && p.getLastDamageCause().getCause() == EntityDamageEvent.DamageCause.VOID
+                || p.getLocation().getY() < FLOOR - 15 ? "ist in den Abgrund gestürzt" : "wurde weggesprengt";
+        broadcast("<" + t.mm + ">" + p.getName() + "</" + t.mm + "> " + how + (killer != null && killer != p ? " <gray>(von " + killer.getName() + ")" : "")
+                + " <gray>– " + (left > 0 ? left + " Leben übrig" : "<red>raus!"));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        Team t = team.get(p.getUniqueId());
+        if (t == null || !(state == State.RUNNING || state == State.ENDING)) return;
+        if (!p.getWorld().equals(w) && !(e.getRespawnLocation().getWorld().equals(w))) return;
+        if (lives.getOrDefault(p.getUniqueId(), 0) > 0 && state == State.RUNNING) {
+            e.setRespawnLocation(spawn(t));
+            plugin.getServer().getScheduler().runTask(plugin, () -> prepare(p, t));
+        } else {
+            e.setRespawnLocation(spectator());
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                p.getInventory().clear();
+                p.setGameMode(GameMode.SPECTATOR);
+                Msg.send(p, "Du bist raus – schau noch zu oder geh mit <yellow>/lobby</yellow>.");
+            });
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        queue.remove(id);
+        if (team.containsKey(id)) lives.put(id, 0);
+        e.getPlayer().hideBossBar(bar);
+    }
+
+    @EventHandler
+    public void onLeaveWorld(PlayerChangedWorldEvent e) {
+        if (!e.getFrom().equals(w)) return;
+        Player p = e.getPlayer();
+        p.hideBossBar(bar);
+        if (team.containsKey(p.getUniqueId()) && state == State.RUNNING) {
+            lives.put(p.getUniqueId(), 0);
+            broadcast("<yellow>" + p.getName() + "</yellow> hat das Spiel verlassen.");
+        }
+        if (p.getGameMode() == GameMode.SPECTATOR || p.getGameMode() == GameMode.SURVIVAL) p.setGameMode(GameMode.ADVENTURE);
+    }
+
+    // ------------------------------------------------------------------ /tnt
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player p)) return true;
+        String sub = args.length > 0 ? args[0].toLowerCase() : "join";
+        switch (sub) {
+            case "join", "beitreten" -> join(p);
+            case "leave", "verlassen" -> {
+                if (queue.remove(p.getUniqueId())) Msg.send(p, "Abgemeldet.");
+                else if (p.getWorld().equals(w)) plugin.travel().toLobby(p);
+            }
+            case "zuschauen", "spectate" -> {
+                p.teleport(spectator());
+                p.setGameMode(GameMode.SPECTATOR);
+                Msg.send(p, "Du schaust zu. <gray>Zurück mit /lobby");
+            }
+            case "reset" -> {
+                if (!p.hasPermission("gambling.admin")) return true;
+                buildArena();
+                Msg.send(p, "Arena neu gebaut.");
+            }
+            default -> Msg.send(p, "<yellow>/tnt join</yellow> mitmachen, <yellow>/tnt leave</yellow> abmelden, <yellow>/tnt zuschauen</yellow>");
+        }
+        return true;
+    }
+
+    public boolean running() { return state == State.RUNNING; }
+    public World world() { return w; }
+}

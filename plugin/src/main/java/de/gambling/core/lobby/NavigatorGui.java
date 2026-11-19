@@ -34,6 +34,10 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             viewer.performCommand("spleef");
         });
+        set(8, Items.glow(Items.of(Material.TNT, "<red><b>TNT-Wars</b>", "Zwei Teams, zwei Inseln, jede Menge TNT.", "Bau Kanonen und spreng die Gegner weg!", "<yellow>Klick = anmelden")), e -> {
+            viewer.closeInventory();
+            viewer.performCommand("tnt join");
+        });
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
         fill(Items.filler());
     }
