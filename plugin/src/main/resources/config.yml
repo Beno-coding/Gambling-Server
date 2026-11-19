@@ -76,6 +76,15 @@ parkour:
   # Extra für eine neue persönliche Bestzeit
   record-bonus: 100
 
+lottery:
+  ticket-price: 100
+  max-tickets: 100
+  # Startpott nach jeder Ziehung
+  seed: 1000
+  # Ziehung (Europe/Berlin)
+  draw-day: SUNDAY
+  draw-hour: 20
+
 casino:
   min-bet: 10
   max-bet: 100000

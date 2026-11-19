@@ -82,6 +82,10 @@ commands:
     description: Marktstand im Shop-Viertel am Spawn mieten/aufgeben
     usage: /stand [mieten|aufgeben]
     aliases: [markt, marktstand]
+  lotto:
+    description: Wochen-Lotterie (Lose kaufen, Pott ansehen)
+    usage: /lotto [kaufen <anzahl>]
+    aliases: [lotterie, lottery]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

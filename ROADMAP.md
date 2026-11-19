@@ -89,7 +89,9 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] 6 echte Pferde mit wechselnder Form & Quoten (92 %), Wetten beim Buchmacher, Rennen startet 30 s nach der ersten Wette, Bossbar „Es führt …“, Zieleinlauf, Feuerwerk
 - [x] Baufehler legen das Plugin nicht mehr lahm (Rennbahn-Bau abgesichert)
 
+## ✅ Iteration 16 – Lotterie
+- [x] **Wochen-Lotto** `/lotto kaufen [anzahl]` (100 Coins/Los, max. 100), Pott = Startgeld + 90 % der Lose, Ziehung So 20:00 mit Namens-Roulette als Titel für alle, Hologramm in der Lobby; Admin: `/lotto ziehen`
+
 ## ⏳ Als Nächstes
-- [ ] **Wöchentliche Lotterie** (Lose kaufen, Ziehung mit Show am Sonntag)
 - [ ] Weitere Minigames (Spleef-Arena, Bogenschießen) im Parkour-Bereich
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

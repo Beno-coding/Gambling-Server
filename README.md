@@ -64,6 +64,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/daily` | Tagesbonus (mit Streak) |
 | `/hud` | Sidebar ein-/ausblenden |
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
+| `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |
 | `/sell [hand\|all]` | Items verkaufen (nur in der Attack-Welt), Preise in `config.yml` |
 | `/claim` / `/unclaim` | Grundstück (Chunk) sichern / freigeben – nur in Gambling-Attack |

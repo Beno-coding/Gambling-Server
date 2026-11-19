@@ -14,6 +14,7 @@ import de.gambling.core.casino.CasinoListener;
 import de.gambling.core.casino.GamesCommand;
 import de.gambling.core.casino.DuelCommand;
 import de.gambling.core.casino.Jackpot;
+import de.gambling.core.casino.Lottery;
 import de.gambling.core.casino.CrashGame;
 import de.gambling.core.casino.CrashGui;
 import de.gambling.core.world.CasinoBuilder;
@@ -54,6 +55,7 @@ public final class GamblingCore extends JavaPlugin {
     private Ranks ranks;
     private Parkour parkour;
     private Market market;
+    private Lottery lottery;
 
     public static GamblingCore get() {
         return instance;
@@ -101,6 +103,9 @@ public final class GamblingCore extends JavaPlugin {
         tables = new TableManager(this);
         tables.start();
         pm.registerEvents(tables, this);
+        lottery = new Lottery(this);
+        worlds.lobby().getChunkAt(-1, 0).setForceLoaded(true);
+        lottery.showAt(new org.bukkit.Location(worlds.lobby(), -5.5, 103.6, 12.5));
         crash = new CrashGame(this, worlds.casino(), new org.bukkit.Location(worlds.casino(), -27.5, CasinoBuilder.FLOOR + 6, 0.5));
         HudManager hud = new HudManager(this);
         pm.registerEvents(hud, this);
@@ -124,6 +129,7 @@ public final class GamblingCore extends JavaPlugin {
         register("team", teams);
         register("quests", quests);
         register("stand", market);
+        register("lotto", lottery);
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());
@@ -191,4 +197,5 @@ public final class GamblingCore extends JavaPlugin {
     public Ranks ranks() { return ranks; }
     public Parkour parkour() { return parkour; }
     public Market market() { return market; }
+    public Lottery lottery() { return lottery; }
 }
