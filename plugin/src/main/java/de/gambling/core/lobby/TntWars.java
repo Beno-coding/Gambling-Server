@@ -38,7 +38,7 @@ import java.util.*;
 public final class TntWars implements Listener, CommandExecutor {
 
     public static final String WORLD = "tntwars";
-    static final int FLOOR = 64, HALF_W = 11, BASE_NEAR = 15, BASE_FAR = 27;
+    static final int FLOOR = 64, HALF_W = 17, BASE_NEAR = 13, BASE_FAR = 35;
     static final String IT_THROW = "tnt_throw";
     /** Spieler (und ihre Blöcke) müssen auf ihrer Seite bleiben: |z| >= LIMIT. TNT fliegt frei durch. */
     static final int LIMIT = 9;
@@ -71,6 +71,8 @@ public final class TntWars implements Listener, CommandExecutor {
     private final GamblingCore plugin;
     private World w;
     private final Set<UUID> queue = new LinkedHashSet<>();
+    /** Gewünschtes Team (fehlt = Zufall). */
+    private final Map<UUID, Team> wish = new HashMap<>();
     private final Map<UUID, Team> team = new HashMap<>();
     private final Map<UUID, Integer> lives = new HashMap<>();
     private final Map<UUID, Long> throwCd = new HashMap<>();
@@ -105,7 +107,7 @@ public final class TntWars implements Listener, CommandExecutor {
         w.setTime(6000);
         w.setStorm(false);
         w.setSpawnLocation(new Location(w, 0.5, FLOOR + 22, 0.5));
-        for (int x = -3; x <= 2; x++) for (int z = -3; z <= 2; z++) w.getChunkAt(x, z).setForceLoaded(true);
+        for (int x = -4; x <= 3; x++) for (int z = -4; z <= 3; z++) w.getChunkAt(x, z).setForceLoaded(true);
         buildArena();
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
     }
@@ -122,12 +124,12 @@ public final class TntWars implements Listener, CommandExecutor {
     }
 
     boolean inArena(Location l) {
-        return l.getWorld().equals(w) && Math.abs(l.getX()) <= 45 && Math.abs(l.getZ()) <= 45 && l.getY() > FLOOR - 25 && l.getY() < FLOOR + 40;
+        return l.getWorld().equals(w) && Math.abs(l.getX()) <= 55 && Math.abs(l.getZ()) <= 55 && l.getY() > FLOOR - 25 && l.getY() < FLOOR + 40;
     }
 
     void buildArena() {
         Canvas c = new Canvas(w);
-        c.fill(-46, FLOOR - 25, -46, 46, FLOOR + 40, 46, Material.AIR);
+        c.fill(-56, FLOOR - 25, -56, 56, FLOOR + 40, 56, Material.AIR);
         for (Entity e : w.getEntities()) if (!(e instanceof Player)) e.remove();
         for (Team t : Team.values()) {
             int s = t.side;
@@ -146,21 +148,60 @@ public final class TntWars implements Listener, CommandExecutor {
             for (int x = -HALF_W; x <= HALF_W; x++)
                 for (int y = FLOOR + 1; y <= FLOOR + 6; y++)
                     c.set(x, y, back, (y == FLOOR + 3 || y == FLOOR + 4) && x % 4 == 0 ? Material.GLASS : Material.SMOOTH_SANDSTONE);
-            c.fill(-4, FLOOR + 5, back - s * 4, 4, FLOOR + 5, back, Material.SANDSTONE_SLAB);
+            c.fill(-6, FLOOR + 5, back - s * 5, 6, FLOOR + 5, back, Material.SANDSTONE_SLAB);
             // Seitenmauern (niedrig)
             for (int dz = BASE_NEAR; dz <= BASE_FAR; dz++) {
                 c.set(-HALF_W, FLOOR + 1, s * dz, Material.SMOOTH_SANDSTONE_SLAB);
                 c.set(HALF_W, FLOOR + 1, s * dz, Material.SMOOTH_SANDSTONE_SLAB);
             }
             // Vordere Brüstung mit Lücken für Kanonen
-            for (int x = -HALF_W; x <= HALF_W; x++) if (Math.abs(x) % 4 != 0) c.set(x, FLOOR + 1, s * BASE_NEAR, Material.SMOOTH_SANDSTONE_SLAB);
+            for (int x = -HALF_W; x <= HALF_W; x++) if (Math.abs(x) % 5 != 0) c.set(x, FLOOR + 1, s * BASE_NEAR, Material.SMOOTH_SANDSTONE_SLAB);
             c.hologram(0.5, FLOOR + 8, back - s * 0.5, Msg.mm("<" + t.mm + "><b>TEAM " + t.label.toUpperCase() + "</b>"), 2f);
         }
-        // Tipp-Schild in der Mitte (schwebend)
-        c.hologram(0.5, FLOOR + 6, 0.5, Msg.mm("<gold><b>TNT-WARS</b>\n<gray>Bau Kanonen: TNT ins Wasser = Treibladung,\n<gray>Geschoss-TNT davor, mit Redstone zünden!\n<yellow>Feuerball = Wurf-TNT"), 1.3f);
+        // Mauer in der Mitte: erst durchsprengen, dann trifft man die andere Seite
+        for (int x = -HALF_W - 3; x <= HALF_W + 3; x++)
+            for (int y = FLOOR - 6; y <= FLOOR + 16; y++)
+                for (int z = -1; z <= 1; z++) {
+                    int h = Canvas.hash(x * 7 + z, y * 13);
+                    c.set(x, y, z, h % 9 == 0 ? Material.CRACKED_STONE_BRICKS : h % 7 == 0 ? Material.MOSSY_STONE_BRICKS : Material.STONE_BRICKS);
+                }
+        // Tipp-Schild über der Mauer (schwebend)
+        c.hologram(0.5, FLOOR + 20, 0.5, Msg.mm("<gold><b>TNT-WARS</b>\n<gray>Bau Kanonen: TNT ins Wasser = Treibladung,\n<gray>Geschoss-TNT davor, mit Redstone zünden!\n<yellow>Erst die Mauer wegsprengen!\n<yellow>Feuerball = Wurf-TNT"), 1.3f);
     }
 
     // ------------------------------------------------------------------ Beitreten
+
+    private int wishCount(Team t) {
+        int n = 0;
+        for (UUID id : queue) if (wish.get(id) == t) n++;
+        return n;
+    }
+
+    /** Team wählen (null = Zufall). Ein Team darf höchstens 1 Spieler mehr haben als das andere. */
+    public void choose(Player p, Team t) {
+        if (state == State.RUNNING || state == State.ENDING) { Msg.send(p, "<red>Eine Runde läuft gerade."); return; }
+        if (t != null) {
+            Team other = t == Team.ROT ? Team.BLAU : Team.ROT;
+            int mine = wishCount(t) - (wish.get(p.getUniqueId()) == t ? 1 : 0);
+            if (mine + 1 > wishCount(other) - (wish.get(p.getUniqueId()) == other ? 1 : 0) + 1) {
+                Msg.send(p, "<red>Team " + t.label + " ist schon größer – nimm das andere Team oder Zufall.");
+                return;
+            }
+            wish.put(p.getUniqueId(), t);
+        } else wish.remove(p.getUniqueId());
+        if (!queue.contains(p.getUniqueId())) join(p);
+        Msg.send(p, "Team: " + (t == null ? "<gray>Zufall" : "<" + t.mm + "><b>" + t.label + "</b>") + " <gray>(Rot " + wishCount(Team.ROT) + " • Blau " + wishCount(Team.BLAU) + ")");
+    }
+
+    /** Menü zur Teamwahl (Navigator). */
+    public void openTeamMenu(Player p) {
+        de.gambling.core.gui.Gui g = new de.gambling.core.gui.Gui(3, Msg.mm("<dark_gray>TNT-Wars – Team wählen")) {};
+        g.set(11, Items.of(Material.RED_WOOL, Math.max(1, wishCount(Team.ROT)), "<red><b>Team Rot</b>", wishCount(Team.ROT) + " Spieler"), e -> { p.closeInventory(); choose(p, Team.ROT); });
+        g.set(13, Items.of(Material.TNT, "<gold><b>Zufall</b>", "Teams werden ausgeglichen"), e -> { p.closeInventory(); choose(p, null); });
+        g.set(15, Items.of(Material.BLUE_WOOL, Math.max(1, wishCount(Team.BLAU)), "<blue><b>Team Blau</b>", wishCount(Team.BLAU) + " Spieler"), e -> { p.closeInventory(); choose(p, Team.BLAU); });
+        g.fill(Items.filler());
+        g.open(p);
+    }
 
     public void join(Player p) {
         if (state == State.RUNNING || state == State.ENDING) {
@@ -226,9 +267,29 @@ public final class TntWars implements Listener, CommandExecutor {
         Collections.shuffle(players, de.gambling.core.casino.CasinoGui.RNG);
         team.clear();
         lives.clear();
+        // Wunschteams zuerst, Rest auffüllen (ausgeglichen)
+        Map<UUID, Team> assign = new HashMap<>();
+        int red = 0, blue = 0;
+        for (Player p : players) {
+            Team wt = wish.get(p.getUniqueId());
+            if (wt == Team.ROT) { assign.put(p.getUniqueId(), wt); red++; }
+            else if (wt == Team.BLAU) { assign.put(p.getUniqueId(), wt); blue++; }
+        }
+        for (Player p : players) {
+            if (assign.containsKey(p.getUniqueId())) continue;
+            Team t = red <= blue ? Team.ROT : Team.BLAU;
+            assign.put(p.getUniqueId(), t);
+            if (t == Team.ROT) red++; else blue++;
+        }
+        // Alle im selben Team? Dann einen rüberschieben
+        if (red == 0 || blue == 0) {
+            Player mv = players.get(players.size() - 1);
+            assign.put(mv.getUniqueId(), red == 0 ? Team.ROT : Team.BLAU);
+        }
+        wish.clear();
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
-            Team t = i % 2 == 0 ? Team.ROT : Team.BLAU;
+            Team t = assign.get(p.getUniqueId());
             team.put(p.getUniqueId(), t);
             lives.put(p.getUniqueId(), maxLives());
             if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
@@ -275,6 +336,24 @@ public final class TntWars implements Listener, CommandExecutor {
         pick.editMeta(m -> { m.setUnbreakable(true); m.addEnchant(org.bukkit.enchantments.Enchantment.EFFICIENCY, 3, true); });
         inv.setItem(16, pick);
         inv.setItem(17, new ItemStack(Material.SHEARS));
+        inv.setItem(18, new ItemStack(Material.DISPENSER, 16));
+        inv.setItem(19, new ItemStack(Material.OBSERVER, 16));
+        inv.setItem(20, new ItemStack(Material.PISTON, 16));
+        inv.setItem(21, new ItemStack(Material.STICKY_PISTON, 16));
+        inv.setItem(22, new ItemStack(Material.SLIME_BLOCK, 16));
+        inv.setItem(23, new ItemStack(Material.COMPARATOR, 16));
+        inv.setItem(24, new ItemStack(Material.REDSTONE_BLOCK, 16));
+        inv.setItem(25, new ItemStack(Material.STONE_PRESSURE_PLATE, 16));
+        inv.setItem(26, new ItemStack(Material.GLASS, 32));
+        inv.setItem(27, new ItemStack(Material.OAK_TRAPDOOR, 16));
+        inv.setItem(28, new ItemStack(Material.HOPPER, 8));
+        inv.setItem(29, new ItemStack(Material.TARGET, 8));
+        inv.setItem(30, new ItemStack(Material.STONE_BRICKS, 64));
+        inv.setItem(31, new ItemStack(Material.OBSIDIAN, 8));
+        inv.setItem(32, new ItemStack(Material.SCAFFOLDING, 32));
+        inv.setItem(33, new ItemStack(Material.TRIPWIRE_HOOK, 8));
+        inv.setItem(34, new ItemStack(Material.STRING, 16));
+        inv.setItem(35, new ItemStack(Material.TNT, 64));
         inv.setHelmet(armor(Material.LEATHER_HELMET, t));
         inv.setChestplate(armor(Material.LEATHER_CHESTPLATE, t));
         inv.setHeldItemSlot(0);
@@ -394,7 +473,12 @@ public final class TntWars implements Listener, CommandExecutor {
     public void onBreak(BlockBreakEvent e) {
         if (!e.getBlock().getWorld().equals(w) || e.getPlayer().hasPermission("gambling.admin") && e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         if (!inMatch(e.getPlayer())) e.setCancelled(true);
-        else e.setDropItems(false);
+        else {
+            // Abgebaute Blöcke direkt ins Inventar
+            e.setDropItems(false);
+            for (ItemStack d : e.getBlock().getDrops(e.getPlayer().getInventory().getItemInMainHand(), e.getPlayer()))
+                e.getPlayer().getInventory().addItem(d);
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -506,6 +590,7 @@ public final class TntWars implements Listener, CommandExecutor {
     public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
         queue.remove(id);
+        wish.remove(id);
         if (team.containsKey(id)) lives.put(id, 0);
         e.getPlayer().hideBossBar(bar);
     }
@@ -529,7 +614,26 @@ public final class TntWars implements Listener, CommandExecutor {
         if (!(sender instanceof Player p)) return true;
         String sub = args.length > 0 ? args[0].toLowerCase() : "join";
         switch (sub) {
-            case "join", "beitreten" -> join(p);
+            case "join", "beitreten" -> {
+                if (args.length > 1) {
+                    String tn = args[1].toLowerCase();
+                    choose(p, tn.startsWith("r") ? Team.ROT : tn.startsWith("b") ? Team.BLAU : null);
+                } else join(p);
+            }
+            case "team" -> openTeamMenu(p);
+            case "start" -> {
+                if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
+                if (state == State.RUNNING) { Msg.send(p, "<red>Läuft schon."); return true; }
+                if (queue.size() < 2) { Msg.send(p, "<red>Mindestens 2 angemeldete Spieler nötig (" + queue.size() + ")."); return true; }
+                start();
+            }
+            case "stop" -> {
+                if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
+                if (state != State.RUNNING) { Msg.send(p, "<red>Keine Runde aktiv."); return true; }
+                broadcast("<red>Die Runde wurde von einem Admin beendet.");
+                for (UUID id : team.keySet()) lives.put(id, 0);
+                end();
+            }
             case "leave", "verlassen" -> {
                 if (queue.remove(p.getUniqueId())) Msg.send(p, "Abgemeldet.");
                 else if (p.getWorld().equals(w)) plugin.travel().toLobby(p);
@@ -544,7 +648,8 @@ public final class TntWars implements Listener, CommandExecutor {
                 buildArena();
                 Msg.send(p, "Arena neu gebaut.");
             }
-            default -> Msg.send(p, "<yellow>/tnt join</yellow> mitmachen, <yellow>/tnt leave</yellow> abmelden, <yellow>/tnt zuschauen</yellow>");
+            default -> Msg.send(p, "<yellow>/tnt join [rot|blau]</yellow> mitmachen, <yellow>/tnt team</yellow> Team wählen, <yellow>/tnt leave</yellow>, <yellow>/tnt zuschauen</yellow>"
+                    + (p.hasPermission("gambling.admin") ? " <gray>| Admin: /tnt start, /tnt stop, /tnt reset" : ""));
         }
         return true;
     }

@@ -65,7 +65,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/hud` | Sidebar ein-/ausblenden |
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
 | `/bw solo` / `/bw duo` | Bedwars – nur so viele Inseln wie Teams |
-| `/tnt [join\|leave\|zuschauen]` | TNT-Wars: zwei Teams, TNT-Kanonen bauen, Gegner wegsprengen |
+| `/tnt join [rot\|blau]` / `/tnt team` | TNT-Wars: Team wählen, Mauer in der Mitte wegsprengen, Kanonen bauen (Dispenser, Kolben, Observer …), Gegner wegsprengen. Abgebaute Blöcke landen im Inventar |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |
@@ -79,6 +79,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/rang` | Dein Rang (nach Kontostand) und alle Ränge |
 | `/team …` / `/tc` | Team gründen, einladen, Team-Chat |
 | `/eco <give\|take\|set> <spieler> <betrag>` | Admin: Coins ändern |
+| `/tnt start\|stop`, `/bw start\|stop` | Admin: Runde sofort starten (ab 2 Spielern) / abbrechen |
 | `/gc rebuild <lobby\|casino\|attack>` | Admin: Bereich neu bauen |
 | `/gc build` | Admin: Baumodus in Lobby/Casino |
 | `/gc setattackspawn` | Admin: Attack-Spawn an deine Position verlegen |

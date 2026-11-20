@@ -91,11 +91,11 @@ commands:
     usage: /spleef [join|leave]
   tnt:
     description: TNT-Wars (join / leave / zuschauen)
-    usage: /tnt [join|leave|zuschauen]
+    usage: /tnt [join [rot|blau]|team|leave|zuschauen|start|stop]
     aliases: [tntwars]
   bw:
     description: Bedwars (solo / duo / leave / zuschauen)
-    usage: /bw [solo|duo|leave|zuschauen]
+    usage: /bw [solo|duo|leave|zuschauen|start|stop]
     aliases: [bedwars]
   gc:
     description: GamblingCore Admin

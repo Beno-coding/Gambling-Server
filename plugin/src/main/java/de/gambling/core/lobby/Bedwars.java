@@ -711,13 +711,33 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
                 if (queue.remove(p.getUniqueId()) != null) Msg.send(p, "Abgemeldet.");
                 else if (p.getWorld().equals(w)) plugin.travel().toLobby(p);
             }
+            case "start" -> {
+                if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
+                if (state == State.RUNNING || state == State.ENDING) { Msg.send(p, "<red>Läuft schon."); return true; }
+                Mode best = null; long bc = 0;
+                for (Mode m : Mode.values()) {
+                    long c = queue.values().stream().filter(x -> x == m).count();
+                    if (c > bc) { bc = c; best = m; }
+                }
+                if (state == State.COUNTDOWN) best = mode;
+                if (best == null || idsFor(best).size() < 2) { Msg.send(p, "<red>Mindestens 2 angemeldete Spieler nötig."); return true; }
+                mode = best;
+                start();
+            }
+            case "stop" -> {
+                if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
+                if (state != State.RUNNING) { Msg.send(p, "<red>Keine Runde aktiv."); return true; }
+                broadcast("<red>Die Runde wurde von einem Admin beendet.");
+                end(null);
+            }
             case "zuschauen", "spectate" -> {
                 p.teleport(spectator());
                 p.setGameMode(GameMode.SPECTATOR);
             }
             default -> {
                 Msg.send(p, "<aqua><b>Bedwars</b></aqua> – es werden nur so viele Inseln gebaut, wie es Teams gibt.");
-                Msg.send(p, "<yellow>/bw solo</yellow> (jeder für sich) • <yellow>/bw duo</yellow> (2er-Teams) • <yellow>/bw leave</yellow> • <yellow>/bw zuschauen</yellow>");
+                Msg.send(p, "<yellow>/bw solo</yellow> (jeder für sich) • <yellow>/bw duo</yellow> (2er-Teams) • <yellow>/bw leave</yellow> • <yellow>/bw zuschauen</yellow>"
+                        + (p.hasPermission("gambling.admin") ? " <gray>| Admin: /bw start, /bw stop" : ""));
             }
         }
         return true;
@@ -725,7 +745,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        return args.length == 1 ? List.of("solo", "duo", "leave", "zuschauen") : List.of();
+        return args.length == 1 ? (sender.hasPermission("gambling.admin") ? List.of("solo", "duo", "leave", "zuschauen", "start", "stop") : List.of("solo", "duo", "leave", "zuschauen")) : List.of();
     }
 
     public World world() { return w; }

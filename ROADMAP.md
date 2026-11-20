@@ -130,6 +130,15 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - [x] Mit Bett: Respawn nach 5 s, ohne Bett: Final Kill; Ressourcen gehen an den Killer; Bossbar mit Team-Status; Sieger +500, andere +50
 - [x] `/bw solo|duo|leave|zuschauen`, Navigator (Links = Solo, Rechts = 2er)
 
+## ✅ Iteration 23 – TNT-Wars 2.0
+- Mauer aus Steinziegeln (3 dick, 23 hoch) in der Mitte – erst durchsprengen, dann trifft man die Gegnerseite
+- Abgebaute Blöcke kommen direkt ins Inventar
+- Volles Inventar: Dispenser, Observer, (Klebe-)Kolben, Schleim, Komparator, Redstone-Block, Trichter, Glas, Obsidian, Gerüst …
+- Teams wählbar (`/tnt join rot|blau`, `/tnt team`, Navigator Rechtsklick) – ein Team darf max. 1 Spieler mehr haben, Rest wird ausgeglichen
+- Admin: `/tnt start|stop`, `/bw start|stop`
+- Inseln größer (35×23 statt 23×13)
+- Bot-Test `tnt2-test.js` (12/12)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind
