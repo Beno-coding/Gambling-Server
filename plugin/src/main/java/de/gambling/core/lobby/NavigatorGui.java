@@ -34,9 +34,9 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             viewer.performCommand("spleef");
         });
-        set(8, Items.glow(Items.of(Material.TNT, "<red><b>TNT-Wars</b>", "Zwei Teams, zwei Inseln, jede Menge TNT.", "Bau Kanonen und spreng die Gegner weg!", "<yellow>Linksklick = anmelden • Rechtsklick = Team wählen")), e -> {
+        set(8, Items.glow(Items.of(Material.TNT, "<red><b>TNT-Wars</b>", "Zwei Teams, zwei Inseln, jede Menge TNT.", "Bau Kanonen und spreng die Gegner weg!", "<yellow>Linksklick = anmelden • Rechtsklick = Team wählen", "<yellow>Shift-Klick = Testmodus (alleine üben)")), e -> {
             viewer.closeInventory();
-            viewer.performCommand(e.isRightClick() ? "tnt team" : "tnt join");
+            viewer.performCommand(e.isShiftClick() ? "tnt test" : e.isRightClick() ? "tnt team" : "tnt join");
         });
         set(0, Items.glow(Items.of(Material.RED_BED, "<aqua><b>Bedwars</b>", "Schütz dein Bett, zerstör die anderen!",
                 "Nur so viele Inseln wie Teams.", "<yellow>Linksklick: Solo • Rechtsklick: 2er-Teams")), e -> {

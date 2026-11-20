@@ -139,6 +139,11 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Inseln größer (35×23 statt 23×13)
 - Bot-Test `tnt2-test.js` (12/12)
 
+## ✅ Iteration 24 – TNT-Wars-Testmodus
+- `/tnt test [rot|blau]` (oder Navigator Shift-Klick): alleine üben, 5 Ziel-Puppen auf der Gegnerseite (kommen nach Treffer wieder), Trefferzähler, unendlich Leben, keine Belohnung, `/tnt stop` beendet
+- Mac-Starter (`mac/*.command`), Setup robust gegen Zertifikatsprobleme
+- Bot-Test `tnt-solo-test.js`
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

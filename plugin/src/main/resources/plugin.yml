@@ -91,7 +91,7 @@ commands:
     usage: /spleef [join|leave]
   tnt:
     description: TNT-Wars (join / leave / zuschauen)
-    usage: /tnt [join [rot|blau]|team|leave|zuschauen|start|stop]
+    usage: /tnt [join [rot|blau]|team|test|leave|zuschauen|start|stop]
     aliases: [tntwars]
   bw:
     description: Bedwars (solo / duo / leave / zuschauen)

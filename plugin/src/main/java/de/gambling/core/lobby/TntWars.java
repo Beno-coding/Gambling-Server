@@ -80,6 +80,13 @@ public final class TntWars implements Listener, CommandExecutor {
     private State state = State.WAITING;
     private int timer;
 
+    // ---- Testmodus (alleine üben): unendlich Leben, keine Zeit, Ziel-Puppen auf der Gegnerseite
+    private boolean testMode;
+    private static final String DUMMY_TAG = "tnt_dummy";
+    private final ArmorStand[] dummies = new ArmorStand[5];
+    private final int[] dummyRespawn = new int[5];
+    private int dummyHits;
+
     public TntWars(GamblingCore plugin) {
         this.plugin = plugin;
     }
@@ -237,6 +244,7 @@ public final class TntWars implements Listener, CommandExecutor {
                 if (--timer <= 0) start();
             }
             case RUNNING -> {
+                if (testMode) { tickTest(); return; }
                 timer--;
                 int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
                 bar.name(Msg.mm("<red><b>Rot</b> ❤ " + red + "</red>  <gray>|</gray>  <blue><b>Blau</b> ❤ " + blue + "</blue>  <gray>| " + timer / 60 + ":" + String.format("%02d", timer % 60)));
@@ -385,6 +393,7 @@ public final class TntWars implements Listener, CommandExecutor {
     }
 
     private void end() {
+        if (testMode) { endTest(); return; }
         state = State.ENDING;
         int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
         Team winner = red == blue ? null : red > blue ? Team.ROT : Team.BLAU;
@@ -420,6 +429,112 @@ public final class TntWars implements Listener, CommandExecutor {
             buildArena();
             state = State.WAITING;
         }, 20L * 6);
+    }
+
+    // ------------------------------------------------------------------ Testmodus
+
+    /** Alleine testen: du gegen Ziel-Puppen. Keine Belohnung, unendlich Leben, Ende mit /tnt stop. */
+    private void startTest(Player p, Team t) {
+        queue.clear();
+        wish.clear();
+        buildArena();
+        team.clear();
+        lives.clear();
+        testMode = true;
+        dummyHits = 0;
+        team.put(p.getUniqueId(), t);
+        lives.put(p.getUniqueId(), maxLives());
+        if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
+        p.teleport(spawn(t));
+        prepare(p, t);
+        Arrays.fill(dummyRespawn, 0);
+        Team enemy = t == Team.ROT ? Team.BLAU : Team.ROT;
+        for (int i = 0; i < dummies.length; i++) spawnDummy(i, enemy);
+        state = State.RUNNING;
+        p.showBossBar(bar);
+        bar.progress(1f);
+        p.showTitle(Title.title(Msg.mm("<yellow><b>TESTMODUS"), Msg.mm("<gray>Triff die Puppen auf der Gegnerseite!"),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(500))));
+        Msg.send(p, "<yellow><b>Testmodus</b></yellow>: unendlich Leben, keine Zeitbegrenzung, keine Belohnung. "
+                + "Auf der Gegnerseite stehen Puppen – spreng sie weg! Beenden mit <yellow>/tnt stop</yellow>.");
+    }
+
+    private Team testEnemy() {
+        for (Team t : team.values()) return t == Team.ROT ? Team.BLAU : Team.ROT;
+        return Team.BLAU;
+    }
+
+    private void spawnDummy(int i, Team enemy) {
+        int[][] pos = {{-9, BASE_NEAR + 6}, {0, BASE_NEAR + 9}, {9, BASE_NEAR + 6}, {-5, BASE_FAR - 4}, {5, BASE_FAR - 4}};
+        Location l = new Location(w, pos[i][0] + 0.5, FLOOR + 1, enemy.side * pos[i][1] + 0.5, enemy.side < 0 ? 0 : 180, 0);
+        // Boden unter der Puppe reparieren, falls weggesprengt
+        if (l.clone().add(0, -1, 0).getBlock().getType().isAir()) l.clone().add(0, -1, 0).getBlock().setType(Material.SMOOTH_SANDSTONE, false);
+        if (!l.getBlock().getType().isAir()) l.getBlock().setType(Material.AIR, false);
+        dummies[i] = w.spawn(l, ArmorStand.class, a -> {
+            a.setPersistent(false);
+            a.addScoreboardTag(DUMMY_TAG);
+            a.setArms(true);
+            a.setBasePlate(false);
+            a.customName(Msg.mm("<" + enemy.mm + ">Puppe " + (i + 1)));
+            a.setCustomNameVisible(true);
+            a.getEquipment().setHelmet(colored(Material.LEATHER_HELMET, enemy.armor));
+            a.getEquipment().setChestplate(colored(Material.LEATHER_CHESTPLATE, enemy.armor));
+            a.getEquipment().setLeggings(colored(Material.LEATHER_LEGGINGS, enemy.armor));
+        });
+    }
+
+    private static ItemStack colored(Material m, Color c) {
+        ItemStack it = new ItemStack(m);
+        if (it.getItemMeta() instanceof LeatherArmorMeta lm) { lm.setColor(c); it.setItemMeta(lm); }
+        return it;
+    }
+
+    private void tickTest() {
+        UUID id = team.keySet().stream().findFirst().orElse(null);
+        Player p = id == null ? null : Bukkit.getPlayer(id);
+        if (p == null || !p.getWorld().equals(w)) { endTest(); return; }
+        Team enemy = testEnemy();
+        for (int i = 0; i < dummies.length; i++) {
+            ArmorStand a = dummies[i];
+            if (a != null && (a.isDead() || !a.isValid() || a.getLocation().getY() < FLOOR - 10)) {
+                if (a.isValid()) a.remove();
+                dummies[i] = null;
+                dummyHits++;
+                dummyRespawn[i] = 4;
+                p.playSound(p.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 1f, 1f);
+                p.showTitle(Title.title(Msg.mm(" "), Msg.mm("<gold>Treffer! <gray>(" + dummyHits + ")"),
+                        Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(300))));
+            } else if (a == null && --dummyRespawn[i] <= 0) spawnDummy(i, enemy);
+        }
+        bar.name(Msg.mm("<yellow><b>TESTMODUS</b></yellow> <gray>| <gold>Treffer: " + dummyHits + "</gold> | /tnt stop zum Beenden"));
+        if (++timer % 20 == 0) refillAll();
+        drawBarrier();
+    }
+
+    private void endTest() {
+        state = State.ENDING;
+        testMode = false;
+        for (ArmorStand a : dummies) if (a != null) a.remove();
+        Arrays.fill(dummies, null);
+        for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains(DUMMY_TAG)) e.remove();
+        for (UUID id : new ArrayList<>(team.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                p.hideBossBar(bar);
+                Msg.send(p, "Testmodus beendet – <gold>" + dummyHits + "</gold> Treffer.");
+                if (p.getWorld().equals(w)) { p.setGameMode(GameMode.ADVENTURE); plugin.travel().toLobby(p); }
+            }
+        }
+        for (Player p : w.getPlayers()) { p.setGameMode(GameMode.ADVENTURE); plugin.travel().toLobby(p); }
+        team.clear();
+        lives.clear();
+        buildArena();
+        state = State.WAITING;
+    }
+
+    @EventHandler
+    public void onDummyDeath(EntityDeathEvent e) {
+        if (e.getEntity().getScoreboardTags().contains(DUMMY_TAG)) { e.getDrops().clear(); e.setDroppedExp(0); }
     }
 
     private void broadcast(String mini) {
@@ -558,13 +673,13 @@ public final class TntWars implements Listener, CommandExecutor {
         e.setKeepLevel(true);
         e.deathMessage(null);
         if (!inMatch(p)) return;
-        int left = lives.merge(p.getUniqueId(), -1, Integer::sum);
+        int left = testMode ? 99 : lives.merge(p.getUniqueId(), -1, Integer::sum);
         Team t = team.get(p.getUniqueId());
         Player killer = p.getKiller();
         String how = p.getLastDamageCause() != null && p.getLastDamageCause().getCause() == EntityDamageEvent.DamageCause.VOID
                 || p.getLocation().getY() < FLOOR - 15 ? "ist in den Abgrund gestürzt" : "wurde weggesprengt";
         broadcast("<" + t.mm + ">" + p.getName() + "</" + t.mm + "> " + how + (killer != null && killer != p ? " <gray>(von " + killer.getName() + ")" : "")
-                + " <gray>– " + (left > 0 ? left + " Leben übrig" : "<red>raus!"));
+                + " <gray>– " + (testMode ? "Testmodus, weiter geht's" : left > 0 ? left + " Leben übrig" : "<red>raus!"));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -621,6 +736,12 @@ public final class TntWars implements Listener, CommandExecutor {
                 } else join(p);
             }
             case "team" -> openTeamMenu(p);
+            case "test", "testmodus", "solo" -> {
+                if (state == State.RUNNING || state == State.ENDING) { Msg.send(p, "<red>Gerade läuft schon eine Runde."); return true; }
+                if (queue.stream().anyMatch(id -> !id.equals(p.getUniqueId()))) { Msg.send(p, "<red>Es warten schon andere Spieler – spielt lieber zusammen (/tnt join)."); return true; }
+                String tn = args.length > 1 ? args[1].toLowerCase() : "rot";
+                startTest(p, tn.startsWith("b") ? Team.BLAU : Team.ROT);
+            }
             case "start" -> {
                 if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
                 if (state == State.RUNNING) { Msg.send(p, "<red>Läuft schon."); return true; }
@@ -628,6 +749,7 @@ public final class TntWars implements Listener, CommandExecutor {
                 start();
             }
             case "stop" -> {
+                if (testMode && team.containsKey(p.getUniqueId())) { endTest(); return true; }
                 if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
                 if (state != State.RUNNING) { Msg.send(p, "<red>Keine Runde aktiv."); return true; }
                 broadcast("<red>Die Runde wurde von einem Admin beendet.");
@@ -648,7 +770,7 @@ public final class TntWars implements Listener, CommandExecutor {
                 buildArena();
                 Msg.send(p, "Arena neu gebaut.");
             }
-            default -> Msg.send(p, "<yellow>/tnt join [rot|blau]</yellow> mitmachen, <yellow>/tnt team</yellow> Team wählen, <yellow>/tnt leave</yellow>, <yellow>/tnt zuschauen</yellow>"
+            default -> Msg.send(p, "<yellow>/tnt join [rot|blau]</yellow> mitmachen, <yellow>/tnt team</yellow> Team wählen, <yellow>/tnt test</yellow> alleine üben, <yellow>/tnt leave</yellow>, <yellow>/tnt zuschauen</yellow>"
                     + (p.hasPermission("gambling.admin") ? " <gray>| Admin: /tnt start, /tnt stop, /tnt reset" : ""));
         }
         return true;

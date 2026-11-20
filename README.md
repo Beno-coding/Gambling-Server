@@ -83,6 +83,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
 | `/bw solo` / `/bw duo` | Bedwars – nur so viele Inseln wie Teams |
 | `/tnt join [rot\|blau]` / `/tnt team` | TNT-Wars: Team wählen, Mauer in der Mitte wegsprengen, Kanonen bauen (Dispenser, Kolben, Observer …), Gegner wegsprengen. Abgebaute Blöcke landen im Inventar |
+| `/tnt test [rot\|blau]` | TNT-Wars-Testmodus alleine: Ziel-Puppen auf der Gegnerseite, unendlich Leben, keine Zeit – Ende mit `/tnt stop` |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |
