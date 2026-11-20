@@ -81,7 +81,8 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/daily` | Tagesbonus (mit Streak) |
 | `/hud` | Sidebar ein-/ausblenden |
 | `/crash` | Crash-Spiel (setzen / aussteigen) |
-| `/bw solo` / `/bw duo` | Bedwars – nur so viele Inseln wie Teams |
+| `/bw` | Bedwars-Menü: Solo, Duo, 3er, 4er (nur so viele Inseln wie Teams), Testmodus, Statistik |
+| `/bw stats [spieler]` / `/bw top` | Bedwars-Statistik (Siege, Kills, finale Kills, Betten, K/D) und Bestenliste |
 | `/tnt join [rot\|blau]` / `/tnt team` | TNT-Wars: Team wählen, Mauer in der Mitte wegsprengen, Kanonen bauen (Dispenser, Kolben, Observer …), Gegner wegsprengen. Abgebaute Blöcke landen im Inventar |
 | `/tnt test [rot\|blau]` | TNT-Wars-Testmodus alleine: Ziel-Puppen auf der Gegnerseite, unendlich Leben, keine Zeit – Ende mit `/tnt stop` |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
@@ -115,6 +116,17 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
   ```
   Kunden klicken aufs Schild – das Geld landet direkt auf deinem Konto.
 - **Coins verdienen:** `/job` (Miner, Holzfäller, Farmer, Jäger, Fischer – mit Leveln), `/sell` (Items an den Server), `/daily`, Spielzeit-Bonus, eigene Shops – und dann ab ins Casino.
+
+## Bedwars
+
+- **Modi:** Solo, Duo, 3er- und 4er-Teams – es werden nur so viele Inseln gebaut, wie es Teams gibt. Mitglieder eines `/team` landen möglichst zusammen.
+- **Map:** schwebende Team-Inseln (Generator, Bett, Item-Shop, Team-Verbesserungen), Diamant-Inseln dazwischen, Smaragd-Terrassen in der Mitte – mit drehenden Blöcken und Countdown.
+- **Item-Shop** mit Reitern: Schnellkauf, Blöcke (Wolle, Ton, sprengfestes Glas, Endstein, Holz, Obsidian), Nahkampf, Rüstung (dauerhaft), Werkzeuge (stufenweise, nach dem Tod −1 Stufe), Fernkampf, Tränke (Tempo, Sprung, Unsichtbarkeit – Rüstung wird mit ausgeblendet), Extras (Feuerball, TNT, Enderperle, Wasser, Schwamm, Brücken-Ei, Turm-Kit, Eisenwächter, Silberfisch-Ball, Schutzmilch). Shift-Klick kauft 5x.
+- **Team-Verbesserungen** (Diamanten): Scharfe Klingen, Verstärkte Rüstung I–IV, Flinke Hände (Eile), Schmiede I–IV (mehr Eisen/Gold, Smaragde in der Basis), Heilquelle, bis zu 3 Fallen (Blend-, Konter-, Alarm-, Müdigkeitsfalle).
+- **Ablauf:** Diamant II (6 min), Smaragd II (12), Diamant III (18), Smaragd III (24), **Betten weg** (30), **Showdown** (40, alle leuchten), Spielende (50). Sidebar zeigt Teams, nächstes Ereignis, Kills.
+- **Kämpfe:** Void-Kills zählen für den, der zuletzt zugeschlagen hat; Beute (Eisen/Gold/Diamant/Smaragd) geht an den Killer. Feuerball/TNT machen wenig Schaden, aber viel Rückstoß (Feuerball-Sprung).
+- **Coins:** Sieg 500, Teilnahme 50, pro Kill 10, finaler Kill 25, Bett 50 (`config.yml`).
+- **Testmodus:** `/bw test` – alleine mit Startkapital Shop, Verbesserungen und Bettabbau ausprobieren, `/bw stop` beendet.
 
 ## Casino – so fühlt es sich an
 

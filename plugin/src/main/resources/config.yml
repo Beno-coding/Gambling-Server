@@ -102,6 +102,10 @@ bedwars:
   countdown-seconds: 15
   win-reward: 500
   participation: 50
+  # Coins pro Kill / finalem Kill / zerstörtem Bett
+  kill-reward: 10
+  final-kill-reward: 25
+  bed-reward: 50
 
 casino:
   min-bet: 10

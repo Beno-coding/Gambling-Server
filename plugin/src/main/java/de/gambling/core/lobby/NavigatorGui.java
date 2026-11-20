@@ -39,9 +39,9 @@ public final class NavigatorGui extends Gui {
             viewer.performCommand(e.isShiftClick() ? "tnt test" : e.isRightClick() ? "tnt team" : "tnt join");
         });
         set(0, Items.glow(Items.of(Material.RED_BED, "<aqua><b>Bedwars</b>", "Schütz dein Bett, zerstör die anderen!",
-                "Nur so viele Inseln wie Teams.", "<yellow>Linksklick: Solo • Rechtsklick: 2er-Teams")), e -> {
+                "Solo, Duo, 3er & 4er – nur so viele Inseln wie Teams.", "Shop, Team-Verbesserungen, Fallen, Statistik", "<yellow>Klick = Modus wählen")), e -> {
             viewer.closeInventory();
-            viewer.performCommand(e.isRightClick() ? "bw duo" : "bw solo");
+            viewer.performCommand("bw");
         });
         set(22, Items.of(Material.BARRIER, "<red>Schließen"), e -> viewer.closeInventory());
         fill(Items.filler());

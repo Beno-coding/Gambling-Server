@@ -13,8 +13,8 @@ const count = sel => Number((rcon('execute in minecraft:bedwars if entity ' + se
     for (const n of ['DuoA', 'DuoB', 'DuoC', 'DuoD']) bots.push(await mk(n));
     await sleep(2000);
     for (const b of bots) b.chat('/bw duo');
-    for (let i = 0; i < 25 && !bots[0].chatLog.some(m => m.includes('Bedwars 2er-Teams beginnt')); i++) await sleep(1000);
-    ok(bots[0].chatLog.some(m => m.includes('4 Spieler auf 2 Inseln')), '2er-Teams, 4 Spieler -> 2 Inseln');
+    for (let i = 0; i < 25 && !bots[0].chatLog.some(m => m.includes('Bedwars Duo beginnt')); i++) await sleep(1000);
+    ok(bots[0].chatLog.some(m => m.includes('4 Spieler auf 2 Inseln')), 'Duo, 4 Spieler -> 2 Inseln');
     ok(count('@e[type=villager,tag=bw_shop]') === 2, 'Nur 2 Inseln gebaut (2 Händler)');
     await sleep(1500);
     // Paare finden: wer steht nah beieinander

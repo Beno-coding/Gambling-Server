@@ -94,8 +94,8 @@ commands:
     usage: /tnt [join [rot|blau]|team|test|leave|zuschauen|start|stop]
     aliases: [tntwars]
   bw:
-    description: Bedwars (solo / duo / leave / zuschauen)
-    usage: /bw [solo|duo|leave|zuschauen|start|stop]
+    description: Bedwars (Menü, Modi, Testmodus, Statistik)
+    usage: /bw [solo|duo|trio|squad|test|stats|top|leave|zuschauen|start|stop]
     aliases: [bedwars]
   gc:
     description: GamblingCore Admin

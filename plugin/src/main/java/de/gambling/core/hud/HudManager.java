@@ -30,7 +30,7 @@ import java.util.UUID;
 /** Sidebar-Scoreboard (flackerfrei über Score-Namen) und Tablist. */
 public final class HudManager implements Listener, CommandExecutor {
 
-    private static final int LINES = 11;
+    private static final int LINES = 15;
 
     private final GamblingCore plugin;
     private final Set<UUID> hidden = new HashSet<>();
@@ -71,6 +71,10 @@ public final class HudManager implements Listener, CommandExecutor {
 
     /** Erzeugt die Zeilen (oben nach unten). Package-private für Tests/Erweiterungen. */
     List<String> lines(Player p) {
+        if (plugin.bedwars() != null) {
+            List<String> bw = plugin.bedwars().sidebar(p);
+            if (bw != null) return bw;
+        }
         Economy eco = plugin.economy();
         UUID id = p.getUniqueId();
         Area a = area(p);
@@ -100,7 +104,6 @@ public final class HudManager implements Listener, CommandExecutor {
                 Msg.mm("<gradient:gold:yellow><b>✦ GAMBLING ✦</b></gradient>"));
         o.setDisplaySlot(DisplaySlot.SIDEBAR);
         o.numberFormat(NumberFormat.blank());
-        for (int i = 0; i < LINES; i++) o.getScore("line" + i).setScore(LINES - i);
         p.setScoreboard(sb);
     }
 
@@ -122,9 +125,15 @@ public final class HudManager implements Listener, CommandExecutor {
             o = p.getScoreboard().getObjective("gc_hud");
         }
         List<String> l = lines(p);
+        int n = Math.min(LINES, l.size());
         for (int i = 0; i < LINES; i++) {
-            Component c = Msg.mm(i < l.size() ? l.get(i) : "");
             var score = o.getScore("line" + i);
+            if (i >= n) {
+                if (score.isScoreSet()) score.resetScore();
+                continue;
+            }
+            if (!score.isScoreSet() || score.getScore() != n - i) score.setScore(n - i);
+            Component c = Msg.mm(l.get(i));
             if (!c.equals(score.customName())) score.customName(c);
         }
     }

@@ -23,12 +23,13 @@ const mk = name => new Promise(res => { const b = mineflayer.createBot({ host: '
     await sleep(8000);
     ok(a.chatLog.some(m => m.includes('Glücksrad') && /Gewonnen|Verloren/.test(m)), 'Glücksrad: abgerechnet (' + bal('WheelBot') + ')');
     // Duell
+    const wa = bal('WheelBot');
     a.chat('/cf DuelBot 1000'); await sleep(800);
     ok(b.chatLog.some(m => m.includes('fordert dich')), 'Duell: Herausforderung angekommen');
     b.chat('/cf accept WheelBot'); await sleep(4500);
     const ta = bal('WheelBot'), tb = bal('DuelBot');
     console.log('nach Duell', ta, tb);
-    ok((ta === 4900 - 1000 + 1960 && tb === 4000) || (tb === 5000 - 1000 + 1960 && ta === 3900) || (ta + tb === 4900 + 5000 - 40), 'Duell: Pott korrekt verteilt (2 % Gebühr)');
+    ok((ta === wa - 1000 + 1960 && tb === 4000) || (tb === 5000 - 1000 + 1960 && ta === wa - 1000), 'Duell: Pott korrekt verteilt (2 % Gebühr)');
     a.quit(); b.quit();
   } catch (e) { console.log('EXC', e); }
   setTimeout(() => process.exit(0), 500);

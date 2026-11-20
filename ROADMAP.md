@@ -144,6 +144,16 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Mac-Starter (`mac/*.command`), Setup robust gegen Zertifikatsprobleme
 - Bot-Test `tnt-solo-test.js`
 
+## ✅ Iteration 25 – Bedwars 2.0
+- Modi Solo/Duo/3er/4er, Modus-Menü (`/bw`, Navigator), Testmodus `/bw test`
+- Neue Map: große Team-Inseln mit Fels-Unterseite, Diamant-Inseln, Smaragd-Terrassen, drehende Generator-Blöcke + Countdown-Hologramme
+- Item-Shop mit 8 Reitern, Stufen-Werkzeuge (Downgrade beim Tod), dauerhafte Rüstung, Tränke, Unsichtbarkeit blendet Rüstung aus
+- Extras: Feuerball-Sprung, sofort zündendes TNT, Brücken-Ei, Turm-Kit, Eisenwächter, Silberfisch-Ball, Schutzmilch
+- Team-Verbesserungen: Schärfe, Schutz I–IV, Eile I–II, Schmiede I–IV, Heilquelle, Fallen-Warteschlange (4 Fallen)
+- Zeitplan (Diamant/Smaragd II+III, Betten weg, Showdown, Spielende), Bedwars-Sidebar, Bossbar
+- Kill-Zuordnung (auch Void), Beute an Killer, Kill-/Bett-Coins, Top-Killer, Feuerwerk, Statistik `/bw stats`, `/bw top`
+- Bot-Tests `bedwars-shop-test.js` (23), `bedwars-test.js` (16)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

@@ -19,20 +19,26 @@ bot.once('spawn', async () => {
     ok(!!w, '/crash Menü');
     await bot.clickWindow(22, 0, 0); await sleep(800);
     ok(bal('CrashBot') === 4900, 'Einsatz 100 abgebucht');
-    ok(bot.inventory.slots[38]?.name === 'lime_dye', 'Aussteigen-Item in der Hotbar');
+    ok(bot.inventory.slots[38]?.name === 'firework_rocket', 'Crash-Item in der Hotbar (gesetzt)');
     // warten bis Rakete fliegt
     let waited = 0;
     for (; waited < 30 && !/✈ \d/.test(bossName); waited++) await sleep(500);
     console.log('Start erkannt nach', waited * 0.5, 's');
-    await sleep(300);
-    bot.setQuickBarSlot(2); await sleep(150); bot.activateItem(); await sleep(1500);
+    await sleep(600);
+    const early = /CRASH|explodiert/i.test(bossName) && !/✈ \d/.test(bossName);
+    ok(bot.inventory.slots[38]?.name === 'lime_dye' || early, 'Im Flug: Aussteigen-Item in der Hotbar');
+    bot.setQuickBarSlot(2); await sleep(150); bot.activateItem();
+    for (let i = 0; i < 40 && !chat.some(m => m.includes('steigt bei') || m.includes('Gecrasht bei')); i++) await sleep(250);
     const out = chat.find(m => m.includes('steigt bei'));
     const crashed = chat.find(m => m.includes('Gecrasht bei'));
     console.log(out || crashed);
     if (out) {
       const m = Number(out.match(/bei ([\d,]+)x/)[1].replace(',', '.'));
       ok(bal('CrashBot') === 4900 + Math.floor(100 * m + 1e-9), 'Auszahlung = Einsatz × ' + m + ' (' + bal('CrashBot') + ')');
-    } else ok(!!crashed && bal('CrashBot') === 4900, 'Gecrasht vor dem Aussteigen – Einsatz weg');
+    } else {
+      if (!crashed) console.log('CHAT', chat.slice(-6).join(' // '), '| BOSS', bossName);
+      ok(!!crashed && bal('CrashBot') === 4900, 'Gecrasht vor dem Aussteigen – Einsatz weg');
+    }
   } catch (e) { console.log('EXC', e); }
   bot.quit(); setTimeout(() => process.exit(0), 300);
 });

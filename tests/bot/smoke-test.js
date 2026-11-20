@@ -91,6 +91,7 @@ bot.once('spawn', async () => {
     bot.chat('/attack'); await sleep(3000);
     console.log('inv back', inv());
     ok(bot.inventory.items().some(i => i.name === 'diamond' || i.name === 'iron_ingot'), 'Attack: Items wiederhergestellt');
+    consoleCmd(`clear ${bot.username}`); await sleep(500); // Test wiederholbar halten
     bot.chat('/daily'); await sleep(800); bot.chat('/daily'); await sleep(800);
     bot.chat('/money'); await sleep(800);
   } catch (e) { console.log('EXC', e); }
