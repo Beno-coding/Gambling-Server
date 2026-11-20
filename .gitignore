@@ -8,3 +8,4 @@ run/
 node_modules/
 .claude/
 backups/
+run/.cacerts.pem
