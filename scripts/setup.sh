@@ -17,7 +17,7 @@ PAPER_URL=$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/paper/versi
 curl -fsSL -A "$UA" -o paper.jar "$PAPER_URL"
 
 echo "==> Plugins (Modrinth)"
-grep -v '^\s*#' "$ROOT/server/plugins.txt" | sed 's/#.*//' | awk 'NF{print $1}' | while read -r entry; do
+grep -v '^[[:space:]]*#' "$ROOT/server/plugins.txt" | sed 's/#.*//' | awk 'NF{print $1}' | while read -r entry; do
   slug=${entry%@*}; want=""; [ "$entry" != "$slug" ] && want=${entry#*@}
   info=$(curl -fsSL -A "$UA" "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22paper%22,%22bukkit%22,%22spigot%22%5D&game_versions=%5B%22$MC_VERSION%22%5D" \
     | WANT="$want" python3 -c 'import json,os,sys

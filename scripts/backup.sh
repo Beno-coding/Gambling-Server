@@ -21,5 +21,5 @@ tar --exclude='*.lock' -czf "$DEST/backup_$STAMP.tar.gz" "${PARTS[@]}"
 if command -v tmux >/dev/null 2>&1 && tmux has-session -t gambling 2>/dev/null; then
   tmux send-keys -t gambling "save-on" Enter
 fi
-ls -1t "$DEST"/backup_*.tar.gz | tail -n +$((KEEP + 1)) | xargs -r rm --
+ls -1t "$DEST"/backup_*.tar.gz | tail -n +$((KEEP + 1)) | while read -r old; do rm -- "$old"; done
 echo "Backup: $DEST/backup_$STAMP.tar.gz ($(du -h "$DEST/backup_$STAMP.tar.gz" | cut -f1))"

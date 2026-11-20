@@ -35,6 +35,23 @@ getrennt: In Lobby/Casino hast du nur Navigator & Co., in der Attack-Welt wieder
    ```
 6. Freunde verbinden: siehe [docs/HOSTING.md](docs/HOSTING.md) (playit.gg-Tunnel oder Port-Freigabe).
 
+## Schnellstart (Mac)
+
+1. **Java 21** installieren: https://adoptium.net/temurin/releases/?version=21&os=mac
+   (Apple-Chip M1–M4 → *aarch64*, Intel-Mac → *x64*, die `.pkg`-Datei)
+2. Repo herunterladen: [ZIP-Download](https://github.com/beno-coding/gambling-server/archive/refs/heads/claude/sharp-gauss-hf07ek.zip) und entpacken (Doppelklick).
+3. Im Ordner `mac/` **`1-Einrichten.command`** doppelklicken → lädt Paper + Plugins.
+   Beim ersten Mal sagt macOS evtl. *„nicht verifizierter Entwickler“*: **Rechtsklick → Öffnen → Öffnen**.
+   Fragt macOS nach den *Befehlszeilentools* (für python3) → installieren, danach nochmal doppelklicken.
+4. **`2-Server-starten.command`** doppelklicken → Server läuft (der Mac schläft dabei nicht ein).
+5. Im Server-Fenster `whitelist add DeinName` und `op DeinName`.
+6. Freunde verbinden: playit.gg gibt's auch für macOS, siehe [docs/HOSTING.md](docs/HOSTING.md).
+
+Falls die Doppelklick-Dateien nicht starten („keine Berechtigung“), einmal im Terminal im entpackten Ordner:
+```bash
+chmod +x mac/*.command scripts/*.sh
+```
+
 ## Schnellstart (Linux / V-Server)
 
 ```bash
@@ -139,7 +156,8 @@ Einsatz wird unten im Menü eingestellt (−/+ Chips, Shift-Klick = x10, Klick a
 plugin/          Eigenes Plugin GamblingCore (Java, Gradle)
 dist/            Fertig gebautes GamblingCore.jar
 server/          Server-Vorlagen (server.properties, Plugin-Liste)
-scripts/         setup/start für Windows & Linux
+scripts/         setup/start für Windows & Linux/Mac
+mac/             Doppelklick-Starter für macOS
 tests/bot/       Automatischer Bot-Test
 docs/            Hosting-Anleitung
 ROADMAP.md       Was fertig ist und was als Nächstes kommt
