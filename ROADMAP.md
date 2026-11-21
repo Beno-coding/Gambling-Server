@@ -154,6 +154,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Kill-Zuordnung (auch Void), Beute an Killer, Kill-/Bett-Coins, Top-Killer, Feuerwerk, Statistik `/bw stats`, `/bw top`
 - Bot-Tests `bedwars-shop-test.js` (23), `bedwars-test.js` (16)
 
+## ✅ Iteration 26 – Bedwars-Feinschliff
+- Schmiede wird unter Teamkollegen am Generator geteilt, keine Kollision zwischen Spielern
+- Teamkiste (gesperrt für Gegner, solange das Team lebt) und eigene Endertruhe pro Runde
+- Teamfarben/Präfix im Namen und Tab, Herzen unter dem Namen, Restherzen bei Bogentreffern
+- Werkzeuge nicht wegwerfbar, Rüstung fest, ohne Schwert gibt's ein Holzschwert
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

@@ -24,6 +24,14 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
@@ -105,6 +113,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         final List<UUID> members = new ArrayList<>();
         boolean bed = true;
         Location spawn, gen, center;
+        Block chest, enderChest;
         Block bedFoot, bedHead;
         // Team-Verbesserungen
         int sharp, prot, haste, forge;
@@ -134,6 +143,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         UUID lastHit;
         long lastHitAt;
         long milkUntil;
+        Inventory ender;
         boolean voidDeath, invisible;
     }
 
@@ -361,6 +371,15 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         bh.setBlockData(Bukkit.createBlockData(t.color.bed, "[part=head,facing=" + face + "]"), false);
         t.bedFoot = bf;
         t.bedHead = bh;
+        // Teamkiste (links) und Endertruhe (rechts) hinter dem Spawn
+        int[] ch = at.apply(-5, -2), ec = at.apply(-5, 2);
+        Block cb = w.getBlockAt(ch[0], FLOOR + 1, ch[1]), eb = w.getBlockAt(ec[0], FLOOR + 1, ec[1]);
+        cb.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=" + face + "]"), false);
+        eb.setBlockData(Bukkit.createBlockData("minecraft:ender_chest[facing=" + face + "]"), false);
+        t.chest = cb;
+        t.enderChest = eb;
+        holo(ch[0] + 0.5, FLOOR + 2.3, ch[1] + 0.5, "<" + t.color.mm + ">Teamkiste", 0.7f);
+        holo(ec[0] + 0.5, FLOOR + 2.3, ec[1] + 0.5, "<light_purple>Endertruhe", 0.7f);
         // Händler links, Verbesserungen rechts
         int[] s1 = at.apply(-2, -5), s2 = at.apply(-2, 5);
         npc(new Location(w, s1[0] + 0.5, FLOOR + 1, s1[1] + 0.5).setDirection(new Vector(rx, 0, rz)), "bw_shop", Villager.Profession.ARMORER, "<gold><b>ITEM-SHOP</b>", "<gray>Rechtsklick");
@@ -439,6 +458,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
                     if (p != null && inGame(p) && p.getGameMode() == GameMode.SURVIVAL) enforceGear(p);
                 }
                 updateBar();
+                for (Player v : w.getPlayers()) scoreboard(v);
                 if (testMode) {
                     boolean any = false;
                     for (UUID id : teamOf.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null && p.getWorld().equals(w)) any = true; }
@@ -581,6 +601,11 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
     void enforceGear(Player p) {
         BTeam t = teamOf.get(p.getUniqueId());
         if (t == null) return;
+        boolean sword = false;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && it.getType().name().endsWith("_SWORD")) sword = true;
+        ItemStack cursor = p.getItemOnCursor();
+        if (!sword && (cursor == null || !cursor.getType().name().endsWith("_SWORD")) && p.getOpenInventory().getTopInventory().getType() == InventoryType.CRAFTING)
+            p.getInventory().addItem(tagged(unbreakable(Material.WOODEN_SWORD), T_SWORD));
         for (ItemStack it : p.getInventory().getContents()) {
             if (it == null) continue;
             String n = it.getType().name();
@@ -623,11 +648,11 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
             double mult = t.forge == 0 ? 1 : t.forge == 1 ? 1.5 : t.forge <= 3 ? 2 : 3;
             t.ironAcc += 5;
             t.goldAcc += 5;
-            if (t.ironAcc >= 20 / mult) { t.ironAcc = 0; drop(t.gen, IRON, 48); }
-            if (t.goldAcc >= 120 / mult) { t.goldAcc = 0; drop(t.gen, GOLD, 12); }
+            if (t.ironAcc >= 20 / mult) { t.ironAcc = 0; forgeDrop(t.gen, IRON, 48); }
+            if (t.goldAcc >= 120 / mult) { t.goldAcc = 0; forgeDrop(t.gen, GOLD, 12); }
             if (t.forge >= 3) {
                 t.emAcc += 5;
-                if (t.emAcc >= 20 * 60) { t.emAcc = 0; drop(t.gen, EM, 2); }
+                if (t.emAcc >= 20 * 60) { t.emAcc = 0; forgeDrop(t.gen, EM, 2); }
             }
         }
         // Drehende Blöcke
@@ -672,13 +697,36 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     static String roman(int n) { return n == 1 ? "I" : n == 2 ? "II" : n == 3 ? "III" : "IV"; }
 
-    private void drop(Location l, Material m, int max) {
+    private Item drop(Location l, Material m, int max) {
         int n = 0;
         for (Entity e : w.getNearbyEntities(l, 1.5, 1.5, 1.5))
             if (e instanceof Item it && it.getItemStack().getType() == m) n += it.getItemStack().getAmount();
-        if (n >= max) return;
+        if (n >= max) return null;
         Item it = w.dropItem(l, new ItemStack(m));
         it.setVelocity(new Vector(0, 0, 0));
+        return it;
+    }
+
+    /** Team-Schmiede: Items werden unter Teamkollegen am Generator geteilt. */
+    private void forgeDrop(Location l, Material m, int max) {
+        Item it = drop(l, m, max);
+        if (it != null) it.addScoreboardTag("bw_forge");
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !p.getWorld().equals(w)) return;
+        if (!inGame(p) || p.getGameMode() != GameMode.SURVIVAL) { e.setCancelled(true); return; }
+        if (!e.getItem().getScoreboardTags().contains("bw_forge")) return;
+        BTeam t = teamOf.get(p.getUniqueId());
+        ItemStack stack = e.getItem().getItemStack();
+        for (UUID id : t.members) {
+            Player m = Bukkit.getPlayer(id);
+            if (m == null || m == p || !inGame(m) || m.getGameMode() != GameMode.SURVIVAL) continue;
+            if (m.getLocation().distanceSquared(e.getItem().getLocation()) > 3.0 * 3.0) continue;
+            m.getInventory().addItem(stack.clone());
+            m.playSound(m.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.3f, 1.6f);
+        }
     }
 
     // ------------------------------------------------------------------ Zeitplan
@@ -936,6 +984,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
                 plugin.travel().toLobby(p);
             }
             clearArena();
+            for (Player p : Bukkit.getOnlinePlayers()) cleanScoreboard(p);
             teams.clear();
             teamOf.clear();
             pstate.clear();
@@ -1365,6 +1414,109 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         });
     }
 
+    // ------------------------------------------------------------------ Teamfarben, Herzen, Kollision
+
+    /** Teamfarben/Präfix im Namen + Tabliste, keine Kollision (gemeinsam am Generator stehen), Herzen unter dem Namen. */
+    private void scoreboard(Player viewer) {
+        Scoreboard sb = viewer.getScoreboard();
+        for (BTeam t : teams) {
+            org.bukkit.scoreboard.Team st = sb.getTeam("bw_" + t.color.name());
+            if (st == null) {
+                st = sb.registerNewTeam("bw_" + t.color.name());
+                st.color(NamedTextColor.NAMES.valueOr(t.color.mm, NamedTextColor.WHITE));
+                st.prefix(Msg.mm("<" + t.color.mm + "><b>" + t.color.label.charAt(0) + "</b> "));
+                st.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE, org.bukkit.scoreboard.Team.OptionStatus.NEVER);
+                st.setAllowFriendlyFire(false);
+            }
+            for (UUID id : t.members) {
+                OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+                if (op.getName() != null && !st.hasEntry(op.getName())) st.addEntry(op.getName());
+            }
+        }
+        if (sb.getObjective("bw_hp") == null) {
+            Objective hp = sb.registerNewObjective("bw_hp", Criteria.HEALTH, Msg.mm("<red>❤"));
+            hp.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        }
+    }
+
+    private void cleanScoreboard(Player p) {
+        Scoreboard sb = p.getScoreboard();
+        for (TeamColor c : TeamColor.values()) {
+            org.bukkit.scoreboard.Team st = sb.getTeam("bw_" + c.name());
+            if (st != null) st.unregister();
+        }
+        Objective hp = sb.getObjective("bw_hp");
+        if (hp != null) hp.unregister();
+    }
+
+    // ------------------------------------------------------------------ Teamkiste, Endertruhe, Ausrüstung schützen
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onContainer(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null || !e.getClickedBlock().getWorld().equals(w)) return;
+        Block b = e.getClickedBlock();
+        Player p = e.getPlayer();
+        if (b.getType() == Material.ENDER_CHEST) {
+            e.setCancelled(true);
+            if (!inGame(p) || p.getGameMode() != GameMode.SURVIVAL) return;
+            PState s = ps(p);
+            if (s.ender == null) s.ender = Bukkit.createInventory(null, 27, Msg.mm("<dark_purple>Endertruhe <gray>(nur für dich)"));
+            p.openInventory(s.ender);
+            p.playSound(b.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 0.8f, 1f);
+            return;
+        }
+        if (b.getType() != Material.CHEST) return;
+        if (!inGame(p) || p.getGameMode() != GameMode.SURVIVAL) { e.setCancelled(true); return; }
+        for (BTeam t : teams) {
+            if (!b.equals(t.chest)) continue;
+            BTeam mine = teamOf.get(p.getUniqueId());
+            if (t != mine && t.aliveMembers()) {
+                e.setCancelled(true);
+                p.sendActionBar(Msg.mm("<red>Die Kiste von Team " + t.tag() + "<red> ist gesperrt, solange das Team lebt."));
+                p.playSound(p.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1f, 1f);
+            }
+        }
+    }
+
+    private static boolean protectedGear(ItemStack it) {
+        if (it == null) return false;
+        String tag = Items.tag(it);
+        return (T_SWORD.equals(tag) && it.getType() == Material.WOODEN_SWORD) || T_PICK.equals(tag) || T_AXE.equals(tag) || T_SHEARS.equals(tag);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        Player p = e.getPlayer();
+        if (!p.getWorld().equals(w) || !inGame(p)) return;
+        if (protectedGear(e.getItemDrop().getItemStack())) {
+            e.setCancelled(true);
+            p.sendActionBar(Msg.mm("<gray>Das kannst du nicht wegwerfen."));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInvClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !p.getWorld().equals(w) || !inGame(p)) return;
+        // Rüstung bleibt an
+        if (e.getSlotType() == InventoryType.SlotType.ARMOR) { e.setCancelled(true); return; }
+        // Werkzeuge nicht in Kisten legen
+        boolean top = e.getClickedInventory() != null && e.getClickedInventory() != p.getInventory();
+        if (e.getView().getTopInventory().getType() != InventoryType.CRAFTING) {
+            if (e.isShiftClick() && !top && protectedGear(e.getCurrentItem())) e.setCancelled(true);
+            if (top && protectedGear(e.getCursor())) e.setCancelled(true);
+            if (top && e.getClick() == org.bukkit.event.inventory.ClickType.NUMBER_KEY && protectedGear(p.getInventory().getItem(e.getHotbarButton()))) e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArrowHit(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player v) || !v.getWorld().equals(w) || !(e.getDamager() instanceof Arrow a) || !(a.getShooter() instanceof Player s) || s == v) return;
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!v.isDead()) Msg.send(s, "<white>" + v.getName() + "</white> <gray>hat noch <red>" + String.format(java.util.Locale.GERMANY, "%.1f", v.getHealth() / 2) + " ❤");
+            s.playSound(s.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.8f, 1f);
+        });
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         queue.remove(e.getPlayer().getUniqueId());
@@ -1376,6 +1528,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         if (!e.getFrom().equals(w)) return;
         Player p = e.getPlayer();
         p.hideBossBar(bar);
+        cleanScoreboard(p);
         if (teamOf.containsKey(p.getUniqueId()) && state == State.RUNNING) {
             eliminated.add(p.getUniqueId());
             for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType());
