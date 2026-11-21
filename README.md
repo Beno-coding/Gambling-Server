@@ -20,6 +20,7 @@ getrennt: In Lobby/Casino hast du nur Navigator & Co., in der Attack-Welt wieder
 
 - Minecraft **1.21.11** (Paper) – dank ViaVersion können auch neuere/ältere Clients joinen
 - Java **21**
+- **1.8-PvP** in Bedwars, TNT-Wars und Gambling-Attack: kein Angriffs-Cooldown, kein Schwungangriff, 1.8-Schaden und -Rückstoß, Schwert-Blocken per Rechtsklick (einstellbar unter `pvp:` in der `config.yml`). Dank ViaRewind kann man sogar mit einem **1.8.9-Client** joinen.
 - **Voice-Chat** in der Nähe (Simple Voice Chat – optionale Client-Mod, siehe [docs/HOSTING.md](docs/HOSTING.md))
 
 ## Schnellstart (Windows-PC)

@@ -4,6 +4,7 @@
 luckperms        # Rechte/Ränge
 viaversion       # Neuere Minecraft-Clients dürfen joinen
 viabackwards     # Ältere Clients dürfen joinen
+viarewind        # Sogar 1.8.x-Clients dürfen joinen (1.8-PvP)
 worldedit@7.3.19 # Bauen für Admins (7.4+ braucht Java 25)
 chunky           # Welt vorgenerieren (weniger Lag)
 simple-voice-chat # Proximity-Voice-Chat (Client-Mod optional, UDP-Port 24454)

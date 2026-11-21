@@ -98,6 +98,14 @@ tntwars:
   # Wurf-TNT pro Leben
   throws-per-life: 3
 
+pvp:
+  # PvP wie in 1.8: kein Angriffs-Cooldown, kein Schwungangriff, 1.8-Schaden und -Rückstoß
+  legacy-1-8: true
+  # Schwerter blocken per Rechtsklick (halber Schaden)
+  sword-blocking: true
+  # Welten mit 1.8-PvP
+  worlds: [bedwars, tntwars, attack, attack_nether, attack_the_end]
+
 bedwars:
   countdown-seconds: 15
   win-reward: 500

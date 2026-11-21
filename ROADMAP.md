@@ -160,6 +160,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Teamfarben/Präfix im Namen und Tab, Herzen unter dem Namen, Restherzen bei Bogentreffern
 - Werkzeuge nicht wegwerfbar, Rüstung fest, ohne Schwert gibt's ein Holzschwert
 
+## ✅ Iteration 27 – 1.8-PvP
+- Kein Angriffs-Cooldown (Angriffstempo 1024), kein Schwungangriff, 1.8-Waffenschaden (Schärfe +1,25/Stufe, Krit ×1,5), 1.8-Rückstoß inkl. Sprint-Bonus
+- Schwerter blocken per Rechtsklick (50 % weniger Schaden), Äxte brechen kein Blocken
+- Welten einstellbar (`pvp.worlds`), außerhalb normales Tempo
+- ViaRewind: 1.8.x-Clients können joinen
+- Bot-Test `pvp18-test.js` (7)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

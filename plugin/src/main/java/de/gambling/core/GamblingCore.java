@@ -62,6 +62,7 @@ public final class GamblingCore extends JavaPlugin {
     private Spleef spleef;
     private TntWars tnt;
     private Bedwars bedwars;
+    private de.gambling.core.pvp.LegacyPvp legacyPvp;
 
     public static GamblingCore get() {
         return instance;
@@ -112,6 +113,8 @@ public final class GamblingCore extends JavaPlugin {
         bedwars = new Bedwars(this);
         bedwars.setup();
         pm.registerEvents(bedwars, this);
+        legacyPvp = new de.gambling.core.pvp.LegacyPvp(this);
+        pm.registerEvents(legacyPvp, this);
         tnt = new TntWars(this);
         tnt.setup();
         pm.registerEvents(tnt, this);
@@ -218,4 +221,6 @@ public final class GamblingCore extends JavaPlugin {
     public Spleef spleef() { return spleef; }
     public TntWars tnt() { return tnt; }
     public Bedwars bedwars() { return bedwars; }
+
+    public de.gambling.core.pvp.LegacyPvp legacyPvp() { return legacyPvp; }
 }
