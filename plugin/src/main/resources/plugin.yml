@@ -97,6 +97,10 @@ commands:
     description: Bedwars (Menü, Modi, Testmodus, Statistik)
     usage: /bw [solo|duo|trio|squad|test|stats|top|leave|zuschauen|start|stop]
     aliases: [bedwars]
+  gf:
+    description: Gunfight (Taktik-Shooter)
+    usage: /gf [join [rot|blau]|test|leave|zuschauen|start|stop]
+    aliases: [gunfight, shooter]
   gc:
     description: GamblingCore Admin
     usage: /gc <rebuild|build|reload|setattackspawn>

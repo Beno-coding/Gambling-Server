@@ -63,6 +63,7 @@ public final class GamblingCore extends JavaPlugin {
     private TntWars tnt;
     private Bedwars bedwars;
     private de.gambling.core.pvp.LegacyPvp legacyPvp;
+    private de.gambling.core.lobby.Gunfight gunfight;
 
     public static GamblingCore get() {
         return instance;
@@ -113,6 +114,9 @@ public final class GamblingCore extends JavaPlugin {
         bedwars = new Bedwars(this);
         bedwars.setup();
         pm.registerEvents(bedwars, this);
+        gunfight = new de.gambling.core.lobby.Gunfight(this);
+        gunfight.setup();
+        pm.registerEvents(gunfight, this);
         legacyPvp = new de.gambling.core.pvp.LegacyPvp(this);
         new de.gambling.core.lobby.LobbyBoards(this);
         pm.registerEvents(legacyPvp, this);
@@ -151,6 +155,7 @@ public final class GamblingCore extends JavaPlugin {
         register("spleef", spleef);
         register("tnt", tnt);
         register("bw", bedwars);
+        register("gf", gunfight);
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());
@@ -222,6 +227,8 @@ public final class GamblingCore extends JavaPlugin {
     public Spleef spleef() { return spleef; }
     public TntWars tnt() { return tnt; }
     public Bedwars bedwars() { return bedwars; }
+
+    public de.gambling.core.lobby.Gunfight gunfight() { return gunfight; }
 
     public de.gambling.core.pvp.LegacyPvp legacyPvp() { return legacyPvp; }
 }

@@ -179,6 +179,14 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Kein Spawn-Trapping: Spawn-Plattform unzerstörbar/unbebaubar, 3 s Spawnschutz nach Respawn
 - Bot-Test `tnt-rounds-test.js`
 
+## ✅ Iteration 30 – Gunfight (Taktik-Shooter)
+- Eigene Map „Oase“ (Wüstenstadt, 2 Bomben-Plätze, Markt, Teleporter), aus einem Raster gebaut (~250 ms)
+- Waffen mit Hitscan, Kopf-/Körper-/Bein-Schaden, Magazin/Nachladen, Streuung (Laufen/Springen/Dauerfeuer), Leuchtspuren
+- Kaufphase mit Credits, Schilde, Rauch- und Blendgranaten, Messer (Rückenstich)
+- Bombe legen/entschärfen (mit Halb-Checkpoint), Explosion, Bombe fallen lassen/aufheben
+- Runden bis 7 Siege, Seitenwechsel, Entscheidungsrunde, Killfeed, MVP, Sidebar, Bossbar
+- Testmodus mit Ziel-Puppen; Bot-Tests `gunfight-solo-test.js` (15) und `gunfight-match-test.js` (14)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

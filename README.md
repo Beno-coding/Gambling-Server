@@ -87,6 +87,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/tnt join [rot\|blau]` / `/tnt team` | TNT-Wars: Team wählen, Mauer in der Mitte wegsprengen, Kanonen bauen (Dispenser, Kolben, Observer …), Gegner wegsprengen. Abgebaute Blöcke landen im Inventar |
 | TNT-Wars-Rundenmodus | Unbegrenzte Rundenzeit, jede Runde frische Arena + 15 s Vorbereitung (Kanonen bauen, noch nichts explodiert). Erstes Team mit **7 Rundensiegen** gewinnt (12 Runden, Seitenwechsel nach Runde 6, bei 6:6 Entscheidungsrunde). Spawn-Plattform unzerstörbar, 3 s Spawnschutz – kein Spawn-Trapping. |
 | `/tnt test [rot\|blau]` | TNT-Wars-Testmodus alleine: Ziel-Puppen auf der Gegnerseite, unendlich Leben, keine Zeit – Ende mit `/tnt stop` |
+| `/gf` | **Gunfight** – Taktik-Shooter auf der eigenen Map *Oase* (siehe unten) |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
 | `/cf <spieler> <betrag>` | Münzwurf-Duell |
@@ -132,6 +133,17 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 - **Coins:** Sieg 500, Teilnahme 50, pro Kill 10, finaler Kill 25, Bett 50 (`config.yml`).
 - **Verbindung verloren?** Einfach neu joinen – solange dein Bett steht, bist du nach 5 s wieder auf deiner Insel (3 Minuten Zeit).
 - **Testmodus:** `/bw test` – alleine mit Startkapital Shop, Verbesserungen und Bettabbau ausprobieren, `/bw stop` beendet.
+
+## Gunfight (Taktik-Shooter)
+
+Eigene Wüsten-Map **Oase**: Verteidiger-Spawn im Norden, Angreifer im Süden, Bomben-Plätze **A** (West) und **B** (Ost), Markt in der Mitte, Teleporter zwischen A- und B-Vorplatz.
+
+- **Ablauf:** 20 s Kaufphase (Spawn gesperrt) → 100 s Runde. Angreifer legen die **Bombe** auf A/B (Bombe in die Hand, schleichen, 4 s stillhalten), danach 45 s bis zur Explosion. Verteidiger **entschärfen** (an der Bombe schleichen, 7 s – ab der Hälfte bleibt der Fortschritt). Jeder hat ein Leben pro Runde.
+- **Match:** erstes Team mit **7 Rundensiegen** gewinnt, Seitenwechsel nach Runde 6, bei 6:6 Entscheidungsrunde.
+- **Waffen** (Rechtsklick = schießen, gedrückt halten bei Automatik, **Q/F = nachladen**): Pistole (gratis), Revolver 800, Maschinenpistole 1600, Schrotflinte 1850, Sturmgewehr 2900, Scharfschützengewehr 4700 (Schleichen = zielen). Kopfschüsse machen viel mehr Schaden. Messer: 50, von hinten 100.
+- **Ausrüstung:** Leichter Schild 400, Schwerer Schild 1000, Rauchgranate 200, Blendgranate 250 (Kaufmenü = Smaragd in der Kaufphase).
+- **Credits:** Start 800, Sieg +3000, Niederlage +1900 (+500 pro Niederlage in Folge), Kill +200, Bombe legen +300. Wer stirbt, verliert seine Ausrüstung.
+- **Befehle:** `/gf join [rot|blau]`, `/gf test` (alleine mit Ziel-Puppen und 9000 Credits üben), `/gf leave`, `/gf zuschauen`, Admin: `/gf start`, `/gf stop`. Im Navigator: Linksklick anmelden, Rechtsklick Testmodus.
 
 ## Casino – so fühlt es sich an
 

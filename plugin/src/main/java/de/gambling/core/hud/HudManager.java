@@ -42,7 +42,7 @@ public final class HudManager implements Listener, CommandExecutor {
 
     public enum Area {
         LOBBY("<yellow>", "Lobby"), CASINO("<gold>", "Casino"), ATTACK("<green>", "Gambling-Attack"),
-        NETHER("<red>", "Nether"), END("<light_purple>", "End"), TNT("<red>", "TNT-Wars"), BEDWARS("<aqua>", "Bedwars"), OTHER("<gray>", "?");
+        NETHER("<red>", "Nether"), END("<light_purple>", "End"), TNT("<red>", "TNT-Wars"), BEDWARS("<aqua>", "Bedwars"), GUNFIGHT("<gold>", "Gunfight"), OTHER("<gray>", "?");
 
         final String color, label;
 
@@ -59,6 +59,7 @@ public final class HudManager implements Listener, CommandExecutor {
         if (w.equals(worlds.casino())) return Area.CASINO;
         if (w.getName().equals(de.gambling.core.lobby.TntWars.WORLD)) return Area.TNT;
         if (w.getName().equals(de.gambling.core.lobby.Bedwars.WORLD)) return Area.BEDWARS;
+        if (w.getName().equals(de.gambling.core.lobby.Gunfight.WORLD)) return Area.GUNFIGHT;
         if (worlds.isAttack(w)) {
             return switch (w.getEnvironment()) {
                 case NETHER -> Area.NETHER;
@@ -74,6 +75,10 @@ public final class HudManager implements Listener, CommandExecutor {
         if (plugin.bedwars() != null) {
             List<String> bw = plugin.bedwars().sidebar(p);
             if (bw != null) return bw;
+        }
+        if (plugin.gunfight() != null) {
+            List<String> gf = plugin.gunfight().sidebar(p);
+            if (gf != null) return gf;
         }
         Economy eco = plugin.economy();
         UUID id = p.getUniqueId();

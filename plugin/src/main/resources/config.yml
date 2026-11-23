@@ -112,6 +112,17 @@ pvp:
   # Welten mit 1.8-PvP
   worlds: [bedwars, tntwars, attack, attack_nether, attack_the_end]
 
+gunfight:
+  countdown-seconds: 15
+  # Erstes Team mit so vielen Rundensiegen gewinnt (12 Runden + Entscheidungsrunde)
+  rounds-to-win: 7
+  halftime-after: 6
+  buy-seconds: 20
+  round-seconds: 100
+  spike-seconds: 45
+  win-reward: 400
+  participation: 50
+
 bedwars:
   countdown-seconds: 15
   win-reward: 500

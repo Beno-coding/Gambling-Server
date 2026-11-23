@@ -1,0 +1,61 @@
+// Gunfight-Testmodus: Map, Kaufmenü, Schießen auf Ziel-Puppen, Bombe legen, Teleporter, Stop.
+const mineflayer = require('mineflayer');
+const { Vec3 } = require('vec3');
+const { execFileSync } = require('child_process');
+const path = require('path');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rcon = c => execFileSync('python3', ['-I', path.join(__dirname, 'rcon.py'), c]).toString().trim();
+const ok = (c, m) => console.log(c ? 'PASS' : 'FAIL', m);
+const count = sel => Number((rcon('execute in minecraft:gunfight if entity ' + sel).match(/Count: (\d+)/) || [0, 0])[1]);
+const N = 'Schuetze';
+(async () => {
+  try {
+    const a = await new Promise(res => { const b = mineflayer.createBot({ host: '127.0.0.1', username: N, version: '1.21.11' }); b.chatLog = []; b.on('messagestr', m => b.chatLog.push(m)); b.once('spawn', () => res(b)); });
+    await sleep(2000);
+    a.chat('/gf test'); await sleep(2500);
+    ok(a.chatLog.some(m => m.includes('Gunfight-Testmodus')), 'Testmodus gestartet');
+    ok(count('@e[tag=gf_dummy]') === 8, 'Ziel-Puppen auf der Map: ' + count('@e[tag=gf_dummy]'));
+    ok(a.inventory.slots[37]?.name === 'stick' && a.inventory.slots[38]?.name === 'iron_sword', 'Start: Pistole + Messer');
+    ok(a.inventory.items().some(i => i.name === 'tnt'), 'Bombe bekommen (Angreifer)');
+    // Kaufmenü: Sturmgewehr + schwerer Schild + Rauch
+    a.setQuickBarSlot(8); await sleep(300);
+    const win = await new Promise(r => { a.once('windowOpen', r); a.activateItem(); });
+    ok(/Kaufmenü/.test(JSON.stringify(win.title)), 'Kaufmenü geöffnet');
+    await a.clickWindow(13, 0, 0); await sleep(700);
+    await a.clickWindow(20, 0, 0); await sleep(700);
+    await a.clickWindow(22, 0, 0); await sleep(700);
+    a.closeWindow(a.currentWindow); await sleep(500);
+    ok(a.inventory.slots[36]?.name === 'stick' && /Sturmgewehr/.test(JSON.stringify(a.inventory.slots[36]?.customName ?? a.inventory.slots[36]?.nbt ?? a.inventory.slots[36])) || /Sturmgewehr/.test(rcon(`data get entity ${N} Inventory[{Slot:0b}]`)), 'Sturmgewehr gekauft (Slot 1)');
+    ok(/Absorption|absorption/i.test(rcon(`data get entity ${N} AbsorptionAmount`)) && /10\.0/.test(rcon(`data get entity ${N} AbsorptionAmount`)), 'Schwerer Schild (50) aktiv: ' + rcon(`data get entity ${N} AbsorptionAmount`));
+    ok(a.inventory.items().some(i => i.name === 'snowball'), 'Rauchgranate gekauft');
+    // Auf eine Puppe schießen (Puppe im Markt bei Zelle 19/13)
+    rcon(`execute in minecraft:gunfight run tp ${N} @e[tag=gf_dummy,sort=nearest,limit=1]`); await sleep(300);
+    const d = Object.values(a.entities).filter(e => e.name === 'armor_stand').sort((x, y) => x.position.distanceTo(a.entity.position) - y.position.distanceTo(a.entity.position))[0];
+    rcon(`execute in minecraft:gunfight run tp ${N} ${d.position.x} ${d.position.y} ${d.position.z + 6}`); await sleep(800);
+    await a.lookAt(d.position.offset(0, 1.1, 0), true); await sleep(300);
+    a.setQuickBarSlot(0); await sleep(300);
+    const before = count('@e[tag=gf_dummy]');
+    a.activateItem(); await sleep(700); a.deactivateItem(); await sleep(300);
+    const name = rcon(`execute as ${N} at @s run data get entity @e[tag=gf_dummy,sort=nearest,limit=1] CustomName`);
+    const killed = count('@e[tag=gf_dummy]') < before;
+    ok(killed || !/Ziel", "?100|\b100\b/.test(name.replace(/.*=>/, '')), 'Treffer auf Ziel-Puppe (' + (killed ? 'umgefallen' : name.replace(/.*=>/, '').slice(0, 120)) + ')');
+    await sleep(3500);
+    ok(count('@e[tag=gf_dummy]') === 8, 'Puppe steht wieder auf');
+    // Teleporter: A-Vorplatz -> B-Vorplatz
+    rcon(`execute in minecraft:gunfight run tp ${N} -52.5 65 19.5 -90 0`); await sleep(800); // westlich vom T-Pad
+    a.setControlState('forward', true); await sleep(900); a.setControlState('forward', false); await sleep(800);
+    ok(a.entity.position.x > 40, 'Teleporter A -> B (x=' + a.entity.position.x.toFixed(1) + ')');
+    // Bombe auf A legen: Mitte von Platz A (Zelle 7/9)
+    rcon(`execute in minecraft:gunfight run tp ${N} -38.5 65 -17.5`); await sleep(800);
+    const spike = a.inventory.items().find(i => i.name === 'tnt');
+    await a.equip(spike, 'hand'); await sleep(300);
+    a.setControlState('sneak', true); await sleep(5000); a.setControlState('sneak', false); await sleep(500);
+    ok(a.chatLog.some(m => m.includes('BOMBE GELEGT') && m.includes('A')), 'Bombe auf A gelegt');
+    ok(/passed/.test(rcon('execute in minecraft:gunfight if block -39 65 -18 tnt')), 'Bombe liegt (TNT-Block)');
+    a.chat('/gf stop'); await sleep(3000);
+    ok(a.chatLog.some(m => m.includes('Testmodus beendet')) && a.inventory.slots[36]?.name === 'compass', 'Testmodus beendet, zurück in der Lobby');
+    ok(count('@e[tag=gf_dummy]') === 0, 'Puppen entfernt');
+    a.quit();
+  } catch (e) { console.log('EXC', e); }
+  setTimeout(() => process.exit(0), 500);
+})();
