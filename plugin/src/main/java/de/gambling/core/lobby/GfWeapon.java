@@ -74,6 +74,15 @@ enum GfWeapon {
         try { return valueOf(t.substring(TAG.length())); } catch (IllegalArgumentException e) { return null; }
     }
 
+    /** Zoomstärke (Langsamkeits-Stufe -> engeres Sichtfeld). */
+    int zoom() {
+        return switch (this) {
+            case SNIPER -> 7;
+            case GEWEHR -> 3;
+            default -> 1;
+        };
+    }
+
     /** Sound-Schlüssel im Resourcepack. */
     String soundKey() { return "gambling:gun." + model; }
 
@@ -92,7 +101,7 @@ enum GfWeapon {
                 "Kopf " + head + " • Körper " + body + " Schaden",
                 (auto ? "Automatik" : "Halbautomatik") + " • Magazin " + mag,
                 "<yellow>Rechtsklick" + (auto ? " halten" : "") + " = schießen",
-                "<yellow>Q / F = nachladen" + (this == SNIPER || this == GEWEHR ? " • Schleichen = zielen" : "")), TAG + name());
+                "<yellow>F = zielen/zoomen • Q = nachladen"), TAG + name());
         model(it, "gc_gun_" + model);
         it.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(100000f).animation(ItemUseAnimation.NONE)
                 .sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());

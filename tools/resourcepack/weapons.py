@@ -151,10 +151,11 @@ def display(name):
     s = SCALE[name]
     hand = 0.68 * s * (1.25 if name == "karambit" else 1.0)
     return {
-        "firstperson_righthand": {"rotation": [0, -90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
-        "firstperson_lefthand": {"rotation": [0, 90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
-        "thirdperson_righthand": {"rotation": [0, -90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
-        "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        # Lauf (+X im Modell) zeigt vom Spieler weg nach vorne
+        "firstperson_righthand": {"rotation": [0, 90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "firstperson_lefthand": {"rotation": [0, -90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        "thirdperson_lefthand": {"rotation": [0, -90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
         "gui": {"rotation": [0, 0, -30 if name == "karambit" else 0], "translation": [0, 0, 0], "scale": [0.9 * s] * 3},
         "ground": {"translation": [0, 2, 0], "scale": [0.4 * s] * 3},
         "fixed": {"rotation": [0, 0, 0], "scale": [0.9 * s] * 3},
@@ -251,8 +252,28 @@ def sounds():
     return s
 
 
+def scope():
+    """Zielfernrohr-Einblendung (wie die Kürbis-Einblendung): schwarz mit rundem Sichtfeld und Fadenkreuz."""
+    from PIL import ImageDraw
+    W, H = 512, 256
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img)
+    cx, cy, r = W // 2, H // 2, 118
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 0, 0, 0))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(0, 0, 0, 255), width=6)
+    d.line((cx - r, cy, cx - 6, cy), fill=(0, 0, 0, 230), width=1)
+    d.line((cx + 6, cy, cx + r, cy), fill=(0, 0, 0, 230), width=1)
+    d.line((cx, cy - r, cx, cy - 6), fill=(0, 0, 0, 230), width=1)
+    d.line((cx, cy + 6, cx, cy + r), fill=(0, 0, 0, 230), width=1)
+    for k in (20, 40, 60):
+        d.line((cx - 3, cy + k, cx + 3, cy + k), fill=(0, 0, 0, 230), width=1)
+    d.point((cx, cy), fill=(220, 30, 30, 255))
+    return img
+
+
 def add(files, cmd_models, save_png):
     save_png("assets/gambling/textures/item/weapons.png", atlas())
+    save_png("assets/gambling/textures/misc/scope.png", scope())
     for name, elements in MODELS.items():
         m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"},
              "elements": elements, "display": display(name)}

@@ -38,6 +38,11 @@ const N = 'Schuetze';
     const pitch0 = a.entity.pitch;
     const before = count('@e[tag=gf_dummy]');
     await sleep(1100); // Ziehzeit des Gewehrs (1 s)
+    const swap = () => a._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 });
+    swap(); await sleep(400);
+    ok(/slowness/.test(rcon(`data get entity ${N} active_effects`)), 'F = Zoomen an');
+    swap(); await sleep(400);
+    ok(!/slowness/.test(rcon(`data get entity ${N} active_effects`)), 'F nochmal = Zoomen aus');
     let maxPitch = pitch0;
     a.activateItem();
     for (let i = 0; i < 7; i++) { await sleep(100); maxPitch = Math.max(maxPitch, a.entity.pitch); }

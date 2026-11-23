@@ -88,6 +88,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         long equipUntil, lastShotTick;
         double recoil;
         int lastSlot = -1;
+        boolean zoomed;
     }
 
     private final GamblingCore plugin;
@@ -307,6 +308,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         p.setInvulnerable(false);
         s.lastSlot = -1;
         s.recoil = 0;
+        s.zoomed = false;
         refreshInventory(p, s, t);
     }
 
@@ -715,6 +717,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             if (slot != s.lastSlot) {
                 s.lastSlot = slot;
                 s.reloading = null;
+                if (s.zoomed) setZoom(p, s, null, false);
                 if (wpn != null) {
                     s.equipUntil = ticks + wpn.equip;
                     p.setCooldown(wpn.base, wpn.equip);
@@ -737,8 +740,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             }
             plantDefuse(p, s, hand);
             if (ticks % 5 == 0) hud(p, s, wpn);
-            if (wpn == GfWeapon.SNIPER && p.isSneaking()) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, 3, false, false, false));
-            else if (wpn == GfWeapon.GEWEHR && p.isSneaking()) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, 1, false, false, false));
+            if (s.zoomed && wpn != null) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, wpn.zoom(), false, false, false));
         }
         // Bombe piepen
         if (phase == Phase.PLANTED && spikeLoc != null) {
@@ -802,6 +804,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     boolean reload(Player p, PS s, GfWeapon wpn) {
         int[] a = s.ammo.computeIfAbsent(wpn, k -> new int[]{k.mag, k.reserve});
         if (a[1] <= 0 || a[0] >= wpn.mag || s.reloading == wpn) return false;
+        if (s.zoomed) setZoom(p, s, wpn, false);
         s.reloading = wpn;
         s.reloadEnd = ticks + wpn.reload;
         p.setCooldown(wpn.base, wpn.reload); // Nachlade-Anzeige am Item
@@ -816,8 +819,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         Vector vel = p.getVelocity();
         boolean moving = vel.getX() * vel.getX() + vel.getZ() * vel.getZ() > 0.004 || !p.isOnGround();
         if (moving) spread += wpn.moveSpread * (p.isOnGround() ? 1 : 2.5);
-        if (p.isSneaking()) spread *= 0.6;
-        if (wpn == GfWeapon.SNIPER && p.isSneaking() && !moving) spread = 0.0008;
+        if (p.isSneaking()) spread *= 0.75;
+        if (s.zoomed) spread *= 0.5;
+        if (wpn == GfWeapon.SNIPER && s.zoomed && !moving) spread = 0.0008;
         sfx(eye, wpn.soundKey(), wpn.sound, 4f, (float) (0.96 + rnd.nextDouble() * 0.08));
         // Mündungsfeuer rechts vor der Kamera
         Vector right = new Vector(-base.getZ(), 0, base.getX()).normalize();
@@ -1290,7 +1294,24 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!p.getWorld().equals(w)) return;
         e.setCancelled(true);
         GfWeapon wpn = GfWeapon.of(p.getInventory().getItemInMainHand());
-        if (wpn != null && alive(p)) reload(p, ps(p), wpn);
+        if (wpn == null || !alive(p)) return;
+        PS s = ps(p);
+        if (s.reloading == wpn) return;
+        setZoom(p, s, wpn, !s.zoomed);
+    }
+
+    /** Zielen/Zoomen (F): engeres Sichtfeld, genauer, langsamer. Scharfschützengewehr mit Zielfernrohr-Einblendung. */
+    private void setZoom(Player p, PS s, GfWeapon wpn, boolean on) {
+        s.zoomed = on;
+        if (!on) p.removePotionEffect(PotionEffectType.SLOWNESS);
+        sfxTo(p, "gambling:gun.equip", Sound.ITEM_SPYGLASS_USE, 0.5f, on ? 1.4f : 1.1f);
+        Team t = team.get(p.getUniqueId());
+        if (t == null) return;
+        ItemStack helmet = leather(Material.LEATHER_HELMET, t.color);
+        if (on && wpn == GfWeapon.SNIPER && hasPack(p))
+            helmet.setData(DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable.equippable(EquipmentSlot.HEAD)
+                    .cameraOverlay(Key.key("gambling:misc/scope")).build());
+        p.getInventory().setHelmet(helmet);
     }
 
     @EventHandler(ignoreCancelled = true)
