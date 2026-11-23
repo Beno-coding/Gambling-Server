@@ -173,6 +173,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Lobby-Bestenlisten (Bedwars-Siege, Reichste, Parkour), jede Minute aktualisiert
 - Bot-Test `bedwars-rejoin-test.js`
 
+## ✅ Iteration 29 – TNT-Wars-Rundenmodus
+- Runden ohne Zeitlimit, erstes Team mit 7 Rundensiegen gewinnt, Seitenwechsel nach Runde 6 (Spielstand wandert mit), Entscheidungsrunde bei 6:6
+- Jede Runde: frische Arena, 15 s Vorbereitung (kein Wurf-TNT, keine Explosionen)
+- Kein Spawn-Trapping: Spawn-Plattform unzerstörbar/unbebaubar, 3 s Spawnschutz nach Respawn
+- Bot-Test `tnt-rounds-test.js`
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

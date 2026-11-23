@@ -9,6 +9,8 @@ const bal = n => Number((rcon('money ' + n).replace(/§./g, '').match(/hat ([\d.
 const mk = name => new Promise(res => { const b = mineflayer.createBot({ host: '127.0.0.1', username: name, version: '1.21.11' }); b.chatLog = []; b.on('messagestr', m => b.chatLog.push(m)); b.once('spawn', () => res(b)); });
 const blocks = (y) => Number((rcon(`execute in minecraft:tntwars if blocks -11 ${y} -27 11 ${y} -15 -11 ${y} -27 all`).match(/Count: (\d+)/) || [0, 0])[1]);
 (async () => {
+  for (let i = 0; i < 40; i++) { try { rcon('list'); break; } catch (e) { await sleep(1000); } }
+  const restore = require('./tntcfg')(rcon, { 'rounds-to-win': 1, 'prep-seconds': 2 });
   try {
     const a = await mk('Sprengmeister'), b = await mk('Kanonier');
     await sleep(2000);
@@ -16,6 +18,7 @@ const blocks = (y) => Number((rcon(`execute in minecraft:tntwars if blocks -11 $
     a.chat('/tnt join'); b.chat('/tnt join');
     for (let i = 0; i < 20 && !a.chatLog.some(m => m.includes('TNT-Wars beginnt')); i++) await sleep(1000);
     ok(a.chatLog.some(m => m.includes('TNT-Wars beginnt')), 'Runde gestartet');
+    await sleep(2500); // Vorbereitung abwarten
     await sleep(1500);
     const za = a.entity.position.z, zb = b.entity.position.z;
     ok(Math.sign(za) !== Math.sign(zb) && Math.abs(za) > 14, 'Auf gegenüberliegenden Inseln (z ' + za.toFixed(0) + ' / ' + zb.toFixed(0) + ')');
@@ -65,5 +68,6 @@ const blocks = (y) => Number((rcon(`execute in minecraft:tntwars if blocks -11 $
     ok(/passed/.test(rcon('execute in minecraft:tntwars if block 0 64 -20 smooth_sandstone')) || /passed/.test(rcon('execute in minecraft:tntwars if block 0 64 -20 cut_sandstone')), 'Arena neu gebaut');
     a.quit(); b.quit();
   } catch (e) { console.log('EXC', e); }
+  restore();
   setTimeout(() => process.exit(0), 500);
 })();

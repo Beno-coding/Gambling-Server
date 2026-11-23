@@ -90,8 +90,14 @@ spleef:
   winner-bonus: 100
 
 tntwars:
+  # Leben pro Runde
   lives: 3
-  minutes: 10
+  # Rundenmodus: erstes Team mit so vielen Rundensiegen gewinnt (12 Runden + Entscheidungsrunde bei 6:6)
+  rounds-to-win: 7
+  # Seitenwechsel nach dieser Runde
+  halftime-after: 6
+  # Vorbereitungszeit pro Runde (Kanonen bauen, noch keine Explosionen)
+  prep-seconds: 15
   countdown-seconds: 10
   win-reward: 300
   participation: 50

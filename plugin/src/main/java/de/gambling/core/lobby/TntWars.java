@@ -80,6 +80,14 @@ public final class TntWars implements Listener, CommandExecutor {
     private State state = State.WAITING;
     private int timer;
 
+    // ---- Rundenmodus (wie ein Taktik-Shooter): erster Team mit N Rundensiegen gewinnt, Seitenwechsel zur Halbzeit
+    private int phase; // 0 = Vorbereitung, 1 = Kampf, 2 = Rundenende
+    private int round, winsRot, winsBlau;
+    private final Map<UUID, Long> spawnProt = new HashMap<>();
+    int toWin() { return plugin.getConfig().getInt("tntwars.rounds-to-win", 7); }
+    int halftime() { return plugin.getConfig().getInt("tntwars.halftime-after", 6); }
+    int prepSeconds() { return plugin.getConfig().getInt("tntwars.prep-seconds", 15); }
+
     // ---- Testmodus (alleine üben): unendlich Leben, keine Zeit, Ziel-Puppen auf der Gegnerseite
     private boolean testMode;
     private static final String DUMMY_TAG = "tnt_dummy";
@@ -245,13 +253,7 @@ public final class TntWars implements Listener, CommandExecutor {
             }
             case RUNNING -> {
                 if (testMode) { tickTest(); return; }
-                timer--;
-                int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
-                bar.name(Msg.mm("<red><b>Rot</b> ❤ " + red + "</red>  <gray>|</gray>  <blue><b>Blau</b> ❤ " + blue + "</blue>  <gray>| " + timer / 60 + ":" + String.format("%02d", timer % 60)));
-                bar.progress(Math.max(0f, Math.min(1f, timer / (float) matchSeconds())));
-                if (timer % 20 == 0) refillAll();
-                drawBarrier();
-                if (red == 0 || blue == 0 || timer <= 0) end();
+                tickRound();
             }
             default -> {}
         }
@@ -299,18 +301,134 @@ public final class TntWars implements Listener, CommandExecutor {
             Player p = players.get(i);
             Team t = assign.get(p.getUniqueId());
             team.put(p.getUniqueId(), t);
-            lives.put(p.getUniqueId(), maxLives());
             if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
+            p.showBossBar(bar);
+        }
+        state = State.RUNNING;
+        round = 1;
+        winsRot = 0;
+        winsBlau = 0;
+        broadcast("<gold><b>TNT-Wars beginnt!</b></gold> " + players.size() + " Spieler. Wer zuerst <yellow>" + toWin() + " Runden</yellow> gewinnt, gewinnt das Match "
+                + "<gray>(Seitenwechsel nach Runde " + halftime() + ", je " + maxLives() + " Leben pro Runde, keine Zeitbegrenzung).");
+        startRound(true);
+    }
+
+    // ------------------------------------------------------------------ Runden
+
+    private void startRound(boolean rebuild) {
+        if (rebuild) buildArena();
+        lives.clear();
+        spawnProt.clear();
+        for (var en : team.entrySet()) {
+            Player p = Bukkit.getPlayer(en.getKey());
+            if (p == null || !p.getWorld().equals(w) && round > 1) continue;
+            Team t = en.getValue();
+            lives.put(p.getUniqueId(), maxLives());
             p.teleport(spawn(t));
             prepare(p, t);
             p.showBossBar(bar);
-            p.showTitle(Title.title(Msg.mm("<" + t.mm + "><b>TEAM " + t.label.toUpperCase()), Msg.mm("<gray>Spreng die Gegner von ihrer Insel!"),
-                    Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(500))));
+            p.showTitle(Title.title(Msg.mm("<gold><b>RUNDE " + round + "</b>"),
+                    Msg.mm("<" + t.mm + ">Team " + t.label + "</" + t.mm + "> <gray>| <red>" + winsRot + "</red> : <blue>" + winsBlau + "</blue> <gray>| Vorbereitung " + prepSeconds() + "s"),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(3), Duration.ofMillis(500))));
             p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.2f);
         }
-        state = State.RUNNING;
-        timer = matchSeconds();
-        broadcast("<gold><b>TNT-Wars beginnt!</b></gold> " + players.size() + " Spieler, je " + maxLives() + " Leben.");
+        phase = 0;
+        timer = prepSeconds();
+    }
+
+    private void tickRound() {
+        int red = teamLives(Team.ROT), blue = teamLives(Team.BLAU);
+        String score = "<red><b>" + winsRot + "</b></red> <gray>:</gray> <blue><b>" + winsBlau + "</b></blue>";
+        // Team komplett offline/weg -> anderes Team gewinnt das Match
+        boolean redOn = online(Team.ROT), blueOn = online(Team.BLAU);
+        if (phase != 2 && (!redOn || !blueOn)) {
+            if (!redOn && !blueOn) { end(); return; }
+            matchWon(redOn ? Team.ROT : Team.BLAU, "Das andere Team hat das Spiel verlassen.");
+            return;
+        }
+        switch (phase) {
+            case 0 -> {
+                bar.name(Msg.mm("<gold>Runde " + round + "</gold> <gray>| " + score + " <gray>| <yellow>Vorbereitung " + timer + "s <gray>– jetzt Kanonen bauen!"));
+                bar.progress(Math.max(0f, Math.min(1f, timer / (float) prepSeconds())));
+                if (timer <= 3 && timer > 0) for (UUID id : team.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f); }
+                if (--timer <= 0) {
+                    phase = 1;
+                    timer = 0;
+                    for (UUID id : team.keySet()) {
+                        Player p = Bukkit.getPlayer(id);
+                        if (p == null) continue;
+                        p.showTitle(Title.title(Msg.mm("<red><b>FEUER FREI!"), Msg.mm("<gray>Runde " + round), Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(300))));
+                        p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.4f);
+                    }
+                }
+            }
+            case 1 -> {
+                timer++;
+                bar.name(Msg.mm("<gold>Runde " + round + "</gold> <gray>| " + score + " <gray>| <red>Rot ❤ " + red + "</red>  <blue>Blau ❤ " + blue + "</blue> <gray>| " + timer / 60 + ":" + String.format("%02d", timer % 60)));
+                bar.progress(1f);
+                if (timer % 20 == 0) refillAll();
+                if (red == 0 || blue == 0) roundWon(red > 0 ? Team.ROT : Team.BLAU);
+            }
+            default -> {}
+        }
+        drawBarrier();
+    }
+
+    private boolean online(Team t) {
+        for (var e : team.entrySet()) {
+            if (e.getValue() != t) continue;
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p != null && p.getWorld().equals(w)) return true;
+        }
+        return false;
+    }
+
+    private void roundWon(Team t) {
+        phase = 2;
+        if (t == Team.ROT) winsRot++; else winsBlau++;
+        String score = "<red><b>" + winsRot + "</b></red> : <blue><b>" + winsBlau + "</b></blue>";
+        broadcast("<" + t.mm + "><b>Team " + t.label + "</b></" + t.mm + "> gewinnt Runde " + round + "! " + score);
+        for (var e : team.entrySet()) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p == null) continue;
+            boolean won = e.getValue() == t;
+            p.showTitle(Title.title(Msg.mm(won ? "<green><b>RUNDE GEWONNEN" : "<red><b>RUNDE VERLOREN"), Msg.mm(score)));
+            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 0.8f, 1f);
+        }
+        if (winsRot >= toWin() || winsBlau >= toWin()) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> matchWon(t, null), 20L * 3);
+            return;
+        }
+        boolean half = round == halftime();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (state != State.RUNNING || phase != 2) return;
+            if (half) switchSides();
+            round++;
+            if (winsRot == toWin() - 1 && winsBlau == toWin() - 1) broadcast("<light_purple><b>ENTSCHEIDUNGSRUNDE!</b> <gray>Wer diese Runde gewinnt, gewinnt das Match.");
+            startRound(true);
+        }, 20L * 5);
+    }
+
+    /** Halbzeit: Seiten tauschen – alle wechseln Insel und Teamfarbe, der Spielstand wandert mit. */
+    private void switchSides() {
+        for (var e : team.entrySet()) e.setValue(e.getValue() == Team.ROT ? Team.BLAU : Team.ROT);
+        int tmp = winsRot;
+        winsRot = winsBlau;
+        winsBlau = tmp;
+        broadcast("<yellow><b>HALBZEIT – SEITENWECHSEL!</b></yellow> <gray>Ihr spielt jetzt auf der anderen Insel (Teamfarbe getauscht). Stand: <red>" + winsRot + "</red> : <blue>" + winsBlau);
+        for (var e : team.entrySet()) {
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p != null) Msg.send(p, "Du bist jetzt in <" + e.getValue().mm + "><b>Team " + e.getValue().label + "</b>.");
+        }
+    }
+
+    private void matchWon(Team winner, String why) {
+        if (state != State.RUNNING) return;
+        if (why != null) broadcast("<gray>" + why);
+        // Leben so setzen, dass end() den Sieger erkennt
+        lives.clear();
+        for (var e : team.entrySet()) lives.put(e.getKey(), e.getValue() == winner ? 1 : 0);
+        end();
     }
 
     private void prepare(Player p, Team t) {
@@ -411,7 +529,7 @@ public final class TntWars implements Listener, CommandExecutor {
             }
         }
         String res = winner == null ? "<yellow>Unentschieden!" : "<" + winner.mm + "><b>Team " + winner.label + " gewinnt!</b>";
-        Bukkit.broadcast(Msg.mm(Msg.PREFIX + "<red>TNT</red>-<gold>Wars:</gold> " + res + " <gray>(Rot ❤" + red + " : Blau ❤" + blue + ")"));
+        Bukkit.broadcast(Msg.mm(Msg.PREFIX + "<red>TNT</red>-<gold>Wars:</gold> " + res + " <gray>(Runden <red>" + winsRot + "</red> : <blue>" + winsBlau + "</blue>)"));
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             for (UUID id : new ArrayList<>(team.keySet())) {
                 Player p = Bukkit.getPlayer(id);
@@ -557,6 +675,7 @@ public final class TntWars implements Listener, CommandExecutor {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         e.setCancelled(true);
         if (!inMatch(p)) return;
+        if (!testMode && phase != 1) { p.sendActionBar(Msg.mm("<yellow>Erst nach der Vorbereitung!")); return; }
         long now = System.currentTimeMillis();
         if (now - throwCd.getOrDefault(p.getUniqueId(), 0L) < 5000) return;
         throwCd.put(p.getUniqueId(), now);
@@ -572,10 +691,32 @@ public final class TntWars implements Listener, CommandExecutor {
         w.playSound(eye, Sound.ENTITY_TNT_PRIMED, 1f, 1.2f);
     }
 
+    /** Spawn-Plattform: unzerstörbar, kein Zubauen (kein Spawn-Trapping). */
+    boolean inSpawnZone(Location l) {
+        for (Team t : Team.values()) {
+            Location s = spawn(t);
+            double dx = l.getX() - s.getX(), dz = l.getZ() - s.getZ();
+            if (dx * dx + dz * dz <= 3.5 * 3.5 && l.getY() >= FLOOR - 3 && l.getY() <= FLOOR + 4) return true;
+        }
+        return false;
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSpawnProtect(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !p.getWorld().equals(w)) return;
+        Long until = spawnProt.get(p.getUniqueId());
+        if (until != null && until > System.currentTimeMillis() && e.getCause() != EntityDamageEvent.DamageCause.VOID) e.setCancelled(true);
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (!e.getBlock().getWorld().equals(w) || e.getPlayer().hasPermission("gambling.admin") && e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         if (!inMatch(e.getPlayer()) || !inArena(e.getBlock().getLocation())) { e.setCancelled(true); return; }
+        if (inSpawnZone(e.getBlock().getLocation().add(0.5, 0.5, 0.5))) {
+            e.setCancelled(true);
+            e.getPlayer().sendActionBar(Msg.mm("<red>Am Spawn darf nicht gebaut werden."));
+            return;
+        }
         // keine Brücken über die Barriere
         Team t = team.get(e.getPlayer().getUniqueId());
         if (t != null && e.getBlock().getZ() * t.side - (t.side < 0 ? 1 : 0) < LIMIT) { // Rot: Blockkante z+1 zählt
@@ -615,7 +756,8 @@ public final class TntWars implements Listener, CommandExecutor {
     public void onExplode(EntityExplodeEvent e) {
         if (!e.getEntity().getWorld().equals(w)) return;
         e.setYield(0f); // keine Drops
-        e.blockList().removeIf(b -> !inArena(b.getLocation()));
+        if (!testMode && state == State.RUNNING && phase != 1) { e.setCancelled(true); return; } // Vorbereitung: nichts explodiert
+        e.blockList().removeIf(b -> !inArena(b.getLocation()) || inSpawnZone(b.getLocation()));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -679,7 +821,7 @@ public final class TntWars implements Listener, CommandExecutor {
         String how = p.getLastDamageCause() != null && p.getLastDamageCause().getCause() == EntityDamageEvent.DamageCause.VOID
                 || p.getLocation().getY() < FLOOR - 15 ? "ist in den Abgrund gestürzt" : "wurde weggesprengt";
         broadcast("<" + t.mm + ">" + p.getName() + "</" + t.mm + "> " + how + (killer != null && killer != p ? " <gray>(von " + killer.getName() + ")" : "")
-                + " <gray>– " + (testMode ? "Testmodus, weiter geht's" : left > 0 ? left + " Leben übrig" : "<red>raus!"));
+                + " <gray>– " + (testMode ? "Testmodus, weiter geht's" : left > 0 ? left + " Leben übrig" : "<red>raus für diese Runde!"));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -690,13 +832,17 @@ public final class TntWars implements Listener, CommandExecutor {
         if (!p.getWorld().equals(w) && !(e.getRespawnLocation().getWorld().equals(w))) return;
         if (lives.getOrDefault(p.getUniqueId(), 0) > 0 && state == State.RUNNING) {
             e.setRespawnLocation(spawn(t));
-            plugin.getServer().getScheduler().runTask(plugin, () -> prepare(p, t));
+            spawnProt.put(p.getUniqueId(), System.currentTimeMillis() + 3000);
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                prepare(p, t);
+                p.sendActionBar(Msg.mm("<green>3 Sekunden Spawnschutz"));
+            });
         } else {
             e.setRespawnLocation(spectator());
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 p.getInventory().clear();
                 p.setGameMode(GameMode.SPECTATOR);
-                Msg.send(p, "Du bist raus – schau noch zu oder geh mit <yellow>/lobby</yellow>.");
+                Msg.send(p, "Du bist raus für diese Runde – nächste Runde geht's weiter.");
             });
         }
     }

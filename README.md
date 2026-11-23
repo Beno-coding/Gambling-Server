@@ -85,6 +85,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 | `/bw` | Bedwars-Menü: Solo, Duo, 3er, 4er (nur so viele Inseln wie Teams), Testmodus, Statistik |
 | `/bw stats [spieler]` / `/bw top` | Bedwars-Statistik (Siege, Kills, finale Kills, Betten, K/D) und Bestenliste |
 | `/tnt join [rot\|blau]` / `/tnt team` | TNT-Wars: Team wählen, Mauer in der Mitte wegsprengen, Kanonen bauen (Dispenser, Kolben, Observer …), Gegner wegsprengen. Abgebaute Blöcke landen im Inventar |
+| TNT-Wars-Rundenmodus | Unbegrenzte Rundenzeit, jede Runde frische Arena + 15 s Vorbereitung (Kanonen bauen, noch nichts explodiert). Erstes Team mit **7 Rundensiegen** gewinnt (12 Runden, Seitenwechsel nach Runde 6, bei 6:6 Entscheidungsrunde). Spawn-Plattform unzerstörbar, 3 s Spawnschutz – kein Spawn-Trapping. |
 | `/tnt test [rot\|blau]` | TNT-Wars-Testmodus alleine: Ziel-Puppen auf der Gegnerseite, unendlich Leben, keine Zeit – Ende mit `/tnt stop` |
 | `/spleef [join\|leave]` | Spleef-Arena (Letzter auf dem Feld gewinnt den Pott) |
 | `/lotto [kaufen <anzahl>]` | Wochen-Lotterie, Ziehung sonntags 20 Uhr |
