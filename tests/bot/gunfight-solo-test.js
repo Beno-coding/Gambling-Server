@@ -43,13 +43,16 @@ const N = 'Schuetze';
     ok(/slowness/.test(rcon(`data get entity ${N} active_effects`)), 'F = Zoomen an');
     swap(); await sleep(400);
     ok(!/slowness/.test(rcon(`data get entity ${N} active_effects`)), 'F nochmal = Zoomen aus');
-    let maxPitch = pitch0;
+    let maxPitch = pitch0, rotUp = 0, rotDown = 0, rotPos = 0;
+    a._client.on('player_rotation', d => { if (d.relativePitch) { if (d.pitch < 0) rotUp += d.pitch; else rotDown += d.pitch; } });
+    a._client.on('position', () => rotPos++);
     a.activateItem();
     for (let i = 0; i < 7; i++) { await sleep(100); maxPitch = Math.max(maxPitch, a.entity.pitch); }
     a.deactivateItem(); await sleep(300);
     ok(maxPitch - pitch0 > 0.02, 'Rückstoß hebt die Kamera (' + ((maxPitch - pitch0) * 180 / Math.PI).toFixed(1) + '°)');
     await sleep(1200);
-    ok(Math.abs(a.entity.pitch - pitch0) < Math.abs(maxPitch - pitch0) * 0.5, 'Kamera erholt sich nach dem Schießen');
+    ok(rotUp < -1 && Math.abs(rotUp + rotDown) < 0.01, 'Rückstoß relativ (hoch ' + rotUp.toFixed(1) + '°, zurück ' + rotDown.toFixed(1) + '°)');
+    ok(rotPos === 0, 'Kein Positions-Reset beim Schießen (kein Maus-Ruckeln)');
     const name = rcon(`execute as ${N} at @s run data get entity @e[tag=gf_dummy,sort=nearest,limit=1] CustomName`);
     const killed = count('@e[tag=gf_dummy]') < before;
     ok(killed || !/Ziel", "?100|\b100\b/.test(name.replace(/.*=>/, '')), 'Treffer auf Ziel-Puppe (' + (killed ? 'umgefallen' : name.replace(/.*=>/, '').slice(0, 120)) + ')');

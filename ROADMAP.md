@@ -193,6 +193,10 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Kamera-Rückstoß mit Erholung, Mündungsfeuer, Ziehzeit, Nachlade-/Zieh-Anzeige am Item, Laufgeschwindigkeit je Waffe, Schadensabfall, Zielen mit Gewehr
 - Bombe als 3D-Modell statt TNT-Block
 
+## ✅ Iteration 32 – Flüssiger Rückstoß, Zoom
+- Rückstoß über relatives Dreh-Paket (wie /rotate ~ ~) statt Teleport: kein Maus-Ruckeln mehr
+- Waffenmodelle zeigen nach vorne; Zoomen mit F (Scharfschützengewehr mit Zielfernrohr-Einblendung)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

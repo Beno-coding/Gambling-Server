@@ -6,9 +6,7 @@ import de.gambling.core.util.Items;
 import de.gambling.core.util.Msg;
 import de.gambling.core.world.VoidGenerator;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.attribute.AttributeModifier;
-import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
@@ -377,16 +375,39 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ Kamera-Rückstoß, Laufgeschwindigkeit
 
-    private static final TeleportFlag[] KEEP = {TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z, TeleportFlag.Relative.YAW,
-            TeleportFlag.Relative.PITCH, TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
-            TeleportFlag.Relative.VELOCITY_ROTATION};
+    // Relatives Dreh-Paket (wie /rotate ~ ~): der Client addiert den Rückstoß auf seine aktuelle Mausposition,
+    // nichts wird zurückgesetzt -> kein Ruckeln. Fallback: setRotation.
+    private static java.lang.reflect.Constructor<?> rotPacket;
+    private static java.lang.reflect.Method getHandle, send;
+    private static java.lang.reflect.Field connection;
+    private static boolean rotFailed;
 
-    /** Blickrichtung weich verschieben (relativ, Bewegung bleibt erhalten). */
+    private static boolean sendRelativeRotation(Player p, float dyaw, float dpitch) {
+        if (rotFailed) return false;
+        try {
+            if (rotPacket == null) {
+                Class<?> pk = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket");
+                rotPacket = pk.getConstructor(float.class, boolean.class, float.class, boolean.class);
+                getHandle = p.getClass().getMethod("getHandle");
+                Object h = getHandle.invoke(p);
+                connection = h.getClass().getField("connection");
+                Object conn = connection.get(h);
+                send = conn.getClass().getMethod("send", Class.forName("net.minecraft.network.protocol.Packet"));
+            }
+            Object conn = connection.get(getHandle.invoke(p));
+            send.invoke(conn, rotPacket.newInstance(dyaw, true, dpitch, true));
+            return true;
+        } catch (Throwable t) {
+            rotFailed = true;
+            return false;
+        }
+    }
+
+    /** Blickrichtung weich verschieben (relativ). */
     private void rotate(Player p, double dyaw, double dpitch) {
+        if (sendRelativeRotation(p, (float) dyaw, (float) dpitch)) return;
         Location l = p.getLocation();
-        l.setYaw((float) (l.getYaw() + dyaw));
-        l.setPitch((float) Math.max(-90, Math.min(90, l.getPitch() + dpitch)));
-        p.teleport(l, PlayerTeleportEvent.TeleportCause.PLUGIN, KEEP);
+        p.setRotation((float) (l.getYaw() + dyaw), (float) Math.max(-90, Math.min(90, l.getPitch() + dpitch)));
     }
 
     private NamespacedKey speedKey() { return new NamespacedKey(plugin, "gf_speed"); }
