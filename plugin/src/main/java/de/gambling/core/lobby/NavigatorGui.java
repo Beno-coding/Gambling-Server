@@ -39,9 +39,9 @@ public final class NavigatorGui extends Gui {
             viewer.performCommand(e.isShiftClick() ? "tnt test" : e.isRightClick() ? "tnt team" : "tnt join");
         });
         set(2, Items.glow(Items.of(Material.CROSSBOW, "<gold><b>Gunfight</b>", "Taktik-Shooter auf der Map " + GfMap.NAME + ":",
-                "Bombe legen oder entschärfen, Waffen kaufen,", "bis 7 Rundensiege, Seitenwechsel zur Halbzeit.", "<yellow>Linksklick = anmelden • Rechtsklick = Testmodus")), e -> {
+                "Bombe legen oder entschärfen, Waffen kaufen,", "bis 7 Rundensiege, Seitenwechsel zur Halbzeit.", "<yellow>Linksklick = anmelden • Rechtsklick = Testmodus", "<yellow>Shift-Klick = Deathmatch (jeder gegen jeden)")), e -> {
             viewer.closeInventory();
-            viewer.performCommand(e.isRightClick() ? "gf test" : "gf join");
+            viewer.performCommand(e.isShiftClick() ? "gf dm" : e.isRightClick() ? "gf test" : "gf join");
         });
         set(0, Items.glow(Items.of(Material.RED_BED, "<aqua><b>Bedwars</b>", "Schütz dein Bett, zerstör die anderen!",
                 "Solo, Duo, 3er & 4er – nur so viele Inseln wie Teams.", "Shop, Team-Verbesserungen, Fallen, Statistik", "<yellow>Klick = Modus wählen")), e -> {

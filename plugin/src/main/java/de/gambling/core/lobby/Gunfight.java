@@ -54,7 +54,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     static String variant = "";
     static final String[] VARIANTS = {"", "_v1", "_v2", "_v3"};
     static final int FLOOR = GfMap.FLOOR;
-    static final String T_KNIFE = "gf_knife", T_SPIKE = "gf_spike", T_SMOKE = "gf_smoke", T_FLASH = "gf_flash", T_SHOP = "gf_shop";
+    static final String T_KNIFE = "gf_knife", T_SPIKE = "gf_spike", T_SMOKE = "gf_smoke", T_FLASH = "gf_flash", T_SHOP = "gf_shop",
+            T_HE = "gf_he", T_MOLLY = "gf_molly";
     static final int PLANT_TICKS = 80, DEFUSE_TICKS = 140, MAX_CREDITS = 9000;
 
     enum Team {
@@ -89,7 +90,10 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         long equipUntil, lastShotTick;
         double recoil;
         int lastSlot = -1;
-        boolean zoomed;
+        boolean zoomed, kit;
+        Location lastStep;
+        int hes, mollies, assists, mvps, roundKills;
+        final Map<UUID, Double> dmgBy = new HashMap<>();
     }
 
     private final GamblingCore plugin;
@@ -107,6 +111,12 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private long ticks;
     private Team attackers = Team.ROT;
     private boolean testMode;
+    // Deathmatch (jeder gegen jeden)
+    private boolean dm, dmQueued;
+    // Fallengelassene Waffen: Item-Entity -> Munition
+    private final Map<UUID, int[]> dropAmmo = new HashMap<>();
+    // Aktive Rauchwolken (für "Rauch löscht Feuer")
+    private final List<Location> activeSmokes = new ArrayList<>();
     // Bombe
     private UUID spikeCarrier;
     private Item spikeDrop;
@@ -115,7 +125,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private ItemDisplay spikeDisplay;
     private char plantedSite;
     private int defuseProgress, defuseSaved;
-    private UUID planter;
+    private UUID planter, lastDefuser;
     // Testmodus: Ziel-Puppen
     private final Map<UUID, Double> dummyHp = new HashMap<>();
     private final List<Location> dummySpots = new ArrayList<>();
@@ -194,9 +204,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 if (queue.size() < 2) { state = State.WAITING; return; }
                 for (UUID id : queue) {
                     Player p = Bukkit.getPlayer(id);
-                    if (p != null) p.sendActionBar(Msg.mm("<gold>Gunfight</gold> startet in <white>" + timer + "s</white> – " + queue.size() + " Spieler"));
+                    if (p != null) p.sendActionBar(Msg.mm("<gold>Gunfight" + (dmQueued ? " Deathmatch" : "") + "</gold> startet in <white>" + timer + "s</white> – " + queue.size() + " Spieler"));
                 }
-                if (--timer <= 0) start();
+                if (--timer <= 0) { if (dmQueued) startDm(); else start(); }
             }
             case RUNNING -> secondTick();
             default -> {}
@@ -257,6 +267,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private void nextRound() {
         round++;
         clearSpike();
+        clearDrops();
         phase = testMode ? Phase.ROUND : Phase.BUY;
         timer = testMode ? 0 : buySeconds();
         List<int[]> aSpawns = GfMap.cells('a'), dSpawns = GfMap.cells('d');
@@ -269,6 +280,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             s.spray = 0;
             s.reloading = null;
             s.plant = 0;
+            s.roundKills = 0;
+            s.dmgBy.clear();
             boolean att = e.getValue() == attackers;
             if (att) atk.add(p.getUniqueId());
             int[] cell = (att ? aSpawns : dSpawns).get(rnd.nextInt((att ? aSpawns : dSpawns).size()));
@@ -311,6 +324,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         s.lastSlot = -1;
         s.recoil = 0;
         s.zoomed = false;
+        p.setPose(Pose.STANDING, true); // Schleichen macht nur langsamer, nicht kleiner
         refreshInventory(p, s, t);
     }
 
@@ -327,7 +341,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (s.smokes > 0) inv.setItem(3, smokeItem(s.smokes));
         if (s.flashes > 0) inv.setItem(4, flashItem(s.flashes));
         if (hadSpike) inv.setItem(5, spikeItem());
-        if (phase == Phase.BUY || testMode) inv.setItem(8, Items.tagged(Items.glow(Items.of(Material.EMERALD, "<green><b>Kaufmenü</b>", "Rechtsklick – nur in der Kaufphase")), T_SHOP));
+        if (s.hes > 0) inv.setItem(6, grenade(T_HE, "<red><b>Sprenggranate</b>", "Werfen – explodiert nach 1,5 s", "minecraft:fire_charge"));
+        if (s.mollies > 0) inv.setItem(7, grenade(T_MOLLY, "<gold><b>Brandgranate</b>", "Werfen – 7 s Feuerfläche, Rauch löscht sie", "minecraft:blaze_powder"));
+        if (phase == Phase.BUY || testMode || dm) inv.setItem(8, Items.tagged(Items.glow(Items.of(Material.EMERALD, "<green><b>Kaufmenü</b>", "Rechtsklick – nur in der Kaufphase")), T_SHOP));
         inv.setChestplate(leather(Material.LEATHER_CHESTPLATE, t.color));
         inv.setHelmet(leather(Material.LEATHER_HELMET, t.color));
         inv.setHeldItemSlot(s.primary != null ? 0 : 1);
@@ -336,6 +352,12 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private static ItemStack leather(Material m, Color c) {
         ItemStack it = new ItemStack(m);
         it.editMeta(meta -> { if (meta instanceof LeatherArmorMeta lm) lm.setColor(c); meta.setUnbreakable(true); });
+        return it;
+    }
+
+    private static ItemStack grenade(String tag, String name, String lore, String model) {
+        ItemStack it = Items.tagged(Items.of(Material.SNOWBALL, name, lore), tag);
+        it.setData(DataComponentTypes.ITEM_MODEL, Key.key(model));
         return it;
     }
 
@@ -438,7 +460,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private void secondTick() {
+        for (Player v : w.getPlayers()) nametags(v);
         if (testMode) { testTick(); return; }
+        if (dm) { dmTick(); return; }
         // Team weg -> Match vorbei
         boolean r = online(Team.ROT), b = online(Team.BLAU);
         if (phase != Phase.POST && (!r || !b)) {
@@ -495,7 +519,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private void checkElimination() {
-        if (state != State.RUNNING || testMode || phase == Phase.POST || phase == Phase.BUY) return;
+        if (state != State.RUNNING || testMode || dm || phase == Phase.POST || phase == Phase.BUY) return;
         int att = aliveCount(attackers), def = aliveCount(attackers.other());
         if (def == 0) roundWon(attackers, "Alle Verteidiger ausgeschaltet");
         else if (att == 0 && phase == Phase.ROUND) roundWon(attackers.other(), "Alle Angreifer ausgeschaltet");
@@ -522,6 +546,22 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         }
         broadcast(winner.tag() + " <white>gewinnt Runde " + round + "</white> <gray>(" + why + ") – " + score());
         if (spikeHolo != null) spikeHolo.text(Msg.mm("<gray>Runde vorbei"));
+        // MVP der Runde: Entschärfer/Leger der Bombe, sonst meiste Kills im Siegerteam
+        UUID mvp = null;
+        if (why.contains("entschärft") && lastDefuser != null) mvp = lastDefuser;
+        else if (why.contains("explodiert") && planter != null) mvp = planter;
+        else {
+            int best = 0;
+            for (var e : team.entrySet()) {
+                PS s = ps.get(e.getKey());
+                if (e.getValue() == winner && s != null && s.roundKills > best) { best = s.roundKills; mvp = e.getKey(); }
+            }
+        }
+        if (mvp != null && ps.containsKey(mvp)) {
+            PS ms = ps.get(mvp);
+            ms.mvps++;
+            broadcast("<gold>★ MVP der Runde:</gold> <white>" + Bukkit.getOfflinePlayer(mvp).getName() + "</white> <gray>(" + ms.roundKills + " Kills)");
+        }
     }
 
     private void afterRound() {
@@ -534,6 +574,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 s.shield = 0;
                 s.smokes = 0;
                 s.flashes = 0;
+                s.hes = 0;
+                s.mollies = 0;
+                s.kit = false;
             } else {
                 Player p = Bukkit.getPlayer(e.getKey());
                 if (p != null) s.shield = Math.min(s.shield, (int) Math.round(p.getAbsorptionAmount() * 5));
@@ -552,6 +595,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 s.shield = 0;
                 s.smokes = 0;
                 s.flashes = 0;
+                s.hes = 0;
+                s.mollies = 0;
+                s.kit = false;
             }
             lossStreak.put(Team.ROT, 0);
             lossStreak.put(Team.BLAU, 0);
@@ -626,6 +672,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     /** Sidebar (über HudManager). */
     public List<String> sidebar(Player p) {
         if (w == null || !p.getWorld().equals(w) || state != State.RUNNING && state != State.ENDING) return null;
+        if (dm) return dmSidebar(p);
         List<String> l = new ArrayList<>();
         l.add("<gold>Gunfight <dark_gray>• <yellow>" + GfMap.NAME);
         l.add(" ");
@@ -638,9 +685,10 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         l.add("   ");
         PS s = ps.get(p.getUniqueId());
         if (s != null) {
-            l.add("<gray>Credits: <gold>" + s.credits);
-            l.add("<gray>Kills: <white>" + s.kills + " <gray>Tode: <white>" + s.deaths);
+            l.add("<gray>Credits: <gold>" + s.credits + (s.kit ? " <aqua>✂" : ""));
+            l.add("<gray>K/A/T: <white>" + s.kills + "/" + s.assists + "/" + s.deaths + (s.mvps > 0 ? " <gold>★" + s.mvps : ""));
         }
+        l.add("<gray>Ort: <yellow>" + GfMap.zone(p.getX(), p.getZ()));
         return l;
     }
 
@@ -718,6 +766,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private void defused(Player p) {
+        lastDefuser = p.getUniqueId();
         Location c = spikeLoc.clone().add(0.5, 0.5, 0.5);
         sfx(c, "gambling:gun.defuse", Sound.BLOCK_BEACON_DEACTIVATE, 2f, 1f);
         w.spawnParticle(Particle.HAPPY_VILLAGER, c, 40, 1, 1, 1, 0);
@@ -764,6 +813,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 if (s.spray > 0 && ticks % 2 == 0) s.spray--;
             }
             plantDefuse(p, s, hand);
+            footsteps(p, s);
             if (ticks % 5 == 0) hud(p, s, wpn);
             if (s.zoomed && wpn != null) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, wpn.zoom(), false, false, false));
         }
@@ -781,6 +831,51 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         // Liegende Bombe leuchtet
         if (spikeDrop != null && spikeDrop.isValid() && ticks % 10 == 0)
             w.spawnParticle(Particle.DUST, spikeDrop.getLocation().add(0, 0.5, 0), 4, 0.2, 0.3, 0.2, 0, new Particle.DustOptions(Color.RED, 1f));
+    }
+
+    /** Schritte: gut hörbar beim Laufen, lautlos beim Schleichen. */
+    private void footsteps(Player p, PS s) {
+        Location l = p.getLocation();
+        if (!p.isOnGround() || p.isSneaking()) { s.lastStep = l; return; }
+        if (s.lastStep == null || !s.lastStep.getWorld().equals(l.getWorld())) { s.lastStep = l; return; }
+        double dx = l.getX() - s.lastStep.getX(), dz = l.getZ() - s.lastStep.getZ();
+        if (dx * dx + dz * dz < 1.7 * 1.7) return;
+        s.lastStep = l;
+        Sound step = l.getBlock().getRelative(0, -1, 0).getBlockSoundGroup().getStepSound();
+        for (Player o : w.getPlayers()) {
+            if (o == p || o.getLocation().distanceSquared(l) > 22 * 22) continue;
+            o.playSound(l, step, SoundCategory.PLAYERS, 1.4f, 0.85f + rnd.nextFloat() * 0.2f);
+        }
+    }
+
+    /** Namensschilder: Gegner sehen deinen Namen nicht (Deathmatch: niemand). */
+    private void nametags(Player viewer) {
+        org.bukkit.scoreboard.Scoreboard sb = viewer.getScoreboard();
+        for (Team t : Team.values()) {
+            org.bukkit.scoreboard.Team st = sb.getTeam("gf_" + t.name());
+            if (st == null) {
+                st = sb.registerNewTeam("gf_" + t.name());
+                st.color(net.kyori.adventure.text.format.NamedTextColor.NAMES.valueOr(t.mm, net.kyori.adventure.text.format.NamedTextColor.WHITE));
+                st.setAllowFriendlyFire(false);
+                st.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE, org.bukkit.scoreboard.Team.OptionStatus.FOR_OTHER_TEAMS);
+            }
+            st.setOption(org.bukkit.scoreboard.Team.Option.NAME_TAG_VISIBILITY,
+                    dm ? org.bukkit.scoreboard.Team.OptionStatus.NEVER : org.bukkit.scoreboard.Team.OptionStatus.FOR_OTHER_TEAMS);
+            for (var e : team.entrySet()) {
+                if (e.getValue() != t) continue;
+                String n = Bukkit.getOfflinePlayer(e.getKey()).getName();
+                if (n != null && !st.hasEntry(n)) st.addEntry(n);
+            }
+        }
+    }
+
+    private void clearNametags(Player p) {
+        org.bukkit.scoreboard.Scoreboard sb = p.getScoreboard();
+        for (Team t : Team.values()) {
+            org.bukkit.scoreboard.Team st = sb.getTeam("gf_" + t.name());
+            if (st != null) st.unregister();
+        }
+        if (p.hasFixedPose()) p.setPose(Pose.STANDING, false);
     }
 
     private void hud(Player p, PS s, GfWeapon wpn) {
@@ -855,18 +950,28 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         w.spawnParticle(Particle.SMOKE, muzzle, 1, 0.02, 0.02, 0.02, 0.01);
         for (int i = 0; i < wpn.pellets; i++) {
             Vector dir = base.clone().add(new Vector(rnd.nextGaussian() * spread, rnd.nextGaussian() * spread, rnd.nextGaussian() * spread)).normalize();
-            RayTraceResult r = w.rayTrace(eye, dir, wpn.range, FluidCollisionMode.NEVER, true, 0.05, e -> isTarget(e, p));
-            double dist = r == null ? wpn.range : r.getHitPosition().distance(eye.toVector());
-            // Leuchtspur
+            Location from = eye.clone();
+            double left = wpn.range, travelled = 0, mult = 1;
             Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(255, 220, 120), 0.45f);
-            for (double d = 1.2; d < dist; d += (wpn.pellets > 1 ? 1.5 : 0.9))
-                w.spawnParticle(Particle.DUST, eye.clone().add(dir.clone().multiply(d)), 1, 0, 0, 0, 0, dust);
-            if (r == null) continue;
-            if (r.getHitEntity() != null) hit(p, r.getHitEntity(), r.getHitPosition(), wpn, dist);
-            else if (r.getHitBlock() != null) {
+            // Bis zu 2x durch Kisten/Fässer schießen (Wallbang), Wände stoppen die Kugel
+            for (int pen = 0; pen < 3 && left > 0; pen++) {
+                RayTraceResult r = w.rayTrace(from, dir, left, FluidCollisionMode.NEVER, true, 0.05, e -> isTarget(e, p));
+                double seg = r == null ? left : r.getHitPosition().distance(from.toVector());
+                for (double d = (pen == 0 ? 1.2 : 0.2); d < seg; d += (wpn.pellets > 1 ? 1.5 : 0.9))
+                    w.spawnParticle(Particle.DUST, from.clone().add(dir.clone().multiply(d)), 1, 0, 0, 0, 0, dust);
+                if (r == null) break;
+                travelled += seg;
+                if (r.getHitEntity() != null) { hit(p, r.getHitEntity(), r.getHitPosition(), wpn, travelled, mult); break; }
+                if (r.getHitBlock() == null) break;
                 Location hp = r.getHitPosition().toLocation(w);
                 w.spawnParticle(Particle.BLOCK, hp, 4, 0.05, 0.05, 0.05, 0, r.getHitBlock().getBlockData());
                 if (i == 0) w.playSound(hp, Sound.BLOCK_STONE_HIT, 0.5f, 1.4f);
+                Material m = r.getHitBlock().getType();
+                if (m != Material.BARREL && m != Material.STRIPPED_SPRUCE_WOOD || wpn.pellets > 1) break;
+                mult *= 0.5; // durch die Kiste: halber Schaden
+                from = hp.clone().add(dir.clone().multiply(2.2));
+                left -= seg + 2.2;
+                travelled += 2.2;
             }
         }
         // Rückstoß: Kamera springt hoch (bei Automatik steigend, nach dem Loslassen kommt sie zurück)
@@ -879,15 +984,15 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     private boolean isTarget(Entity e, Player shooter) {
         if (e == shooter) return false;
-        if (e instanceof Player v) return alive(v) && team.get(v.getUniqueId()) != team.get(shooter.getUniqueId());
+        if (e instanceof Player v) return alive(v) && (dm || team.get(v.getUniqueId()) != team.get(shooter.getUniqueId()));
         return dummyHp.containsKey(e.getUniqueId());
     }
 
-    private void hit(Player shooter, Entity target, Vector pos, GfWeapon wpn, double dist) {
+    private void hit(Player shooter, Entity target, Vector pos, GfWeapon wpn, double dist, double mult) {
         double eyeY = target instanceof LivingEntity le ? le.getEyeLocation().getY() : target.getLocation().getY() + 1.6;
         boolean head = pos.getY() >= eyeY - 0.32;
         boolean legs = pos.getY() < target.getLocation().getY() + 0.75;
-        double dmg = wpn.damageAt(head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body, dist);
+        double dmg = wpn.damageAt(head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body, dist) * mult;
         if (head) sfxTo(shooter, "gambling:gun.headshot", Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
         else sfxTo(shooter, "gambling:gun.hit", Sound.ENTITY_ARROW_HIT_PLAYER, 0.7f, 1f);
         w.spawnParticle(Particle.DAMAGE_INDICATOR, pos.toLocation(w), head ? 4 : 2, 0.1, 0.1, 0.1, 0);
@@ -898,6 +1003,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     /** Schaden in HP (100 HP = 20 Lebenspunkte), Schild (Absorption) zuerst. */
     void damage(Player v, double hp, Player by, String weapon, boolean head) {
         PS s = ps(v);
+        if (by != null) s.dmgBy.merge(by.getUniqueId(), Math.min(hp, (v.getHealth() + v.getAbsorptionAmount()) * 5), Double::sum);
         s.lastHit = by == null ? null : by.getUniqueId();
         s.lastHitAt = System.currentTimeMillis();
         s.lastWeapon = weapon;
@@ -913,6 +1019,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         boolean still = s.lastPos != null && s.lastPos.getWorld().equals(now.getWorld()) && s.lastPos.distanceSquared(now) < 0.0025;
         s.lastPos = now.clone();
         // Legen
+        if (dm) return;
         if ((phase == Phase.ROUND) && isAttacker(p) && T_SPIKE.equals(Items.tag(hand)) && p.isSneaking() && still) {
             char c = GfMap.cellOf(p.getX(), p.getZ());
             if (c == 'A' || c == 'B') {
@@ -926,7 +1033,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (phase == Phase.PLANTED && !isAttacker(p) && spikeLoc != null && p.isSneaking() && still
                 && p.getLocation().distanceSquared(spikeLoc.clone().add(0.5, 0, 0.5)) < 2.5 * 2.5) {
             if (defuseProgress % 20 == 0) w.playSound(spikeLoc, Sound.BLOCK_NOTE_BLOCK_COW_BELL, 1f, 1.2f);
-            defuseProgress++;
+            defuseProgress += s.kit ? 2 : 1; // Entschärfer-Set: doppelt so schnell
             if (defuseProgress >= DEFUSE_TICKS / 2) defuseSaved = DEFUSE_TICKS / 2; // halb entschärft bleibt
             p.sendActionBar(Msg.mm("<aqua>Entschärfen <white>" + (defuseProgress * 100 / DEFUSE_TICKS) + " %"));
             if (defuseProgress >= DEFUSE_TICKS) defused(p);
@@ -1010,7 +1117,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     // ------------------------------------------------------------------ Kaufmenü
 
     private boolean canBuy(Player p) {
-        if (testMode) return true;
+        if (testMode || dm) return true;
         if (phase != Phase.BUY) return false;
         char c = GfMap.cellOf(p.getX(), p.getZ());
         return c == (isAttacker(p) ? 'a' : 'd');
@@ -1054,7 +1161,26 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             refreshInventory(p, s, team.get(p.getUniqueId()));
             openShop(p);
         });
-        g.set(31, Items.of(Material.GOLD_INGOT, "<gold><b>" + s.credits + " Credits</b>", "Sieg +3000 • Niederlage +1900 (+500/Serie)", "Kill +200 • Bombe legen +300"));
+        g.set(24, Items.of(Material.FIRE_CHARGE, "<red><b>Sprenggranate</b>", "300 Credits (max. 1)", "Bis 90 Schaden im Umkreis"), e -> {
+            if (!canBuy(p) || s.hes >= 1 || !pay(p, s, 300)) return;
+            s.hes++;
+            refreshInventory(p, s, team.get(p.getUniqueId()));
+            openShop(p);
+        });
+        g.set(25, Items.of(Material.BLAZE_POWDER, "<gold><b>Brandgranate</b>", "400 Credits (max. 1)", "7 s Feuerfläche – Rauch löscht sie"), e -> {
+            if (!canBuy(p) || s.mollies >= 1 || !pay(p, s, 400)) return;
+            s.mollies++;
+            refreshInventory(p, s, team.get(p.getUniqueId()));
+            openShop(p);
+        });
+        if (!isAttacker(p) && !dm)
+            g.set(21, Items.of(Material.SHEARS, "<aqua><b>Entschärfer-Set</b>", s.kit ? "<green>Hast du" : "<yellow>400 Credits", "Bombe doppelt so schnell entschärfen"), e -> {
+                if (!canBuy(p) || s.kit || !pay(p, s, 400)) return;
+                s.kit = true;
+                openShop(p);
+            });
+        g.set(31, Items.of(Material.GOLD_INGOT, "<gold><b>" + s.credits + " Credits</b>", "Sieg +3000 • Niederlage +1900 (+500/Serie)",
+                "Kill: Messer +1500 • Schrot +900 • MP +600", "Pistole/Gewehr +300 • Scharfschütze +100", "Bombe legen +300"));
         g.fill(Items.filler());
         g.open(p);
     }
@@ -1068,6 +1194,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private boolean pay(Player p, PS s, int price) {
+        if (dm || testMode) { p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.3f); return true; }
         if (s.credits < price) {
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
             Msg.send(p, "<red>Zu wenig Credits (" + s.credits + "/" + price + ").");
@@ -1101,7 +1228,13 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         String tag = Items.tag(sb.getItem());
         if (!alive(p) || phase == Phase.BUY && !testMode) { e.setCancelled(true); return; }
         PS s = ps(p);
-        if (T_SMOKE.equals(tag)) s.smokes = Math.max(0, s.smokes - 1);
+        if (T_HE.equals(tag)) {
+            s.hes = Math.max(0, s.hes - 1);
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (sb.isValid()) { explodeHe(sb.getLocation(), p); sb.remove(); } }, 30L);
+        } else if (T_MOLLY.equals(tag)) {
+            s.mollies = Math.max(0, s.mollies - 1);
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (sb.isValid()) { fire(sb.getLocation(), p); sb.remove(); } }, 50L);
+        } else if (T_SMOKE.equals(tag)) s.smokes = Math.max(0, s.smokes - 1);
         else if (T_FLASH.equals(tag)) {
             s.flashes = Math.max(0, s.flashes - 1);
             // Blendgranate zündet nach 0,9 s, auch in der Luft
@@ -1114,14 +1247,29 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!e.getEntity().getWorld().equals(w) || !(e.getEntity() instanceof Snowball sb)) return;
         String tag = Items.tag(sb.getItem());
         Location l = sb.getLocation();
+        Player thrower = sb.getShooter() instanceof Player tp ? tp : null;
         if (T_SMOKE.equals(tag)) smoke(l);
         else if (T_FLASH.equals(tag)) flash(l);
+        else if (T_HE.equals(tag)) {
+            // Sprenggranate rollt als Gegenstand weiter und zündet nach insgesamt 1,5 s
+            Item g = w.dropItem(l.clone().add(0, 0.15, 0), sb.getItem());
+            g.setPickupDelay(Integer.MAX_VALUE);
+            g.setCanMobPickup(false);
+            g.addScoreboardTag("gf_nade");
+            g.setVelocity(sb.getVelocity().multiply(0.25).setY(0.12));
+            long left = Math.max(1, 30 - sb.getTicksLived());
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (g.isValid()) { explodeHe(g.getLocation().add(0, 0.3, 0), thrower); g.remove(); } }, left);
+            sb.remove();
+            e.setCancelled(true);
+            return;        } else if (T_MOLLY.equals(tag)) fire(l, thrower);
         if (e.getHitEntity() != null) e.setCancelled(true);
     }
 
     private void smoke(Location at) {
         Location c = at.clone();
         if (c.getY() < FLOOR + 1) c.setY(FLOOR + 1);
+        activeSmokes.add(c);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> activeSmokes.remove(c), 300L);
         w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1.2f, 0.6f);
         new BukkitRunnable() {
             int t = 0;
@@ -1157,6 +1305,56 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         }
     }
 
+    private void explodeHe(Location at, Player by) {
+        w.spawnParticle(Particle.EXPLOSION, at, 3, 0.5, 0.3, 0.5, 0);
+        w.spawnParticle(Particle.SMOKE, at, 40, 1, 0.5, 1, 0.05);
+        w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 2.5f, 1.1f);
+        for (Player p : w.getPlayers()) {
+            if (!alive(p)) continue;
+            if (by != null && p != by && !dm && team.get(p.getUniqueId()) == team.get(by.getUniqueId())) continue;
+            Location c = p.getLocation().add(0, 1, 0);
+            double d = c.distance(at);
+            if (d > 6) continue;
+            Vector to = c.toVector().subtract(at.toVector());
+            if (d > 0.5 && w.rayTraceBlocks(at, to.clone().normalize(), d, FluidCollisionMode.NEVER, true) != null) continue;
+            double dmg = 90 * (1 - d / 6) * (p == by ? 0.5 : 1);
+            if (dmg > 1) damage(p, dmg, p == by ? null : by, "Sprenggranate", false);
+        }
+        for (Entity e : w.getNearbyEntities(at, 6, 6, 6)) if (dummyHp.containsKey(e.getUniqueId()) && by != null) dummyHit(by, e, 90 * (1 - Math.min(1, e.getLocation().distance(at) / 6)), false);
+    }
+
+    /** Brandgranate: 7 s Feuerfläche (r=3), 8 Schaden pro halbe Sekunde, Rauch löscht. */
+    private void fire(Location at, Player by) {
+        Location c = at.clone();
+        // auf den Boden setzen
+        for (int i = 0; i < 6 && c.getBlock().getRelative(0, -1, 0).getType().isAir(); i++) c.add(0, -1, 0);
+        for (Location sm : activeSmokes) if (sm.distanceSquared(c) < 4.5 * 4.5) { w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 1f); return; }
+        w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1.5f, 0.7f);
+        new BukkitRunnable() {
+            int t = 0;
+            @Override
+            public void run() {
+                if (t++ >= 70 || state != State.RUNNING) { cancel(); return; }
+                for (Location sm : activeSmokes) if (sm.distanceSquared(c) < 4.5 * 4.5) { w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 1f); cancel(); return; }
+                for (int i = 0; i < 14; i++) {
+                    double a = rnd.nextDouble() * Math.PI * 2, r = Math.sqrt(rnd.nextDouble()) * 3;
+                    w.spawnParticle(i % 4 == 0 ? Particle.LAVA : Particle.FLAME, c.getX() + Math.cos(a) * r, c.getY() + 0.1, c.getZ() + Math.sin(a) * r, 1, 0, 0.05, 0, 0.01);
+                }
+                if (t % 4 == 0) w.playSound(c, Sound.BLOCK_FIRE_AMBIENT, 1f, 1f);
+                if (t % 5 != 0) return;
+                for (Player p : w.getPlayers()) {
+                    if (!alive(p)) continue;
+                    if (by != null && p != by && !dm && team.get(p.getUniqueId()) == team.get(by.getUniqueId())) continue;
+                    Location l = p.getLocation();
+                    double dx = l.getX() - c.getX(), dz = l.getZ() - c.getZ();
+                    if (dx * dx + dz * dz > 3.2 * 3.2 || Math.abs(l.getY() - c.getY()) > 1.5) continue;
+                    damage(p, 8, p == by ? null : by, "Brandgranate", false);
+                    p.setFireTicks(0);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+    }
+
     /** Messer: 50 Schaden, mit Waffen in der Hand kein Nahkampf. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onMelee(EntityDamageByEntityEvent e) {
@@ -1168,7 +1366,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!knife || a.getAttackCooldown() < 0.9f) return;
         if (e.getEntity() instanceof Player v && isTarget(v, a)) {
             boolean back = v.getLocation().getDirection().setY(0).dot(a.getLocation().getDirection().setY(0)) > 0.5;
-            damage(v, back ? 100 : 50, a, "Messer", false);
+            damage(v, back ? 100 : 50, a, "Karambit", false);
             sfx(a.getLocation(), "gambling:gun.knife", Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1f);
         } else if (dummyHp.containsKey(e.getEntity().getUniqueId())) dummyHit(a, e.getEntity(), 50, false);
     }
@@ -1205,14 +1403,30 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         }
         Player killer = s.lastHit != null && System.currentTimeMillis() - s.lastHitAt < 5000 ? Bukkit.getPlayer(s.lastHit) : null;
         Team vt = team.get(v.getUniqueId());
+        String where = GfMap.zone(v.getX(), v.getZ());
+        if (!dm && !testMode && s.primary != null) dropWeapon(v, s, s.primary, v.getLocation().add(0, 0.6, 0), new Vector(0, 0.2, 0));
         if (killer != null && killer != v) {
             PS ks = ps(killer);
             ks.kills++;
-            ks.credits = Math.min(MAX_CREDITS, ks.credits + 200);
+            ks.roundKills++;
+            if (!dm) ks.credits = Math.min(MAX_CREDITS, ks.credits + killReward(s.lastWeapon));
             sfxTo(killer, "gambling:gun.kill", Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
             broadcast(team.get(killer.getUniqueId()).tag().replace(team.get(killer.getUniqueId()).label, killer.getName())
                     + " <gray>[" + s.lastWeapon + "]" + (s.lastHead ? " <gold>⌖" : "") + " <dark_gray>»</dark_gray> " + vt.tag().replace(vt.label, v.getName()));
         } else broadcast(vt.tag().replace(vt.label, v.getName()) + " <gray>" + ("Bombe".equals(s.lastWeapon) ? "wurde von der Bombe erwischt" : "ist gestorben"));
+        // Assists: mind. 50 Schaden, aber nicht den Kill gemacht
+        for (var d : s.dmgBy.entrySet()) {
+            if (d.getValue() < 50 || killer != null && d.getKey().equals(killer.getUniqueId())) continue;
+            PS as = ps.get(d.getKey());
+            if (as == null) continue;
+            as.assists++;
+            Player ap = Bukkit.getPlayer(d.getKey());
+            if (ap != null) ap.sendActionBar(Msg.mm("<gray>Assist gegen <white>" + v.getName() + " <gray>(" + Math.round(d.getValue()) + " Schaden)"));
+        }
+        if (!dm) broadcastTeam(vt, "<white>" + v.getName() + "</white> <gray>ist gefallen bei <yellow>" + where);
+        // Wer diesem Spieler zugeschaut hat, schaut jetzt einem anderen zu
+        for (Player o : w.getPlayers())
+            if (o.getGameMode() == GameMode.SPECTATOR && v.equals(o.getSpectatorTarget())) plugin.getServer().getScheduler().runTask(plugin, () -> spectateMate(o));
         Location at = v.getLocation().clone();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (testMode) return;
@@ -1238,9 +1452,11 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 nextSpawnTest(p);
                 return;
             }
+            if (dm) { dmRespawn(p); return; }
             p.getInventory().clear();
             p.setGameMode(GameMode.SPECTATOR);
-            p.showTitle(Title.title(Msg.mm("<red><b>AUSGESCHALTET"), Msg.mm("<gray>Nächste Runde geht's weiter – du kannst zuschauen")));
+            p.showTitle(Title.title(Msg.mm("<red><b>AUSGESCHALTET"), Msg.mm("<gray>Du schaust einem Teamkollegen zu (Schleichen = frei)")));
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> spectateMate(p), 30L);
         });
     }
 
@@ -1251,11 +1467,52 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         prepare(p, ps(p), team.get(p.getUniqueId()));
     }
 
+    /** Kill-Belohnung je Waffe (Messer am meisten, Scharfschütze am wenigsten). */
+    static int killReward(String weapon) {
+        return switch (weapon) {
+            case "Karambit" -> 1500;
+            case "Schrotflinte" -> 900;
+            case "Maschinenpistole" -> 600;
+            case "Scharfschützengewehr" -> 100;
+            default -> 300;
+        };
+    }
+
+    private void dropWeapon(Player p, PS s, GfWeapon wpn, Location at, Vector vel) {
+        int[] a = s.ammo.getOrDefault(wpn, new int[]{wpn.mag, wpn.reserve});
+        Item it = w.dropItem(at, wpn.item());
+        it.setVelocity(vel);
+        it.setPickupDelay(20);
+        it.setGlowing(true);
+        it.addScoreboardTag("gf_drop");
+        dropAmmo.put(it.getUniqueId(), a.clone());
+    }
+
+    private void clearDrops() {
+        if (w != null) for (Entity e : w.getEntities()) if (e.getScoreboardTags().contains("gf_drop")) e.remove();
+        dropAmmo.clear();
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent e) {
         if (!e.getEntity().getWorld().equals(w)) return;
         e.setCancelled(true);
         if (!(e.getEntity() instanceof Player p) || !alive(p)) return;
+        GfWeapon dropped = GfWeapon.of(e.getItem().getItemStack());
+        if (dropped != null) {
+            PS s = ps(p);
+            boolean take = dropped.secondary ? s.secondary == GfWeapon.PISTOLE || s.secondary == null : s.primary == null;
+            if (!take) return;
+            if (dropped.secondary) s.secondary = dropped; else s.primary = dropped;
+            int[] a = dropAmmo.remove(e.getItem().getUniqueId());
+            s.ammo.put(dropped, a != null ? a : new int[]{dropped.mag, dropped.reserve});
+            e.getItem().remove();
+            refreshInventory(p, s, team.get(p.getUniqueId()));
+            p.getInventory().setHeldItemSlot(dropped.secondary ? 1 : 0);
+            sfxTo(p, "gambling:gun.equip", Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f);
+            p.sendActionBar(Msg.mm("<green>Aufgehoben: <white>" + dropped.label));
+            return;
+        }
         if (e.getItem().equals(spikeDrop) && isAttacker(p)) {
             spikeDrop.remove();
             spikeDrop = null;
@@ -1310,7 +1567,18 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!p.getWorld().equals(w)) return;
         e.setCancelled(true);
         GfWeapon wpn = GfWeapon.of(e.getItemDrop().getItemStack());
-        if (wpn != null && alive(p)) reload(p, ps(p), wpn);
+        if (wpn == null || !alive(p)) return;
+        PS s = ps(p);
+        if (p.isSneaking() && wpn != GfWeapon.PISTOLE && !testMode) {
+            // Shift+Q: Waffe für einen Teamkollegen fallen lassen
+            if (wpn.secondary) s.secondary = GfWeapon.PISTOLE; else s.primary = null;
+            s.ammo.putIfAbsent(GfWeapon.PISTOLE, new int[]{GfWeapon.PISTOLE.mag, GfWeapon.PISTOLE.reserve});
+            Location eye = p.getEyeLocation();
+            dropWeapon(p, s, wpn, eye.clone().add(eye.getDirection().multiply(0.5)), eye.getDirection().multiply(0.35));
+            plugin.getServer().getScheduler().runTask(plugin, () -> refreshInventory(p, s, team.get(p.getUniqueId())));
+            return;
+        }
+        reload(p, s, wpn);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -1384,6 +1652,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         p.hideBossBar(bar);
         p.setAbsorptionAmount(0);
         speed(p, 0);
+        clearNametags(p);
         PS s = ps.get(p.getUniqueId());
         if (s != null && state == State.RUNNING) {
             s.alive = false;
@@ -1391,6 +1660,146 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             plugin.getServer().getScheduler().runTask(plugin, this::checkElimination);
         }
         if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(GameMode.ADVENTURE);
+    }
+
+    /** Nach dem Tod: einem lebenden Teamkollegen zuschauen. */
+    private void spectateMate(Player p) {
+        if (!p.isOnline() || p.getGameMode() != GameMode.SPECTATOR || !p.getWorld().equals(w)) return;
+        Team t = team.get(p.getUniqueId());
+        for (var e : team.entrySet()) {
+            if (e.getValue() != t || e.getKey().equals(p.getUniqueId())) continue;
+            Player m = Bukkit.getPlayer(e.getKey());
+            if (m != null && alive(m)) { p.setSpectatorTarget(m); p.sendActionBar(Msg.mm("<gray>Du schaust <white>" + m.getName() + "</white> zu")); return; }
+        }
+    }
+
+    // ------------------------------------------------------------------ Deathmatch (jeder gegen jeden)
+
+    int dmKills() { return plugin.getConfig().getInt("gunfight.dm-kills", 25); }
+    int dmSeconds() { return plugin.getConfig().getInt("gunfight.dm-minutes", 10) * 60; }
+
+    private void startDm() {
+        List<Player> players = new ArrayList<>();
+        for (UUID id : queue) { Player p = Bukkit.getPlayer(id); if (p != null) players.add(p); }
+        queue.clear();
+        dmQueued = false;
+        if (players.size() < 2) { state = State.WAITING; return; }
+        reset();
+        dm = true;
+        int i = 0;
+        for (Player p : players) {
+            team.put(p.getUniqueId(), i++ % 2 == 0 ? Team.ROT : Team.BLAU);
+            PS s = ps(p);
+            s.credits = MAX_CREDITS;
+            s.primary = GfWeapon.GEWEHR;
+            s.shield = 50;
+            if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
+            p.showBossBar(bar);
+        }
+        state = State.RUNNING;
+        phase = Phase.ROUND;
+        round = 1;
+        timer = dmSeconds();
+        broadcast("<gold><b>DEATHMATCH</b></gold> – jeder gegen jeden, Respawn nach 2 s, alle Waffen gratis (Smaragd). Wer zuerst <yellow>" + dmKills() + " Kills</yellow> hat, gewinnt.");
+        for (Player p : players) dmSpawn(p);
+    }
+
+    private void dmSpawn(Player p) {
+        PS s = ps(p);
+        s.alive = true;
+        s.dmgBy.clear();
+        List<int[]> cand = new ArrayList<>();
+        for (char c : new char[]{'a', 'd', '.', 'A', 'B'}) cand.addAll(GfMap.cells(c));
+        // Spawn möglichst weit weg von allen anderen
+        Location best = null;
+        double bestD = -1;
+        for (int k = 0; k < 12; k++) {
+            int[] c = cand.get(rnd.nextInt(cand.size()));
+            Location l = GfMap.center(w, c[0], c[1]);
+            double near = 1e9;
+            for (Player o : w.getPlayers()) if (o != p && alive(o)) near = Math.min(near, o.getLocation().distanceSquared(l));
+            if (near > bestD) { bestD = near; best = l; }
+        }
+        best.setYaw(rnd.nextFloat() * 360f);
+        p.teleport(best);
+        s.lastPos = best.clone();
+        for (GfWeapon wp : new GfWeapon[]{s.primary, s.secondary}) if (wp != null) s.ammo.put(wp, new int[]{wp.mag, wp.reserve});
+        if (s.shield == 0) s.shield = 50;
+        prepare(p, s, team.get(p.getUniqueId()));
+        p.setNoDamageTicks(40); // kurzer Spawnschutz
+    }
+
+    private void dmRespawn(Player p) {
+        p.getInventory().clear();
+        p.setGameMode(GameMode.SPECTATOR);
+        p.showTitle(Title.title(Msg.mm("<red><b>AUSGESCHALTET"), Msg.mm("<gray>Respawn in 2 s"), Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ofMillis(300))));
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (dm && state == State.RUNNING && p.isOnline() && p.getWorld().equals(w) && team.containsKey(p.getUniqueId())) dmSpawn(p);
+        }, 40L);
+    }
+
+    private void dmTick() {
+        int online = 0;
+        for (UUID id : team.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null && p.getWorld().equals(w)) online++; }
+        UUID lead = null;
+        int best = -1;
+        for (var e : ps.entrySet()) if (team.containsKey(e.getKey()) && e.getValue().kills > best) { best = e.getValue().kills; lead = e.getKey(); }
+        String leader = lead == null ? "-" : Bukkit.getOfflinePlayer(lead).getName();
+        bar.name(Msg.mm("<gold>Deathmatch</gold> <gray>| Führung: <white>" + leader + " <gold>" + Math.max(0, best) + "</gold>/" + dmKills() + " <gray>| " + clock(timer)));
+        bar.progress(Math.max(0f, Math.min(1f, timer / (float) dmSeconds())));
+        if (online < 2 || best >= dmKills() || --timer <= 0) endDm(lead);
+    }
+
+    private void endDm(UUID winner) {
+        if (state != State.RUNNING) return;
+        state = State.ENDING;
+        long win = plugin.getConfig().getLong("gunfight.dm-win-reward", 300), part = plugin.getConfig().getLong("gunfight.participation", 50);
+        List<Map.Entry<UUID, PS>> rank = new ArrayList<>(ps.entrySet());
+        rank.sort((a, b) -> b.getValue().kills - a.getValue().kills);
+        StringBuilder sb = new StringBuilder("<gold><b>Deathmatch-Ergebnis:</b></gold>");
+        for (int i = 0; i < Math.min(5, rank.size()); i++)
+            sb.append(" <yellow>").append(i + 1).append(".</yellow> ").append(Bukkit.getOfflinePlayer(rank.get(i).getKey()).getName()).append(" <gray>(").append(rank.get(i).getValue().kills).append(")");
+        broadcast(sb.toString());
+        for (UUID id : team.keySet()) {
+            boolean won = id.equals(winner);
+            plugin.economy().deposit(id, won ? win : part);
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.showTitle(Title.title(Msg.mm(won ? "<gold><b>SIEG!" : "<gray><b>Deathmatch vorbei"), Msg.mm("<gold>+" + Msg.money(won ? win : part))));
+        }
+        if (winner != null) Bukkit.broadcast(Msg.mm(Msg.PREFIX + "<gold>Gunfight-Deathmatch:</gold> <white>" + Bukkit.getOfflinePlayer(winner).getName() + "</white> gewinnt!"));
+        dm = false;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (Player p : new ArrayList<>(w.getPlayers())) {
+                p.hideBossBar(bar);
+                p.setGameMode(GameMode.ADVENTURE);
+                p.setAbsorptionAmount(0);
+                speed(p, 0);
+                for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
+                plugin.travel().toLobby(p);
+            }
+            team.clear();
+            ps.clear();
+            clearDrops();
+            state = State.WAITING;
+        }, 20L * 8);
+    }
+
+    private List<String> dmSidebar(Player p) {
+        List<String> l = new ArrayList<>();
+        l.add("<gold>Deathmatch <dark_gray>• <yellow>" + GfMap.NAME);
+        l.add("<gray>Ziel: <white>" + dmKills() + " Kills <dark_gray>| <white>" + clock(timer));
+        l.add(" ");
+        List<Map.Entry<UUID, PS>> rank = new ArrayList<>(ps.entrySet());
+        rank.removeIf(e -> !team.containsKey(e.getKey()));
+        rank.sort((a, b) -> b.getValue().kills - a.getValue().kills);
+        for (int i = 0; i < Math.min(8, rank.size()); i++) {
+            var e = rank.get(i);
+            boolean me = e.getKey().equals(p.getUniqueId());
+            l.add((me ? "<yellow>" : "<white>") + (i + 1) + ". " + Bukkit.getOfflinePlayer(e.getKey()).getName() + " <gold>" + e.getValue().kills);
+        }
+        l.add("  ");
+        l.add("<gray>Ort: <yellow>" + GfMap.zone(p.getX(), p.getZ()));
+        return l;
     }
 
     private void broadcast(String mini) {
@@ -1414,14 +1823,37 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!(sender instanceof Player p)) return true;
         String sub = args.length > 0 ? args[0].toLowerCase() : "join";
         switch (sub) {
+            case "stats", "tabelle", "score" -> {
+                if (state != State.RUNNING && state != State.ENDING || !team.containsKey(p.getUniqueId())) { Msg.send(p, "<gray>Kein laufendes Match."); return true; }
+                Team mine = team.get(p.getUniqueId());
+                Msg.send(p, "<gold><b>Gunfight-Tabelle</b></gold> " + (dm ? "<gray>(Deathmatch)" : score()) + " <dark_gray>| K/A/T ★" + (dm ? "" : " | Credits (eigenes Team)"));
+                List<Map.Entry<UUID, Team>> rows = new ArrayList<>(team.entrySet());
+                rows.sort(Comparator.comparing((Map.Entry<UUID, Team> x) -> x.getValue())
+                        .thenComparing(x -> -ps.getOrDefault(x.getKey(), new PS()).kills));
+                for (var en : rows) {
+                    PS st = ps.getOrDefault(en.getKey(), new PS());
+                    String name = Bukkit.getOfflinePlayer(en.getKey()).getName();
+                    Msg.send(p, (dm ? "<white>" : "<" + en.getValue().mm + ">") + name + " <gray>" + st.kills + "/" + st.assists + "/" + st.deaths
+                            + (st.mvps > 0 ? " <gold>★" + st.mvps : "") + (!dm && en.getValue() == mine ? " <gold>" + st.credits + " Credits" : "")
+                            + (st.alive ? "" : " <dark_gray>(tot)"));
+                }
+            }
+            case "dm", "deathmatch" -> {
+                if (state == State.RUNNING || state == State.ENDING) { Msg.send(p, "<red>Gerade läuft schon ein Match."); return true; }
+                if (!queue.isEmpty() && !dmQueued && !(queue.size() == 1 && queue.contains(p.getUniqueId()))) { Msg.send(p, "<red>Gerade sammeln sich Spieler für normales Gunfight – mach mit <yellow>/gf join</yellow> mit."); return true; }
+                dmQueued = true;
+                queue.add(p.getUniqueId());
+                Msg.send(p, "Für <gold>Gunfight-Deathmatch</gold> angemeldet (" + queue.size() + " Spieler). Ab 2 geht's los.");
+            }
             case "join", "beitreten" -> {
+                if (dmQueued && !queue.isEmpty() && !queue.contains(p.getUniqueId())) { Msg.send(p, "<yellow>Gerade wird ein Deathmatch gesammelt – du bist mit dabei."); }
                 Team t = null;
                 if (args.length > 1) t = args[1].toLowerCase().startsWith("r") ? Team.ROT : args[1].toLowerCase().startsWith("b") ? Team.BLAU : null;
                 join(p, t);
             }
             case "leave", "verlassen" -> {
                 wish.remove(p.getUniqueId());
-                if (queue.remove(p.getUniqueId())) Msg.send(p, "Abgemeldet.");
+                if (queue.remove(p.getUniqueId())) { Msg.send(p, "Abgemeldet."); if (queue.isEmpty()) dmQueued = false; }
                 else if (p.getWorld().equals(w)) plugin.travel().toLobby(p);
             }
             case "test", "testmodus" -> {
@@ -1433,14 +1865,14 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
                 if (state == State.RUNNING) { Msg.send(p, "<red>Läuft schon."); return true; }
                 if (queue.size() < 2) { Msg.send(p, "<red>Mindestens 2 angemeldete Spieler nötig (" + queue.size() + ")."); return true; }
-                start();
+                if (dmQueued || args.length > 1 && args[1].equalsIgnoreCase("dm")) startDm(); else start();
             }
             case "stop" -> {
                 if (testMode && team.containsKey(p.getUniqueId())) { endMatch(null); return true; }
                 if (!p.hasPermission("gambling.admin")) { Msg.send(p, "<red>Nur für Admins."); return true; }
                 if (state != State.RUNNING) { Msg.send(p, "<red>Kein Match aktiv."); return true; }
                 broadcast("<red>Das Match wurde von einem Admin beendet.");
-                endMatch(null);
+                if (dm) endDm(null); else endMatch(null);
             }
             case "zuschauen", "spectate" -> {
                 p.teleport(spectator());
@@ -1462,7 +1894,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 Msg.send(p, "Waffen-Ausrichtung <yellow>" + (v + 1) + "/4</yellow>. Zeigt der Lauf jetzt nach vorne? Sonst nochmal <yellow>/gf ausrichtung</yellow>. "
                         + "<gray>(Wird gespeichert und gilt für alle.)");
             }
-            default -> Msg.send(p, "<gold><b>Gunfight</b></gold> (Map " + GfMap.NAME + "): <yellow>/gf join [rot|blau]</yellow>, <yellow>/gf test</yellow> alleine üben, <yellow>/gf leave</yellow>, <yellow>/gf zuschauen</yellow>"
+            default -> Msg.send(p, "<gold><b>Gunfight</b></gold> (Map " + GfMap.NAME + "): <yellow>/gf join [rot|blau]</yellow>, <yellow>/gf dm</yellow> Deathmatch, <yellow>/gf test</yellow> alleine üben, <yellow>/gf leave</yellow>, <yellow>/gf zuschauen</yellow>"
                     + (p.hasPermission("gambling.admin") ? " <gray>| Admin: /gf start, /gf stop" : ""));
         }
         return true;
@@ -1471,7 +1903,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> l = new ArrayList<>(List.of("join", "leave", "test", "zuschauen", "ausrichtung"));
+            List<String> l = new ArrayList<>(List.of("join", "dm", "leave", "test", "zuschauen", "ausrichtung"));
             if (sender.hasPermission("gambling.admin")) l.addAll(List.of("start", "stop"));
             return l;
         }

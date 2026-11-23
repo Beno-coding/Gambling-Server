@@ -122,6 +122,10 @@ gunfight:
   spike-seconds: 45
   # Ausrichtung der Waffenmodelle in der Hand (0-3), in-game mit /gf ausrichtung umschaltbar
   model-variant: 0
+  # Deathmatch (/gf dm): Kills zum Sieg, Dauer, Belohnung
+  dm-kills: 25
+  dm-minutes: 10
+  dm-win-reward: 300
   win-reward: 400
   participation: 50
 

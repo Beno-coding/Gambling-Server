@@ -197,6 +197,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Rückstoß über relatives Dreh-Paket (wie /rotate ~ ~) statt Teleport: kein Maus-Ruckeln mehr
 - Waffenmodelle zeigen nach vorne; Zoomen mit F (Scharfschützengewehr mit Zielfernrohr-Einblendung)
 
+## ✅ Iteration 33 – Gunfight wie ein Taktik-Shooter
+- Namen für Gegner versteckt (Deathmatch: alle), Schritte hörbar (Schleichen lautlos), Schleichen ohne kleinere Hitbox
+- Waffen fallen lassen/aufheben (Shift+Q), Wallbang durch Kisten, Kill-Belohnung je Waffe, Assists, Runden-MVP, `/gf stats`
+- Spreng- und Brandgranate (Rauch löscht Feuer), Entschärfer-Set, Callouts, Zuschauen beim Teamkollegen
+- Deathmatch-Modus `/gf dm`
+- Bot-Test `gunfight-cs-test.js` (18)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

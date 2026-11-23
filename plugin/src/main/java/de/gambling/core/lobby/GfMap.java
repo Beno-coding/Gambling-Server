@@ -62,6 +62,23 @@ final class GfMap {
         return at((int) Math.floor((x + W * CELL / 2.0) / CELL), (int) Math.floor((z + H * CELL / 2.0) / CELL));
     }
 
+    /** Callout-Bereiche (Zellen x1,z1,x2,z2), spezifische zuerst. */
+    private static final Object[][] ZONES = {
+            {"Verteidiger-Spawn", 15, 1, 24, 3}, {"Angreifer-Spawn", 14, 25, 25, 28},
+            {"Mitte-Tür", 19, 6, 20, 8}, {"A-Fenster", 13, 10, 16, 11}, {"B-Tür", 23, 13, 26, 14},
+            {"Platz A", 3, 6, 12, 12}, {"Platz B", 27, 6, 36, 12}, {"Markt", 17, 9, 22, 16},
+            {"A-Halle", 8, 13, 12, 18}, {"A-Gasse", 3, 13, 5, 18}, {"A-Vorplatz", 2, 19, 11, 22},
+            {"B-Garten", 27, 13, 31, 18}, {"B-Gasse", 34, 13, 36, 18}, {"B-Vorplatz", 28, 19, 37, 22},
+            {"Mitte unten", 19, 17, 20, 22}, {"Angreifer-Gang", 6, 23, 33, 24}, {"Verteidiger-Gang", 5, 4, 34, 5},
+    };
+
+    static String zone(double x, double z) {
+        int cx = (int) Math.floor((x + W * CELL / 2.0) / CELL), cz = (int) Math.floor((z + H * CELL / 2.0) / CELL);
+        for (Object[] zn : ZONES)
+            if (cx >= (int) zn[1] && cx <= (int) zn[3] && cz >= (int) zn[2] && cz <= (int) zn[4]) return (String) zn[0];
+        return "Unterwegs";
+    }
+
     static double bx(int cx) { return cx * CELL - W * CELL / 2.0; }
 
     static double bz(int cz) { return cz * CELL - H * CELL / 2.0; }
