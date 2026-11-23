@@ -1,0 +1,114 @@
+{
+ "gun.pistol": {
+  "sounds": [
+   {
+    "name": "gambling:gun/pistol"
+   }
+  ]
+ },
+ "gun.revolver": {
+  "sounds": [
+   {
+    "name": "gambling:gun/revolver"
+   }
+  ]
+ },
+ "gun.smg": {
+  "sounds": [
+   {
+    "name": "gambling:gun/smg"
+   }
+  ]
+ },
+ "gun.shotgun": {
+  "sounds": [
+   {
+    "name": "gambling:gun/shotgun"
+   }
+  ]
+ },
+ "gun.rifle": {
+  "sounds": [
+   {
+    "name": "gambling:gun/rifle"
+   }
+  ]
+ },
+ "gun.sniper": {
+  "sounds": [
+   {
+    "name": "gambling:gun/sniper"
+   }
+  ]
+ },
+ "gun.reload": {
+  "sounds": [
+   {
+    "name": "gambling:gun/reload"
+   }
+  ]
+ },
+ "gun.empty": {
+  "sounds": [
+   {
+    "name": "gambling:gun/empty"
+   }
+  ]
+ },
+ "gun.equip": {
+  "sounds": [
+   {
+    "name": "gambling:gun/equip"
+   }
+  ]
+ },
+ "gun.hit": {
+  "sounds": [
+   {
+    "name": "gambling:gun/hit"
+   }
+  ]
+ },
+ "gun.headshot": {
+  "sounds": [
+   {
+    "name": "gambling:gun/headshot"
+   }
+  ]
+ },
+ "gun.kill": {
+  "sounds": [
+   {
+    "name": "gambling:gun/kill"
+   }
+  ]
+ },
+ "gun.beep": {
+  "sounds": [
+   {
+    "name": "gambling:gun/beep"
+   }
+  ]
+ },
+ "gun.plant": {
+  "sounds": [
+   {
+    "name": "gambling:gun/plant"
+   }
+  ]
+ },
+ "gun.defuse": {
+  "sounds": [
+   {
+    "name": "gambling:gun/defuse"
+   }
+  ]
+ },
+ "gun.knife": {
+  "sounds": [
+   {
+    "name": "gambling:gun/knife"
+   }
+  ]
+ }
+}

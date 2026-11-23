@@ -6,6 +6,10 @@ import de.gambling.core.util.Items;
 import de.gambling.core.util.Msg;
 import de.gambling.core.world.VoidGenerator;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.entity.TeleportFlag;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.title.Title;
@@ -81,6 +85,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         boolean lastHead;
         long tpCooldown;
         Location lastPos;
+        long equipUntil, lastShotTick;
+        double recoil;
+        int lastSlot = -1;
     }
 
     private final GamblingCore plugin;
@@ -103,6 +110,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private Item spikeDrop;
     private Location spikeLoc;
     private TextDisplay spikeHolo;
+    private ItemDisplay spikeDisplay;
     private char plantedSite;
     private int defuseProgress, defuseSaved;
     private UUID planter;
@@ -297,6 +305,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
         p.setAbsorptionAmount(s.shield / 5.0);
         p.setInvulnerable(false);
+        s.lastSlot = -1;
+        s.recoil = 0;
         refreshInventory(p, s, t);
     }
 
@@ -306,8 +316,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         inv.clear();
         if (s.primary != null) inv.setItem(0, s.primary.item());
         if (s.secondary != null) inv.setItem(1, s.secondary.item());
-        ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Messer</b>", "50 Schaden pro Stich"), T_KNIFE);
+        ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Karambit</b>", "50 Schaden, von hinten 100", "Schnellste Laufgeschwindigkeit"), T_KNIFE);
         knife.editMeta(m -> m.setUnbreakable(true));
+        GfWeapon.model(knife, "gc_gun_karambit");
         inv.setItem(2, knife);
         if (s.smokes > 0) inv.setItem(3, smokeItem(s.smokes));
         if (s.flashes > 0) inv.setItem(4, flashItem(s.flashes));
@@ -337,7 +348,55 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private static ItemStack spikeItem() {
-        return Items.tagged(Items.glow(Items.of(Material.TNT, "<red><b>Bombe</b>", "Auf Platz A oder B:", "in die Hand nehmen, schleichen und 4 s stillhalten")), T_SPIKE);
+        ItemStack it = Items.tagged(Items.of(Material.TNT, "<red><b>Bombe</b>", "Auf Platz A oder B:", "in die Hand nehmen, schleichen und 4 s stillhalten"), T_SPIKE);
+        GfWeapon.model(it, "gc_gun_bomb");
+        return it;
+    }
+
+    // ------------------------------------------------------------------ Sounds (eigene aus dem Resourcepack, sonst Vanilla)
+
+    private boolean hasPack(Player p) {
+        return plugin.resourcePack() != null && plugin.resourcePack().has(p);
+    }
+
+    void sfx(Location at, String key, Sound fallback, float vol, float pitch) {
+        double range = 16 * Math.max(1, vol);
+        for (Player p : w.getPlayers()) {
+            if (p.getLocation().distanceSquared(at) > range * range) continue;
+            if (hasPack(p)) p.playSound(at, key, SoundCategory.PLAYERS, vol, pitch);
+            else if (fallback != null) p.playSound(at, fallback, SoundCategory.PLAYERS, Math.min(vol, 1.5f), pitch);
+        }
+    }
+
+    void sfxTo(Player p, String key, Sound fallback, float vol, float pitch) {
+        if (hasPack(p)) p.playSound(p.getLocation(), key, SoundCategory.PLAYERS, vol, pitch);
+        else if (fallback != null) p.playSound(p.getLocation(), fallback, SoundCategory.PLAYERS, vol, pitch);
+    }
+
+    // ------------------------------------------------------------------ Kamera-Rückstoß, Laufgeschwindigkeit
+
+    private static final TeleportFlag[] KEEP = {TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z, TeleportFlag.Relative.YAW,
+            TeleportFlag.Relative.PITCH, TeleportFlag.Relative.VELOCITY_X, TeleportFlag.Relative.VELOCITY_Y, TeleportFlag.Relative.VELOCITY_Z,
+            TeleportFlag.Relative.VELOCITY_ROTATION};
+
+    /** Blickrichtung weich verschieben (relativ, Bewegung bleibt erhalten). */
+    private void rotate(Player p, double dyaw, double dpitch) {
+        Location l = p.getLocation();
+        l.setYaw((float) (l.getYaw() + dyaw));
+        l.setPitch((float) Math.max(-90, Math.min(90, l.getPitch() + dpitch)));
+        p.teleport(l, PlayerTeleportEvent.TeleportCause.PLUGIN, KEEP);
+    }
+
+    private NamespacedKey speedKey() { return new NamespacedKey(plugin, "gf_speed"); }
+
+    /** Laufgeschwindigkeit je nach Waffe in der Hand (Messer am schnellsten, Scharfschützengewehr am langsamsten). */
+    private void speed(Player p, double mod) {
+        AttributeInstance a = p.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (a == null) return;
+        AttributeModifier cur = a.getModifier(speedKey());
+        if (cur != null && Math.abs(cur.getAmount() - mod) < 1e-6) return;
+        if (cur != null) a.removeModifier(speedKey());
+        if (mod != 0) a.addModifier(new AttributeModifier(speedKey(), mod, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.ANY));
     }
 
     private boolean hasSpike(Player p) {
@@ -504,6 +563,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 p.hideBossBar(bar);
                 p.setGameMode(GameMode.ADVENTURE);
                 p.setAbsorptionAmount(0);
+                speed(p, 0);
                 for (var e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
                 plugin.travel().toLobby(p);
             }
@@ -560,7 +620,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     // ------------------------------------------------------------------ Bombe
 
     private void clearSpike() {
-        if (spikeLoc != null) spikeLoc.getBlock().setType(Material.AIR, false);
+        if (spikeDisplay != null) spikeDisplay.remove();
+        spikeDisplay = null;
         if (spikeHolo != null) spikeHolo.remove();
         if (spikeDrop != null) spikeDrop.remove();
         spikeLoc = null;
@@ -575,7 +636,13 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private void plant(Player p) {
         char site = GfMap.cellOf(p.getX(), p.getZ());
         spikeLoc = p.getLocation().getBlock().getLocation();
-        spikeLoc.getBlock().setType(Material.TNT, false);
+        spikeDisplay = w.spawn(spikeLoc.clone().add(0.5, 0.45, 0.5), ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setItemStack(spikeItem());
+            d.addScoreboardTag("gf_bomb");
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.9f, 0.9f, 0.9f), new org.joml.Quaternionf()));
+        });
+        sfx(spikeLoc, "gambling:gun.plant", Sound.BLOCK_BEACON_POWER_SELECT, 2f, 1f);
         spikeHolo = w.spawn(spikeLoc.clone().add(0.5, 1.6, 0.5), TextDisplay.class, td -> {
             td.setPersistent(false);
             td.setBillboard(Display.Billboard.CENTER);
@@ -625,9 +692,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     private void defused(Player p) {
         Location c = spikeLoc.clone().add(0.5, 0.5, 0.5);
-        w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 2f, 1.2f);
+        sfx(c, "gambling:gun.defuse", Sound.BLOCK_BEACON_DEACTIVATE, 2f, 1f);
         w.spawnParticle(Particle.HAPPY_VILLAGER, c, 40, 1, 1, 1, 0);
-        spikeLoc.getBlock().setType(Material.AIR, false);
+        if (spikeDisplay != null) spikeDisplay.remove();
         broadcast("<aqua><b>BOMBE ENTSCHÄRFT</b></aqua> von <white>" + p.getName() + "</white>!");
         if (testMode) { clearSpike(); phase = Phase.ROUND; return; }
         roundWon(attackers.other(), "Bombe entschärft");
@@ -644,7 +711,25 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             ItemStack hand = p.getInventory().getItemInMainHand();
             GfWeapon wpn = GfWeapon.of(hand);
             boolean firing = wpn != null && p.hasActiveItem() && GfWeapon.of(p.getActiveItem()) == wpn;
+            int slot = p.getInventory().getHeldItemSlot();
+            if (slot != s.lastSlot) {
+                s.lastSlot = slot;
+                s.reloading = null;
+                if (wpn != null) {
+                    s.equipUntil = ticks + wpn.equip;
+                    p.setCooldown(wpn.base, wpn.equip);
+                    sfxTo(p, "gambling:gun.equip", Sound.ITEM_ARMOR_EQUIP_IRON, 0.8f, 1f);
+                }
+                boolean knife = T_KNIFE.equals(Items.tag(hand));
+                speed(p, wpn != null ? wpn.speed : knife ? 0.08 : 0);
+            }
             if (s.reloading != null && s.reloading != wpn) s.reloading = null;
+            // Rückstoß erholt sich nach dem Loslassen
+            if (!firing && s.recoil > 0.01 && ticks - s.lastShotTick > 3) {
+                double back = Math.min(s.recoil, 0.35 + s.recoil * 0.2);
+                rotate(p, 0, back);
+                s.recoil -= back;
+            }
             if (wpn != null) gun(p, s, wpn, firing);
             if (!firing) {
                 s.wasFiring = false;
@@ -653,13 +738,14 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             plantDefuse(p, s, hand);
             if (ticks % 5 == 0) hud(p, s, wpn);
             if (wpn == GfWeapon.SNIPER && p.isSneaking()) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, 3, false, false, false));
+            else if (wpn == GfWeapon.GEWEHR && p.isSneaking()) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 3, 1, false, false, false));
         }
         // Bombe piepen
         if (phase == Phase.PLANTED && spikeLoc != null) {
             int every = timer > 20 ? 20 : timer > 10 ? 10 : timer > 5 ? 5 : 3;
             if (ticks % every == 0) {
                 Location c = spikeLoc.clone().add(0.5, 0.5, 0.5);
-                w.playSound(c, Sound.BLOCK_NOTE_BLOCK_PLING, 1.8f, 2f);
+                sfx(c, "gambling:gun.beep", Sound.BLOCK_NOTE_BLOCK_PLING, 1.8f, timer <= 5 ? 1.15f : 1f);
                 w.spawnParticle(Particle.DUST, c.clone().add(0, 0.6, 0), 6, 0.2, 0.2, 0.2, 0, new Particle.DustOptions(Color.RED, 1.2f));
             }
             if (spikeHolo != null && ticks % 5 == 0)
@@ -693,17 +779,16 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 a[0] += take;
                 a[1] -= take;
                 s.reloading = null;
-                p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.8f, 1.6f);
             }
             return;
         }
         if (!firing) return;
         if (!wpn.auto && s.wasFiring) return;
-        if (ticks < s.nextShot) return;
+        if (ticks < s.nextShot || ticks < s.equipUntil) return;
         if (phase == Phase.BUY && !testMode) return;
         if (a[0] <= 0) {
             s.wasFiring = true;
-            if (!reload(p, s, wpn)) p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 0.6f, 1.6f);
+            if (!reload(p, s, wpn)) sfxTo(p, "gambling:gun.empty", Sound.BLOCK_DISPENSER_FAIL, 0.8f, 1f);
             return;
         }
         a[0]--;
@@ -719,7 +804,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (a[1] <= 0 || a[0] >= wpn.mag || s.reloading == wpn) return false;
         s.reloading = wpn;
         s.reloadEnd = ticks + wpn.reload;
-        p.playSound(p.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.8f, 1.4f);
+        p.setCooldown(wpn.base, wpn.reload); // Nachlade-Anzeige am Item
+        sfx(p.getLocation(), "gambling:gun.reload", Sound.BLOCK_IRON_TRAPDOOR_OPEN, 1f, (float) (20.0 / Math.max(20, wpn.reload) * 1.4 + 0.3));
         return true;
     }
 
@@ -732,7 +818,12 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (moving) spread += wpn.moveSpread * (p.isOnGround() ? 1 : 2.5);
         if (p.isSneaking()) spread *= 0.6;
         if (wpn == GfWeapon.SNIPER && p.isSneaking() && !moving) spread = 0.0008;
-        w.playSound(eye, wpn.sound, 1.4f, wpn.pitch);
+        sfx(eye, wpn.soundKey(), wpn.sound, 4f, (float) (0.96 + rnd.nextDouble() * 0.08));
+        // Mündungsfeuer rechts vor der Kamera
+        Vector right = new Vector(-base.getZ(), 0, base.getX()).normalize();
+        Location muzzle = eye.clone().add(base.clone().multiply(0.9)).add(right.multiply(0.28)).add(0, -0.22, 0);
+        w.spawnParticle(Particle.DUST, muzzle, 3, 0.03, 0.03, 0.03, 0, new Particle.DustOptions(Color.fromRGB(255, 190, 60), 1.1f));
+        w.spawnParticle(Particle.SMOKE, muzzle, 1, 0.02, 0.02, 0.02, 0.01);
         for (int i = 0; i < wpn.pellets; i++) {
             Vector dir = base.clone().add(new Vector(rnd.nextGaussian() * spread, rnd.nextGaussian() * spread, rnd.nextGaussian() * spread)).normalize();
             RayTraceResult r = w.rayTrace(eye, dir, wpn.range, FluidCollisionMode.NEVER, true, 0.05, e -> isTarget(e, p));
@@ -742,13 +833,19 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             for (double d = 1.2; d < dist; d += (wpn.pellets > 1 ? 1.5 : 0.9))
                 w.spawnParticle(Particle.DUST, eye.clone().add(dir.clone().multiply(d)), 1, 0, 0, 0, 0, dust);
             if (r == null) continue;
-            if (r.getHitEntity() != null) hit(p, r.getHitEntity(), r.getHitPosition(), wpn);
+            if (r.getHitEntity() != null) hit(p, r.getHitEntity(), r.getHitPosition(), wpn, dist);
             else if (r.getHitBlock() != null) {
                 Location hp = r.getHitPosition().toLocation(w);
                 w.spawnParticle(Particle.BLOCK, hp, 4, 0.05, 0.05, 0.05, 0, r.getHitBlock().getBlockData());
                 if (i == 0) w.playSound(hp, Sound.BLOCK_STONE_HIT, 0.5f, 1.4f);
             }
         }
+        // Rückstoß: Kamera springt hoch (bei Automatik steigend, nach dem Loslassen kommt sie zurück)
+        double kick = wpn.recoil * (wpn.auto ? (s.spray < 3 ? 0.5 : 1.0 + Math.min(0.6, s.spray * 0.05)) : 1.0) * (p.isSneaking() ? 0.7 : 1.0);
+        double jitter = (rnd.nextDouble() - 0.5) * kick * (wpn.auto && s.spray > 4 ? 0.9 : 0.25);
+        rotate(p, jitter, -kick);
+        s.recoil += kick;
+        s.lastShotTick = ticks;
     }
 
     private boolean isTarget(Entity e, Player shooter) {
@@ -757,12 +854,13 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         return dummyHp.containsKey(e.getUniqueId());
     }
 
-    private void hit(Player shooter, Entity target, Vector pos, GfWeapon wpn) {
+    private void hit(Player shooter, Entity target, Vector pos, GfWeapon wpn, double dist) {
         double eyeY = target instanceof LivingEntity le ? le.getEyeLocation().getY() : target.getLocation().getY() + 1.6;
         boolean head = pos.getY() >= eyeY - 0.32;
         boolean legs = pos.getY() < target.getLocation().getY() + 0.75;
-        double dmg = head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body;
-        shooter.playSound(shooter.getLocation(), head ? Sound.BLOCK_NOTE_BLOCK_BELL : Sound.ENTITY_ARROW_HIT_PLAYER, head ? 1f : 0.6f, head ? 1.8f : 1.2f);
+        double dmg = wpn.damageAt(head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body, dist);
+        if (head) sfxTo(shooter, "gambling:gun.headshot", Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
+        else sfxTo(shooter, "gambling:gun.hit", Sound.ENTITY_ARROW_HIT_PLAYER, 0.7f, 1f);
         w.spawnParticle(Particle.DAMAGE_INDICATOR, pos.toLocation(w), head ? 4 : 2, 0.1, 0.1, 0.1, 0);
         if (target instanceof Player v) damage(v, dmg, shooter, wpn.label, head);
         else dummyHit(shooter, target, dmg, head);
@@ -1042,7 +1140,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (e.getEntity() instanceof Player v && isTarget(v, a)) {
             boolean back = v.getLocation().getDirection().setY(0).dot(a.getLocation().getDirection().setY(0)) > 0.5;
             damage(v, back ? 100 : 50, a, "Messer", false);
-            a.playSound(a.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.3f);
+            sfx(a.getLocation(), "gambling:gun.knife", Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1f);
         } else if (dummyHp.containsKey(e.getEntity().getUniqueId())) dummyHit(a, e.getEntity(), 50, false);
     }
 
@@ -1082,7 +1180,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             PS ks = ps(killer);
             ks.kills++;
             ks.credits = Math.min(MAX_CREDITS, ks.credits + 200);
-            killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
+            sfxTo(killer, "gambling:gun.kill", Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
             broadcast(team.get(killer.getUniqueId()).tag().replace(team.get(killer.getUniqueId()).label, killer.getName())
                     + " <gray>[" + s.lastWeapon + "]" + (s.lastHead ? " <gold>⌖" : "") + " <dark_gray>»</dark_gray> " + vt.tag().replace(vt.label, v.getName()));
         } else broadcast(vt.tag().replace(vt.label, v.getName()) + " <gray>" + ("Bombe".equals(s.lastWeapon) ? "wurde von der Bombe erwischt" : "ist gestorben"));
@@ -1239,6 +1337,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         Player p = e.getPlayer();
         p.hideBossBar(bar);
         p.setAbsorptionAmount(0);
+        speed(p, 0);
         PS s = ps.get(p.getUniqueId());
         if (s != null && state == State.RUNNING) {
             s.alive = false;

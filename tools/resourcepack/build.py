@@ -302,6 +302,12 @@ for i, g in enumerate(GUIS):
                            "chars": [chr(0xE000 + i)]})
 files["assets/gambling/font/gui.json"] = json.dumps({"providers": font_providers}, indent=1).encode()
 
+# --------------------------------------------------------------------------- Gunfight-Waffen, Karambit, Bombe, Sounds
+import sys
+sys.path.insert(0, ROOT)
+import weapons
+weapons.add(files, cmd_models, save_png)
+
 # --------------------------------------------------------------------------- Item-Definition für minecraft:paper
 cases = [{"when": k, "model": {"type": "minecraft:model", "model": v}} for k, v in sorted(cmd_models.items())]
 files["assets/minecraft/items/paper.json"] = json.dumps({
@@ -311,7 +317,7 @@ files["assets/minecraft/items/paper.json"] = json.dumps({
 
 # --------------------------------------------------------------------------- Meta
 files["pack.mcmeta"] = json.dumps({"pack": {
-    "description": "§6§lGambling-Server §7– Karten, Chips & Casino",
+    "description": "§6§lGambling-Server §7– Casino, Karten & Waffen",
     "pack_format": PACK_FORMAT, "min_format": 46, "max_format": 99,
     "supported_formats": [46, 99]}}, indent=1, ensure_ascii=False).encode()
 icon = down(card(1, "s"), (64, 64))

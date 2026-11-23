@@ -15,7 +15,8 @@ const N = 'Schuetze';
     a.chat('/gf test'); await sleep(2500);
     ok(a.chatLog.some(m => m.includes('Gunfight-Testmodus')), 'Testmodus gestartet');
     ok(count('@e[tag=gf_dummy]') === 8, 'Ziel-Puppen auf der Map: ' + count('@e[tag=gf_dummy]'));
-    ok(a.inventory.slots[37]?.name === 'stick' && a.inventory.slots[38]?.name === 'iron_sword', 'Start: Pistole + Messer');
+    ok(a.inventory.slots[37]?.name === 'iron_hoe' && a.inventory.slots[38]?.name === 'iron_sword', 'Start: Pistole + Karambit');
+    ok(/gc_gun_pistol/.test(rcon(`data get entity ${N} Inventory[{Slot:1b}].components."minecraft:custom_model_data"`)) && /gc_gun_karambit/.test(rcon(`data get entity ${N} Inventory[{Slot:2b}].components."minecraft:custom_model_data"`)), 'Waffen-Modelle gesetzt (Pistole, Karambit)');
     ok(a.inventory.items().some(i => i.name === 'tnt'), 'Bombe bekommen (Angreifer)');
     // Kaufmenü: Sturmgewehr + schwerer Schild + Rauch
     a.setQuickBarSlot(8); await sleep(300);
@@ -25,7 +26,7 @@ const N = 'Schuetze';
     await a.clickWindow(20, 0, 0); await sleep(700);
     await a.clickWindow(22, 0, 0); await sleep(700);
     a.closeWindow(a.currentWindow); await sleep(500);
-    ok(a.inventory.slots[36]?.name === 'stick' && /Sturmgewehr/.test(JSON.stringify(a.inventory.slots[36]?.customName ?? a.inventory.slots[36]?.nbt ?? a.inventory.slots[36])) || /Sturmgewehr/.test(rcon(`data get entity ${N} Inventory[{Slot:0b}]`)), 'Sturmgewehr gekauft (Slot 1)');
+    ok(a.inventory.slots[36]?.name === 'diamond_hoe' && /Sturmgewehr/.test(JSON.stringify(a.inventory.slots[36]?.customName ?? a.inventory.slots[36]?.nbt ?? a.inventory.slots[36])) || /Sturmgewehr/.test(rcon(`data get entity ${N} Inventory[{Slot:0b}]`)), 'Sturmgewehr gekauft (Slot 1)');
     ok(/Absorption|absorption/i.test(rcon(`data get entity ${N} AbsorptionAmount`)) && /10\.0/.test(rcon(`data get entity ${N} AbsorptionAmount`)), 'Schwerer Schild (50) aktiv: ' + rcon(`data get entity ${N} AbsorptionAmount`));
     ok(a.inventory.items().some(i => i.name === 'snowball'), 'Rauchgranate gekauft');
     // Auf eine Puppe schießen (Puppe im Markt bei Zelle 19/13)
@@ -34,8 +35,16 @@ const N = 'Schuetze';
     rcon(`execute in minecraft:gunfight run tp ${N} ${d.position.x} ${d.position.y} ${d.position.z + 6}`); await sleep(800);
     await a.lookAt(d.position.offset(0, 1.1, 0), true); await sleep(300);
     a.setQuickBarSlot(0); await sleep(300);
+    const pitch0 = a.entity.pitch;
     const before = count('@e[tag=gf_dummy]');
-    a.activateItem(); await sleep(700); a.deactivateItem(); await sleep(300);
+    await sleep(1100); // Ziehzeit des Gewehrs (1 s)
+    let maxPitch = pitch0;
+    a.activateItem();
+    for (let i = 0; i < 7; i++) { await sleep(100); maxPitch = Math.max(maxPitch, a.entity.pitch); }
+    a.deactivateItem(); await sleep(300);
+    ok(maxPitch - pitch0 > 0.02, 'Rückstoß hebt die Kamera (' + ((maxPitch - pitch0) * 180 / Math.PI).toFixed(1) + '°)');
+    await sleep(1200);
+    ok(Math.abs(a.entity.pitch - pitch0) < Math.abs(maxPitch - pitch0) * 0.5, 'Kamera erholt sich nach dem Schießen');
     const name = rcon(`execute as ${N} at @s run data get entity @e[tag=gf_dummy,sort=nearest,limit=1] CustomName`);
     const killed = count('@e[tag=gf_dummy]') < before;
     ok(killed || !/Ziel", "?100|\b100\b/.test(name.replace(/.*=>/, '')), 'Treffer auf Ziel-Puppe (' + (killed ? 'umgefallen' : name.replace(/.*=>/, '').slice(0, 120)) + ')');
@@ -51,7 +60,8 @@ const N = 'Schuetze';
     await a.equip(spike, 'hand'); await sleep(300);
     a.setControlState('sneak', true); await sleep(5000); a.setControlState('sneak', false); await sleep(500);
     ok(a.chatLog.some(m => m.includes('BOMBE GELEGT') && m.includes('A')), 'Bombe auf A gelegt');
-    ok(/passed/.test(rcon('execute in minecraft:gunfight if block -39 65 -18 tnt')), 'Bombe liegt (TNT-Block)');
+    ok(count('@e[type=item_display,tag=gf_bomb]') === 1, 'Bombe liegt (3D-Modell)');
+    ok(/gc_gun_bomb/.test(rcon('execute in minecraft:gunfight run data get entity @e[type=item_display,tag=gf_bomb,limit=1] item.components."minecraft:custom_model_data"')), 'Bombe mit eigenem Modell (custom_model_data)');
     a.chat('/gf stop'); await sleep(3000);
     ok(a.chatLog.some(m => m.includes('Testmodus beendet')) && a.inventory.slots[36]?.name === 'compass', 'Testmodus beendet, zurück in der Lobby');
     ok(count('@e[tag=gf_dummy]') === 0, 'Puppen entfernt');

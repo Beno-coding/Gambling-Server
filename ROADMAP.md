@@ -187,6 +187,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Runden bis 7 Siege, Seitenwechsel, Entscheidungsrunde, Killfeed, MVP, Sidebar, Bossbar
 - Testmodus mit Ziel-Puppen; Bot-Tests `gunfight-solo-test.js` (15) und `gunfight-match-test.js` (14)
 
+## ✅ Iteration 31 – Gunfight: Modelle, Sounds, Waffengefühl
+- Resourcepack: 3D-Modelle (6 Waffen, Karambit, Bombe) aus Quadern + Material-Atlas, eigene synthetisierte Sounds (Schüsse je Waffe, Nachladen, Leer-Klick, Ziehen, Treffer, Kopfschuss, Kill, Bombe)
+- Mit Pack eigene Sounds, ohne Pack Vanilla-Ersatz; Modelle über custom_model_data, ohne Pack Vanilla-Items
+- Kamera-Rückstoß mit Erholung, Mündungsfeuer, Ziehzeit, Nachlade-/Zieh-Anzeige am Item, Laufgeschwindigkeit je Waffe, Schadensabfall, Zielen mit Gewehr
+- Bombe als 3D-Modell statt TNT-Block
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

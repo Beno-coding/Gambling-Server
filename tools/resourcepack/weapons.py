@@ -1,0 +1,276 @@
+"""
+Gunfight-Waffen fürs Resourcepack (wird von build.py eingebunden):
+  - 3D-Modelle aus Quadern: Pistole, Revolver, Maschinenpistole, Schrotflinte, Sturmgewehr,
+    Scharfschützengewehr, Karambit, Bombe
+  - Textur-Atlas mit Materialfarben (Metall, Kunststoff, Holz, Klinge ...)
+  - Eigene Sounds (synthetisch erzeugt): Schüsse je Waffe, Nachladen, Leer-Klick, Ziehen, Treffer, Kopfschuss,
+    Bomben-Piepen/-Legen/-Entschärfen
+Die Items hängen über custom_model_data-Strings ("gc_gun_...") an Vanilla-Items: ohne Pack sieht man einfach
+Hacke/Schwert/TNT, mit Pack die Waffe.
+"""
+import io, json, os, subprocess, tempfile
+import numpy as np
+from PIL import Image
+
+# --------------------------------------------------------------------------- Atlas
+SWATCH = {  # Name -> (Index, Farbe)
+    "dark": (0, (38, 40, 44)), "mid": (1, (72, 76, 82)), "light": (2, (140, 145, 150)), "poly": (3, (24, 24, 26)),
+    "wood": (4, (124, 78, 42)), "wood2": (5, (92, 56, 30)), "tan": (6, (160, 134, 96)), "orange": (7, (232, 118, 28)),
+    "steel": (8, (186, 192, 198)), "edge": (9, (238, 240, 243)), "grip": (10, (36, 92, 150)), "red": (11, (225, 40, 40)),
+    "lens": (12, (70, 150, 210)), "brass": (13, (196, 154, 62)), "green": (14, (64, 82, 52)), "black": (15, (12, 12, 12)),
+}
+
+
+def atlas():
+    rng = np.random.default_rng(7)
+    img = Image.new("RGBA", (64, 64))
+    px = img.load()
+    for name, (i, c) in SWATCH.items():
+        x0, y0 = (i % 4) * 16, (i // 4) * 16
+        for x in range(16):
+            for y in range(16):
+                n = int(rng.integers(-9, 10))
+                if name in ("wood", "wood2"):
+                    n += int(10 * np.sin(y * 1.3 + x * 0.15))
+                if name in ("edge", "steel", "lens") and (x + y) % 7 == 0:
+                    n += 14
+                px[x0 + x, y0 + y] = tuple(max(0, min(255, v + n)) for v in c) + (255,)
+    return img
+
+
+def uv(name):
+    i = SWATCH[name][0]
+    u, v = (i % 4) * 4, (i // 4) * 4
+    return [u + 0.5, v + 0.5, u + 3.5, v + 3.5]
+
+
+def box(frm, to, mat, rot=None):
+    """Quader von frm bis to (Modellkoordinaten), alle Seiten im Material mat. rot = (Winkel, Achse, Ursprung)."""
+    e = {"from": list(frm), "to": list(to),
+         "faces": {d: {"uv": uv(mat), "texture": "#0"} for d in ("north", "south", "east", "west", "up", "down")}}
+    if rot:
+        e["rotation"] = {"angle": rot[0], "axis": rot[1], "origin": list(rot[2])}
+    return e
+
+
+def guard(x0, x1):
+    """Abzugsbügel + Abzug."""
+    return [box((x0, 6.0, 7.6), (x1, 6.5, 8.4), "poly"), box((x1 - 0.5, 6.0, 7.6), (x1, 7.2, 8.4), "poly"),
+            box((x0 + 0.8, 6.4, 7.8), (x0 + 1.2, 7.2, 8.2), "mid")]
+
+
+def blade():
+    """Karambit-Klinge: Segmente hängen aneinander und biegen sich wie eine Kralle nach unten."""
+    import math
+    out, x, y, h = [], 7.6, 8.8, 1.6
+    for ang, length in ((0, 3.2), (-22.5, 3.0), (-45, 2.6), (-45, 1.8)):
+        rot = (ang, "z", (x, y, 8)) if ang else None
+        out.append(box((x, y - h, 7.6), (x + length, y, 8.4), "steel", rot))
+        out.append(box((x, y - h, 7.7), (x + length, y - h + 0.35, 8.3), "edge", rot))
+        a = math.radians(ang)
+        x, y = x + length * math.cos(a) - 0.25, y + length * math.sin(a)
+        h = max(0.7, h - 0.3)
+    return out
+
+
+# Lauf zeigt nach +X, Griff nach unten (-Y). Breite in Z um 8 zentriert.
+MODELS = {
+    "pistol": [
+        box((4, 8, 7.0), (14, 10.5, 9.0), "dark"), box((4.5, 7, 7.2), (13, 8, 8.8), "poly"),
+        box((14, 8.6, 7.6), (14.6, 9.6, 8.4), "black"), box((4.5, 2.5, 7.2), (7, 7.2, 8.8), "poly", (-22.5, "z", (6, 7, 8))),
+        box((4.6, 2.2, 7.1), (7.1, 2.9, 8.9), "mid", (-22.5, "z", (6, 7, 8))),
+        box((13, 10.5, 7.8), (13.6, 11, 8.2), "mid"), box((4.4, 10.5, 7.4), (5.4, 11, 8.6), "mid"),
+        box((5, 8.6, 6.9), (7.2, 10, 7.0), "mid"), box((5, 8.6, 9.0), (7.2, 10, 9.1), "mid"),
+        box((9, 9.4, 6.95), (12.5, 9.7, 7.0), "orange"), box((9, 9.4, 9.0), (12.5, 9.7, 9.05), "orange"),
+    ] + guard(7.5, 10),
+    "revolver": [
+        box((9, 8.8, 7.5), (16, 10, 8.5), "light"), box((9, 8.2, 7.6), (15, 8.8, 8.4), "light"),
+        box((6, 7.6, 6.8), (9.5, 10.4, 9.2), "mid"), box((5, 7, 7.3), (10, 10.6, 8.7), "mid"),
+        box((3.4, 2.4, 7.1), (6, 7.4, 8.9), "wood", (-22.5, "z", (5, 7, 8))), box((4.5, 10.4, 7.7), (5.6, 11.2, 8.3), "dark"),
+        box((15, 10, 7.8), (15.6, 10.6, 8.2), "dark"), box((16, 9.0, 7.7), (16.2, 9.8, 8.3), "black"),
+        box((6.3, 8, 6.7), (9.2, 8.4, 6.8), "light"), box((6.3, 9.6, 9.2), (9.2, 10.0, 9.3), "light"),
+    ] + guard(7, 9.6),
+    "smg": [
+        box((3, 7.5, 7.0), (14, 10.5, 9.0), "dark"), box((14, 8.2, 7.4), (19, 9.8, 8.6), "mid"),
+        box((19, 8.5, 7.6), (20, 9.5, 8.4), "black"), box((9, 2.0, 7.4), (11, 7.5, 8.6), "poly"),
+        box((4.5, 3.4, 7.3), (6.5, 7.5, 8.7), "poly", (-22.5, "z", (5.5, 7.5, 8))),
+        box((-3, 8, 7.6), (3, 8.6, 8.4), "mid"), box((-3, 5.8, 7.6), (-2.2, 8.6, 8.4), "mid"), box((-3, 5.8, 7.6), (1, 6.4, 8.4), "mid"),
+        box((4, 10.5, 7.5), (13, 10.9, 8.5), "mid"), box((5.5, 10.9, 7.4), (8, 12.2, 8.6), "dark"), box((7.9, 11.2, 7.6), (8.05, 12.0, 8.4), "red"),
+        box((6, 9.0, 6.95), (12, 9.4, 7.0), "orange"), box((6, 9.0, 9.0), (12, 9.4, 9.05), "orange"),
+    ] + guard(7, 9.2),
+    "shotgun": [
+        box((2, 7.5, 7.0), (10, 10.5, 9.0), "dark"), box((10, 9.2, 7.4), (24, 10.4, 8.6), "dark"),
+        box((10, 7.9, 7.5), (21, 9.1, 8.5), "mid"), box((13, 7.3, 7.1), (18, 9.4, 8.9), "wood"),
+        box((-6, 6.0, 7.2), (2, 9.5, 8.8), "wood"), box((-4, 4.6, 7.2), (0, 6.0, 8.8), "wood2"), box((-6.5, 4.6, 7.1), (-6, 9.8, 8.9), "poly"),
+        box((23, 10.4, 7.8), (23.5, 10.8, 8.2), "brass"), box((24, 9.4, 7.6), (24.2, 10.2, 8.4), "black"),
+        box((14, 7.6, 7.05), (17, 8.0, 7.1), "wood2"), box((14, 8.6, 8.9), (17, 9.0, 8.95), "wood2"),
+    ] + guard(4.5, 7),
+    "rifle": [
+        box((2, 8.5, 7.0), (13, 11, 9.0), "dark"), box((3, 7, 7.2), (11, 8.5, 8.8), "dark"),
+        box((13, 8, 7.1), (21, 10.8, 8.9), "tan"), box((21, 8.9, 7.6), (25, 9.9, 8.4), "dark"),
+        box((25, 8.7, 7.4), (26.5, 10.1, 8.6), "black"), box((8, 2.5, 7.4), (10.6, 7.2, 8.6), "poly", (22.5, "z", (9, 7, 8))),
+        box((4, 3.4, 7.3), (6, 7, 8.7), "poly", (-22.5, "z", (5, 7, 8))),
+        box((-6, 6.4, 7.2), (2, 10, 8.8), "poly"), box((-5, 10, 7.4), (0, 10.6, 8.6), "tan"), box((-6.4, 5.8, 7.1), (-6, 10.2, 8.9), "black"),
+        box((3, 11, 7.5), (13, 11.4, 8.5), "mid"), box((6, 11.4, 7.3), (10, 13, 8.7), "dark"), box((9.95, 11.8, 7.6), (10.1, 12.6, 8.4), "lens"),
+        box((13.5, 9.0, 7.0), (20.5, 9.6, 7.1), "dark"), box((13.5, 9.0, 8.9), (20.5, 9.6, 9.0), "dark"),
+    ] + guard(6, 8.4),
+    "sniper": [
+        box((0, 8, 7.0), (11, 10.6, 9.0), "dark"), box((11, 8.8, 7.5), (29, 9.8, 8.5), "dark"),
+        box((29, 8.5, 7.3), (31, 10.1, 8.7), "black"), box((-9, 5.5, 7.1), (0, 10, 8.9), "green"),
+        box((-9.5, 5, 7.0), (-9, 10.4, 9.0), "black"), box((-7, 6.5, 7.0), (-3, 8, 9.0), "black"),
+        box((1, 11.4, 7.4), (13, 12.8, 8.6), "dark"), box((11, 11, 7.1), (14, 13.2, 8.9), "dark"),
+        box((0, 11.1, 7.2), (2.5, 13.1, 8.8), "dark"), box((3, 10.6, 7.6), (4, 11.4, 8.4), "mid"), box((9, 10.6, 7.6), (10, 11.4, 8.4), "mid"),
+        box((14, 11.4, 7.4), (14.1, 12.8, 8.6), "lens"), box((4, 9.5, 9), (4.6, 10.1, 10.2), "light"), box((4, 9.3, 10.2), (5, 10.3, 11), "dark"),
+        box((5, 6.5, 7.4), (8, 8, 8.6), "poly"), box((17, 7.2, 7.6), (24, 7.8, 8.4), "mid"),
+        box((1.5, 3.5, 7.3), (3.5, 7.5, 8.7), "green", (-22.5, "z", (2.5, 7.5, 8))),
+    ] + guard(3.5, 6),
+    "karambit": [
+        # Griff mit Fingerring hinten, Klinge biegt sich nach vorne unten
+        box((2, 7, 7.3), (8, 9, 8.7), "grip"), box((2.5, 7.4, 7.2), (7.5, 8.6, 7.3), "dark"), box((2.5, 7.4, 8.7), (7.5, 8.6, 8.8), "dark"),
+        box((-1, 9, 7.5), (2, 9.6, 8.5), "light"), box((-1, 6.4, 7.5), (2, 7, 8.5), "light"),
+        box((-1.6, 6.4, 7.5), (-1, 9.6, 8.5), "light"), box((1.6, 6.4, 7.5), (2.2, 9.6, 8.5), "light"),
+    ] + blade(),
+    "bomb": [
+        box((4, 0, 4), (12, 7, 12), "dark"), box((5, 7, 5), (11, 9, 11), "mid"), box((3.5, 0, 3.5), (12.5, 1, 12.5), "black"),
+        box((6, 9, 6), (10, 10, 10), "dark"), box((7, 10, 7), (9, 11.5, 9), "red"), box((3.9, 2, 6), (4, 5, 10), "orange"),
+        box((12, 2, 6), (12.1, 5, 10), "orange"), box((6, 2, 3.9), (10, 5, 4), "orange"), box((6, 2, 12), (10, 5, 12.1), "orange"),
+        box((5.5, 5.5, 3.95), (7.5, 6.5, 4.0), "lens"),
+    ],
+}
+
+# Wie lang ist die Waffe? (für Skalierung in der Hand/GUI)
+SCALE = {"pistol": 1.0, "revolver": 0.95, "smg": 0.8, "shotgun": 0.6, "rifle": 0.58, "sniper": 0.5, "karambit": 1.0}
+
+
+def display(name):
+    if name == "bomb":
+        return {"gui": {"rotation": [30, 225, 0], "scale": [0.6] * 3}, "ground": {"scale": [0.5] * 3, "translation": [0, 3, 0]},
+                "fixed": {"scale": [0.8] * 3}, "head": {"translation": [0, 8, 0]},
+                "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375] * 3},
+                "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4] * 3}}
+    s = SCALE[name]
+    hand = 0.68 * s * (1.25 if name == "karambit" else 1.0)
+    return {
+        "firstperson_righthand": {"rotation": [0, -90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "firstperson_lefthand": {"rotation": [0, 90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "thirdperson_righthand": {"rotation": [0, -90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        "gui": {"rotation": [0, 0, -30 if name == "karambit" else 0], "translation": [0, 0, 0], "scale": [0.9 * s] * 3},
+        "ground": {"translation": [0, 2, 0], "scale": [0.4 * s] * 3},
+        "fixed": {"rotation": [0, 0, 0], "scale": [0.9 * s] * 3},
+    }
+
+
+# --------------------------------------------------------------------------- Sounds
+SR = 44100
+
+
+def env(n, attack, decay):
+    t = np.arange(n) / SR
+    a = np.clip(t / max(attack, 1e-4), 0, 1)
+    return a * np.exp(-t / decay)
+
+
+def lowpass(x, alpha):
+    y = np.empty_like(x)
+    acc = 0.0
+    for i in range(len(x)):
+        acc += alpha * (x[i] - acc)
+        y[i] = acc
+    return y
+
+
+def gunshot(seed, body_hz, crack, decay, tail, length=0.9, low=0.18):
+    rng = np.random.default_rng(seed)
+    n = int(SR * length)
+    t = np.arange(n) / SR
+    noise = rng.standard_normal(n)
+    crack_s = noise * env(n, 0.0005, crack)                                # scharfer Knall
+    body = lowpass(noise, low) * env(n, 0.001, decay) * 3.0                 # Druck
+    thump = np.sin(2 * np.pi * body_hz * t * (1 - 0.4 * t)) * env(n, 0.001, decay * 1.4) * 0.9
+    tail_s = lowpass(rng.standard_normal(n), 0.05) * env(n, 0.02, tail) * 2.2  # Hall
+    s = 0.55 * crack_s + body + thump + tail_s
+    return s / np.max(np.abs(s)) * 0.95
+
+
+def click(seed, freq, length=0.06, noise_amt=0.6):
+    rng = np.random.default_rng(seed)
+    n = int(SR * length)
+    t = np.arange(n) / SR
+    s = (np.sin(2 * np.pi * freq * t) + noise_amt * rng.standard_normal(n)) * env(n, 0.0003, length / 5)
+    return s
+
+
+def seq(parts):
+    """[(Startzeit, Signal)] zu einem Signal mischen."""
+    end = max(int(st * SR) + len(sig) for st, sig in parts)
+    out = np.zeros(end)
+    for st, sig in parts:
+        i = int(st * SR)
+        out[i:i + len(sig)] += sig
+    return out / max(1e-9, np.max(np.abs(out))) * 0.9
+
+
+def tone(freqs, length, decay, attack=0.002):
+    n = int(SR * length)
+    t = np.arange(n) / SR
+    return sum(np.sin(2 * np.pi * f * t) for f in freqs) * env(n, attack, decay) / len(freqs)
+
+
+def to_ogg(sig):
+    pcm = (np.clip(sig, -1, 1) * 32767).astype("<i2").tobytes()
+    with tempfile.TemporaryDirectory() as d:
+        raw, ogg = os.path.join(d, "a.raw"), os.path.join(d, "a.ogg")
+        with open(raw, "wb") as f:
+            f.write(pcm)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", raw,
+                        "-c:a", "libvorbis", "-q:a", "4", "-fflags", "+bitexact", "-flags:a", "+bitexact", ogg], check=True)
+        with open(ogg, "rb") as f:
+            return f.read()
+
+
+def sounds():
+    s = {
+        "pistol": gunshot(1, 140, 0.012, 0.05, 0.25, 0.7, 0.22),
+        "revolver": gunshot(2, 90, 0.02, 0.09, 0.45, 1.1, 0.15),
+        "smg": gunshot(3, 160, 0.008, 0.035, 0.18, 0.5, 0.25),
+        "shotgun": gunshot(4, 70, 0.025, 0.12, 0.5, 1.2, 0.1),
+        "rifle": gunshot(5, 110, 0.012, 0.06, 0.35, 0.9, 0.18),
+        "sniper": gunshot(6, 60, 0.03, 0.14, 0.9, 1.6, 0.09),
+        "reload": seq([(0, click(10, 1800)), (0.25, click(11, 900, 0.09)), (0.55, click(12, 2400)), (0.62, click(13, 1500, 0.05))]),
+        "empty": click(14, 3200, 0.04, 0.3),
+        "equip": seq([(0, click(15, 1200, 0.08)), (0.12, click(16, 2600, 0.05))]),
+        "hit": tone([1400], 0.07, 0.02),
+        "headshot": tone([1900, 2850], 0.35, 0.08),
+        "kill": seq([(0, tone([660, 990], 0.12, 0.05)), (0.08, tone([990, 1480], 0.25, 0.08))]),
+        "beep": tone([1650], 0.09, 0.04),
+        "plant": seq([(0, tone([880], 0.1, 0.05)), (0.12, tone([1320], 0.1, 0.05)), (0.24, tone([1760], 0.25, 0.1))]),
+        "defuse": seq([(0, tone([1760], 0.1, 0.05)), (0.12, tone([1320], 0.1, 0.05)), (0.24, tone([660], 0.35, 0.12))]),
+        "knife": lowpass(np.random.default_rng(20).standard_normal(int(SR * 0.18)), 0.5) * env(int(SR * 0.18), 0.03, 0.05),
+    }
+    return s
+
+
+def add(files, cmd_models, save_png):
+    save_png("assets/gambling/textures/item/weapons.png", atlas())
+    for name, elements in MODELS.items():
+        m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"},
+             "elements": elements, "display": display(name)}
+        files[f"assets/gambling/models/item/weapon/{name}.json"] = json.dumps(m).encode()
+        cmd_models[f"gc_gun_{name}"] = f"gambling:item/weapon/{name}"
+    # Vanilla-Items, an denen die Waffen hängen: mit Pack Waffe, ohne Pack normales Item
+    simple = {"iron_hoe": "minecraft:item/iron_hoe", "golden_hoe": "minecraft:item/golden_hoe", "stone_hoe": "minecraft:item/stone_hoe",
+              "iron_shovel": "minecraft:item/iron_shovel", "diamond_hoe": "minecraft:item/diamond_hoe", "netherite_hoe": "minecraft:item/netherite_hoe", "iron_sword": "minecraft:item/iron_sword",
+              "tnt": "minecraft:block/tnt"}
+    cases = [{"when": f"gc_gun_{n}", "model": {"type": "minecraft:model", "model": f"gambling:item/weapon/{n}"}} for n in MODELS]
+    for item, vanilla in simple.items():
+        files[f"assets/minecraft/items/{item}.json"] = json.dumps({"model": {
+            "type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases,
+            "fallback": {"type": "minecraft:model", "model": vanilla}}}).encode()
+    # Sounds
+    sj = {}
+    for name, sig in sounds().items():
+        files[f"assets/gambling/sounds/gun/{name}.ogg"] = to_ogg(sig)
+        sj[f"gun.{name}"] = {"sounds": [{"name": f"gambling:gun/{name}"}]}
+    files["assets/gambling/sounds.json"] = json.dumps(sj, indent=1).encode()
+    return len(MODELS)
