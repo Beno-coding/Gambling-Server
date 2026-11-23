@@ -167,6 +167,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - ViaRewind: 1.8.x-Clients können joinen
 - Bot-Test `pvp18-test.js` (7)
 
+## ✅ Iteration 28 – Performance, Rejoin, Bestenlisten
+- Arenen werden viel schneller gebaut/geleert (Luft wird übersprungen): Bedwars-Arena ~70 ms statt mehrerer Sekunden Lag
+- Bedwars-Rejoin: Verbindung verloren -> 3 Minuten Zeit zurückzukommen, solange das Bett steht
+- Lobby-Bestenlisten (Bedwars-Siege, Reichste, Parkour), jede Minute aktualisiert
+- Bot-Test `bedwars-rejoin-test.js`
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

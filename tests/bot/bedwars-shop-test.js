@@ -52,7 +52,7 @@ const N = 'Bettenbauer';
     ok(win && win.slots[39]?.name === 'tripwire_hook' && win.slots[40]?.name === 'feather', 'Fallen-Warteschlange (2 Fallen)');
     a.closeWindow(win); await sleep(1500);
     ok(has('diamond') === 12 - 4 - 2 - 1 - 2, 'Diamanten bezahlt (übrig ' + has('diamond') + ')');
-    const inv = rcon(`data get entity ${N} Inventory[{id:"minecraft:stone_sword"}].components`);
+    const inv = rcon(`data get entity ${N} Inventory[{id:"minecraft:stone_sword"}].components."minecraft:enchantments"`);
     if (!/sharpness/.test(inv)) console.log('INVDATA', inv.slice(0, 600));
     ok(/stone_sword[^}]*\}[^}]*sharpness|sharpness[^\]]*\][^\]]*stone_sword|"minecraft:sharpness"|minecraft:sharpness/.test(inv), 'Schärfe auf dem Schwert');
     ok(a.chatLog.some(m => m.includes('Scharfe Klingen')), 'Team-Meldung zur Verbesserung');

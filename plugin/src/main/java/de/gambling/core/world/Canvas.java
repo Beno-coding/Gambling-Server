@@ -24,7 +24,10 @@ public final class Canvas {
     }
 
     public void set(int x, int y, int z, Material m) {
-        w.getBlockAt(x, y, z).setType(m, false);
+        org.bukkit.block.Block b = w.getBlockAt(x, y, z);
+        // Luft auf Luft setzen ist teuer und sinnlos -> überspringen (Arenen leeren geht so viel schneller)
+        if (m == Material.AIR && b.getType().isAir()) return;
+        b.setType(m, false);
     }
 
     public void set(int x, int y, int z, String blockData) {

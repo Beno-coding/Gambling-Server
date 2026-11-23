@@ -4,7 +4,7 @@ Ein Minecraft-Server für dich und deine Freunde (~6 Leute) mit drei Bereichen:
 
 | Bereich | Was ist das? |
 |---|---|
-| **Lobby** | Schwebende Insel mit Brunnen, Blumenbeeten und Portalen. Hier landet man **immer** beim Joinen. Im Westen: **Parkour** mit Bestzeiten & Coin-Belohnung, dahinter die **Spleef-Arena**. |
+| **Lobby** | Schwebende Insel mit Brunnen, Blumenbeeten, Portalen und Bestenlisten (Bedwars-Siege, Reichste, Parkour). Hier landet man **immer** beim Joinen. Im Westen: **Parkour** mit Bestzeiten & Coin-Belohnung, dahinter die **Spleef-Arena**. |
 | **Casino** | Große Halle mit Dealern: **Roulette, Blackjack, Baccarat, Slots, Münzwurf** + Bank. Gespielt wird mit Ingame-Coins. |
 | **Gambling-Attack** | Survival-Welt im CraftAttack-Stil (inkl. Nether/End). Items mit `/sell` zu Coins machen – und im Casino verzocken. |
 
@@ -129,6 +129,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 - **Anzeige:** Teamfarbe vor dem Namen und in der Tabliste, Herzen unter dem Namen, Bogentreffer zeigen die Restherzen. Holzschwert/Werkzeuge kann man nicht wegwerfen, Rüstung nicht ausziehen.
 - **Kämpfe:** Void-Kills zählen für den, der zuletzt zugeschlagen hat; Beute (Eisen/Gold/Diamant/Smaragd) geht an den Killer. Feuerball/TNT machen wenig Schaden, aber viel Rückstoß (Feuerball-Sprung).
 - **Coins:** Sieg 500, Teilnahme 50, pro Kill 10, finaler Kill 25, Bett 50 (`config.yml`).
+- **Verbindung verloren?** Einfach neu joinen – solange dein Bett steht, bist du nach 5 s wieder auf deiner Insel (3 Minuten Zeit).
 - **Testmodus:** `/bw test` – alleine mit Startkapital Shop, Verbesserungen und Bettabbau ausprobieren, `/bw stop` beendet.
 
 ## Casino – so fühlt es sich an

@@ -68,6 +68,18 @@ final class BwStats {
         return b == 0 ? String.valueOf(a) : String.format(java.util.Locale.GERMANY, "%.2f", a / (double) b);
     }
 
+    /** Für die Lobby-Bestenliste: [Name, Siege, finale Kills]. */
+    List<String[]> topWins(int n) {
+        List<String> ids = new ArrayList<>(yml.getKeys(false));
+        ids.sort((a, b) -> yml.getInt(b + ".wins") != yml.getInt(a + ".wins")
+                ? Integer.compare(yml.getInt(b + ".wins"), yml.getInt(a + ".wins"))
+                : Integer.compare(yml.getInt(b + ".finals"), yml.getInt(a + ".finals")));
+        List<String[]> out = new ArrayList<>();
+        for (String id : ids.subList(0, Math.min(n, ids.size())))
+            out.add(new String[]{yml.getString(id + ".name", "?"), String.valueOf(yml.getInt(id + ".wins")), String.valueOf(yml.getInt(id + ".finals"))});
+        return out;
+    }
+
     void top(Player to) {
         List<String> ids = new ArrayList<>(yml.getKeys(false));
         ids.sort((a, b) -> Integer.compare(yml.getInt(b + ".wins"), yml.getInt(a + ".wins")) != 0

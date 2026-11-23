@@ -78,6 +78,15 @@ public final class Parkour implements Listener {
         return String.format(Locale.GERMANY, "%d:%02d,%02d", ms / 60000, (ms / 1000) % 60, (ms / 10) % 100);
     }
 
+    /** Beste Zeiten (aufsteigend). */
+    public List<Map.Entry<UUID, Long>> top(int n) {
+        List<Map.Entry<UUID, Long>> l = new ArrayList<>(best.entrySet());
+        l.sort(Map.Entry.comparingByValue());
+        return l.subList(0, Math.min(n, l.size()));
+    }
+
+    public static String formatTime(long ms) { return time(ms); }
+
     private void updateBoard() {
         if (board == null || !board.isValid()) return;
         List<Map.Entry<UUID, Long>> l = new ArrayList<>(best.entrySet());

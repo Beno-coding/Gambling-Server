@@ -114,6 +114,7 @@ public final class GamblingCore extends JavaPlugin {
         bedwars.setup();
         pm.registerEvents(bedwars, this);
         legacyPvp = new de.gambling.core.pvp.LegacyPvp(this);
+        new de.gambling.core.lobby.LobbyBoards(this);
         pm.registerEvents(legacyPvp, this);
         tnt = new TntWars(this);
         tnt.setup();

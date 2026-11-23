@@ -132,7 +132,11 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
             return n;
         }
 
-        boolean aliveMembers() { return alive() > 0; }
+        boolean aliveMembers() {
+            if (alive() > 0) return true;
+            for (UUID id : members) if (offline.containsKey(id)) return true; // darf noch zurückkommen
+            return false;
+        }
     }
 
     /** Pro Spieler: dauerhafte Ausrüstung + Statistik dieser Runde. */
@@ -280,6 +284,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     /** Baut genau so viele Inseln wie Teams (k). */
     private void buildArena(int k) {
+        long t0 = System.nanoTime();
         clearArena();
         Canvas c = new Canvas(w);
         radius = k <= 2 ? 42 : k <= 4 ? 46 : 56;
@@ -324,6 +329,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
             if (Math.abs(cx) > Math.abs(cz)) { fx = cx > 0 ? -1 : 1; fz = 0; } else { fx = 0; fz = cz > 0 ? -1 : 1; }
             buildIsland(c, t, cx, cz, fx, fz);
         }
+        plugin.getLogger().info("Bedwars-Arena (" + k + " Inseln) gebaut in " + (System.nanoTime() - t0) / 1_000_000 + " ms");
     }
 
     private void buildIsland(Canvas c, BTeam t, int cx, int cz, int fx, int fz) {
@@ -459,6 +465,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
                 }
                 updateBar();
                 for (Player v : w.getPlayers()) scoreboard(v);
+                expireOffline();
                 if (testMode) {
                     boolean any = false;
                     for (UUID id : teamOf.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null && p.getWorld().equals(w)) any = true; }
@@ -507,6 +514,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
     }
 
     private void resetRound() {
+        offline.clear();
         teams.clear();
         teamOf.clear();
         eliminated.clear();
@@ -907,6 +915,9 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     static String clock(int s) { return s / 60 + ":" + String.format("%02d", s % 60); }
 
+    /** Bedwars-Bestenliste für die Lobby. */
+    public List<String[]> topWins(int n) { return stats.topWins(n); }
+
     /** Sidebar für Spieler in der Bedwars-Welt (sonst null). */
     public List<String> sidebar(Player p) {
         if (w == null || !p.getWorld().equals(w) || state != State.RUNNING && state != State.ENDING) return null;
@@ -1042,6 +1053,8 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     private void destroyBed(BTeam owner, Player by) {
         owner.bed = false;
+        // Wer offline ist, kann ohne Bett nicht mehr zurück
+        for (UUID id : owner.members) if (offline.remove(id) != null) eliminated.add(id);
         owner.bedFoot.setType(Material.AIR, false);
         owner.bedHead.setType(Material.AIR, false);
         w.spawnParticle(Particle.EXPLOSION, owner.bedFoot.getLocation().add(0.5, 0.5, 0.5), 3);
@@ -1394,24 +1407,70 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
                 Msg.send(p, "Du bist raus – schau noch zu oder geh mit <yellow>/lobby</yellow>.");
                 return;
             }
-            int[] sec = {5};
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    if (!p.isOnline() || state != State.RUNNING || !p.getWorld().equals(w)) { cancel(); return; }
-                    if (sec[0] > 0) {
-                        p.showTitle(Title.title(Msg.mm("<red><b>GESTORBEN"), Msg.mm("<yellow>Respawn in " + sec[0] + "..."),
-                                Title.Times.times(Duration.ZERO, Duration.ofMillis(1100), Duration.ZERO)));
-                        sec[0]--;
-                        return;
-                    }
-                    cancel();
-                    p.teleport(t.spawn);
-                    kit(p);
-                    p.showTitle(Title.title(Msg.mm("<green><b>RESPAWN"), Msg.mm(" "), Title.Times.times(Duration.ZERO, Duration.ofMillis(800), Duration.ofMillis(300))));
-                }
-            }.runTaskTimer(plugin, 0L, 20L);
+            respawnLater(p, t, "<red><b>GESTORBEN");
         });
+    }
+
+    private void respawnLater(Player p, BTeam t, String title) {
+        int[] sec = {5};
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!p.isOnline() || state != State.RUNNING || !p.getWorld().equals(w) || eliminated.contains(p.getUniqueId())) { cancel(); return; }
+                if (sec[0] > 0) {
+                    p.showTitle(Title.title(Msg.mm(title), Msg.mm("<yellow>Respawn in " + sec[0] + "..."),
+                            Title.Times.times(Duration.ZERO, Duration.ofMillis(1100), Duration.ZERO)));
+                    sec[0]--;
+                    return;
+                }
+                cancel();
+                p.teleport(t.spawn);
+                kit(p);
+                p.showTitle(Title.title(Msg.mm("<green><b>RESPAWN"), Msg.mm(" "), Title.Times.times(Duration.ZERO, Duration.ofMillis(800), Duration.ofMillis(300))));
+            }
+        }.runTaskTimer(plugin, 0L, 20L);
+    }
+
+    // ------------------------------------------------------------------ Verbindung verloren / Rejoin
+
+    /** Spieler, die während der Runde offline gegangen sind und zurückkommen dürfen. */
+    private final Map<UUID, Long> offline = new HashMap<>();
+    private static final long REJOIN_MS = 3 * 60_000;
+
+    private void expireOffline() {
+        long now = System.currentTimeMillis();
+        for (var it = offline.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (now - e.getValue() < REJOIN_MS) continue;
+            it.remove();
+            BTeam t = teamOf.get(e.getKey());
+            if (t == null || eliminated.contains(e.getKey())) continue;
+            eliminated.add(e.getKey());
+            broadcast(t.tag() + " <white>" + Bukkit.getOfflinePlayer(e.getKey()).getName() + "</white> <gray>ist nicht zurückgekommen. <aqua><b>FINALER KILL!</b>");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoinBack(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (offline.remove(p.getUniqueId()) == null) return;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            BTeam t = teamOf.get(p.getUniqueId());
+            if (!p.isOnline() || state != State.RUNNING || t == null || eliminated.contains(p.getUniqueId())) return;
+            if (!t.bed) {
+                eliminated.add(p.getUniqueId());
+                Msg.send(p, "<red>Dein Bett wurde zerstört, während du weg warst – du bist raus.");
+                broadcast(t.tag() + " <white>" + p.getName() + "</white> <gray>ist zurück, aber ohne Bett. <aqua><b>FINALER KILL!</b>");
+                return;
+            }
+            if (plugin.tables() != null && plugin.tables().seated(p)) plugin.tables().handleItem(p, "table_leave");
+            p.getInventory().clear();
+            p.teleport(spectator());
+            p.setGameMode(GameMode.SPECTATOR);
+            p.showBossBar(bar);
+            broadcast(t.tag() + " <white>" + p.getName() + "</white> <green>ist wieder da!");
+            respawnLater(p, t, "<green><b>WILLKOMMEN ZURÜCK");
+        }, 20L);
     }
 
     // ------------------------------------------------------------------ Teamfarben, Herzen, Kollision
@@ -1519,8 +1578,19 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        queue.remove(e.getPlayer().getUniqueId());
-        e.getPlayer().hideBossBar(bar);
+        Player p = e.getPlayer();
+        queue.remove(p.getUniqueId());
+        p.hideBossBar(bar);
+        BTeam t = teamOf.get(p.getUniqueId());
+        if (state == State.RUNNING && t != null && !eliminated.contains(p.getUniqueId()) && p.getWorld().equals(w) && !testMode) {
+            if (t.bed) {
+                offline.put(p.getUniqueId(), System.currentTimeMillis());
+                broadcast(t.tag() + " <white>" + p.getName() + "</white> <gray>hat die Verbindung verloren – kann 3 Minuten lang zurückkommen, solange das Bett steht.");
+            } else {
+                eliminated.add(p.getUniqueId());
+                broadcast(t.tag() + " <white>" + p.getName() + "</white> <gray>hat das Spiel verlassen. <aqua><b>FINALER KILL!</b>");
+            }
+        }
     }
 
     @EventHandler
@@ -1529,7 +1599,7 @@ public final class Bedwars implements Listener, CommandExecutor, TabCompleter {
         Player p = e.getPlayer();
         p.hideBossBar(bar);
         cleanScoreboard(p);
-        if (teamOf.containsKey(p.getUniqueId()) && state == State.RUNNING) {
+        if (teamOf.containsKey(p.getUniqueId()) && state == State.RUNNING && !offline.containsKey(p.getUniqueId())) {
             eliminated.add(p.getUniqueId());
             for (var ef : p.getActivePotionEffects()) p.removePotionEffect(ef.getType());
         }
