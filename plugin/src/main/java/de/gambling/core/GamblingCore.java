@@ -156,6 +156,12 @@ public final class GamblingCore extends JavaPlugin {
         register("tnt", tnt);
         register("bw", bedwars);
         register("gf", gunfight);
+        register("start", (sender, cmd, label, args) -> {
+            if (!(sender instanceof org.bukkit.entity.Player p)) return true;
+            if (p.getWorld().getName().equals(de.gambling.core.lobby.Gunfight.WORLD)) p.performCommand("gf start");
+            else p.sendMessage(de.gambling.core.util.Msg.mm(de.gambling.core.util.Msg.PREFIX + "Im Gunfight-Warteraum startet <yellow>/start</yellow> das Match. Sonst: <yellow>/tnt start</yellow> oder <yellow>/bw start</yellow>."));
+            return true;
+        });
         register("rang", (sender, cmd, label, args) -> {
             if (sender instanceof org.bukkit.entity.Player p) {
                 long bal = economy.balance(p.getUniqueId());

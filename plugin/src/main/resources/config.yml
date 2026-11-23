@@ -113,6 +113,8 @@ pvp:
   worlds: [bedwars, tntwars, attack, attack_nether, attack_the_end]
 
 gunfight:
+  # false = Spieler warten im Warteraum, bis ein Admin /start eingibt
+  auto-start: false
   countdown-seconds: 15
   # Erstes Team mit so vielen Rundensiegen gewinnt (12 Runden + Entscheidungsrunde)
   rounds-to-win: 7

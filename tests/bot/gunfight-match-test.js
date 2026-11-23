@@ -15,6 +15,7 @@ const bal = n => Number((rcon('money ' + n).replace(/§./g, '').match(/hat ([\d.
     await sleep(2000);
     rcon('eco set Angreifer 1000'); rcon('eco set Verteidiger 1000');
     a.chat('/gf join rot'); b.chat('/gf join blau'); await sleep(600);
+    a.chat('/gf vote Oase'); b.chat('/gf vote Oase'); await sleep(300);
     rcon('op Angreifer'); a.chat('/gf start'); await sleep(300); rcon('deop Angreifer');
     for (let i = 0; i < 10 && !a.chatLog.some(m => m.includes('GUNFIGHT')); i++) await sleep(500);
     await sleep(600);
@@ -62,7 +63,9 @@ const bal = n => Number((rcon('money ' + n).replace(/§./g, '').match(/hat ([\d.
     ok(a.chatLog.some(m => m.includes('Gunfight:') && m.includes('Blau') && m.includes('gewinnt')), 'Match an Blau (2:1): ' + a.chatLog.find(m => m.includes('Gunfight:')));
     ok(bal('Verteidiger') === 1400 && bal('Angreifer') === 1050, 'Belohnung (' + bal('Verteidiger') + ' / ' + bal('Angreifer') + ')');
     await sleep(9000);
-    ok(a.inventory.slots[36]?.name === 'compass', 'Zurück in der Lobby');
+    ok(/wool/.test(a.inventory.slots[36]?.name || '') && a.inventory.slots[38]?.name !== undefined, 'Zurück im Warteraum (für die nächste Runde)');
+    a.chat('/gf leave'); b.chat('/gf leave'); await sleep(2000);
+    ok(a.inventory.slots[36]?.name === 'compass', 'Warteraum verlassen -> Lobby');
     a.quit(); b.quit();
   } catch (e) { console.log('EXC', e); }
   restore();

@@ -12,7 +12,7 @@ const N = 'Schuetze';
   try {
     const a = await new Promise(res => { const b = mineflayer.createBot({ host: '127.0.0.1', username: N, version: '1.21.11' }); b.chatLog = []; b.on('messagestr', m => b.chatLog.push(m)); b.once('spawn', () => res(b)); });
     await sleep(2000);
-    a.chat('/gf test'); await sleep(2500);
+    a.chat('/gf test Oase'); await sleep(2500);
     ok(a.chatLog.some(m => m.includes('Gunfight-Testmodus')), 'Testmodus gestartet');
     ok(count('@e[tag=gf_dummy]') === 8, 'Ziel-Puppen auf der Map: ' + count('@e[tag=gf_dummy]'));
     ok(a.inventory.slots[37]?.name === 'iron_hoe' && a.inventory.slots[38]?.name === 'iron_sword', 'Start: Pistole + Karambit');
@@ -24,11 +24,10 @@ const N = 'Schuetze';
     ok(/Kaufmenü/.test(JSON.stringify(win.title)), 'Kaufmenü geöffnet');
     await a.clickWindow(13, 0, 0); await sleep(700);
     await a.clickWindow(20, 0, 0); await sleep(700);
-    await a.clickWindow(22, 0, 0); await sleep(700);
     a.closeWindow(a.currentWindow); await sleep(500);
     ok(a.inventory.slots[36]?.name === 'diamond_hoe' && /Sturmgewehr/.test(JSON.stringify(a.inventory.slots[36]?.customName ?? a.inventory.slots[36]?.nbt ?? a.inventory.slots[36])) || /Sturmgewehr/.test(rcon(`data get entity ${N} Inventory[{Slot:0b}]`)), 'Sturmgewehr gekauft (Slot 1)');
     ok(/Absorption|absorption/i.test(rcon(`data get entity ${N} AbsorptionAmount`)) && /10\.0/.test(rcon(`data get entity ${N} AbsorptionAmount`)), 'Schwerer Schild (50) aktiv: ' + rcon(`data get entity ${N} AbsorptionAmount`));
-    ok(a.inventory.items().some(i => i.name === 'snowball'), 'Rauchgranate gekauft');
+    ok(!!a.inventory.slots[39] && !!a.inventory.slots[40] && !!a.inventory.slots[42], 'Agenten-Fähigkeiten in Slot 4, 5 und 7');
     // Auf eine Puppe schießen (Puppe im Markt bei Zelle 19/13)
     rcon(`execute in minecraft:gunfight run tp ${N} @e[tag=gf_dummy,sort=nearest,limit=1]`); await sleep(300);
     const d = Object.values(a.entities).filter(e => e.name === 'armor_stand').sort((x, y) => x.position.distanceTo(a.entity.position) - y.position.distanceTo(a.entity.position))[0];

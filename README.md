@@ -136,7 +136,24 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 
 ## Gunfight (Taktik-Shooter)
 
-Eigene Wüsten-Map **Oase**: Verteidiger-Spawn im Norden, Angreifer im Süden, Bomben-Plätze **A** (West) und **B** (Ost), Markt in der Mitte, Teleporter zwischen A- und B-Vorplatz.
+**Warteraum:** Navigator → Gunfight bringt dich in den Warteraum. Dort per Hotbar Team wählen, **Agent wählen und festlegen**, Map abstimmen. Ein Admin startet mit **`/start`**. Nach dem Match geht's zurück in den Warteraum.
+
+**Maps** (eigene Entwürfe, abwechselnd oder per Abstimmung `/gf vote <map>`):
+- **Oase** – Wüstenstadt, Bomben-Plätze A/B, Markt, Teleporter zwischen A- und B-Vorplatz
+- **Hafen** – Container, Kanal mit drei Brücken, Lagerhallen
+- **Tempel** – Dschungel-Ruine mit **drei** Bomben-Plätzen A, B, C
+
+**Agenten** (eigene Figuren; Fähigkeiten in Slot 4 = kaufbar, 5 = Signatur gratis pro Runde, 7 = Ultimate):
+| Agent | Rolle | Kaufbar | Signatur | Ultimate |
+|---|---|---|---|---|
+| Nebel | Smoker | Rauchkapsel | Fernnebel (Rauch, wo du hinschaust) | Nebelbank (3 Rauchwolken) |
+| Glut | Smoker | Brandflasche | Feuerwall | Inferno |
+| Funke | Angreifer | Blitzladung | Schub (Sprung nach vorne) | Adrenalin (schnell, treffsicher, sofort nachladen) |
+| Echo | Aufklärer | Schockpfeil | Ortungsimpuls (Gegner leuchten) | Weitsicht (alle Gegner leuchten) |
+| Bollwerk | Wächter | Stolperdraht | Schildwand (kugelfest) | Sperrzone |
+| Lumen | Wächter | Heilwelle | Schutzschild (+25 für dein Team) | Wiedergeburt (Teamkollege zurück) |
+
+Die Ultimate lädt sich durch Kills, Tode, Bombe legen und entschärfen auf. Pro Team kann jeder Agent nur einmal festgelegt werden.
 
 - **Ablauf:** 20 s Kaufphase (Spawn gesperrt) → 100 s Runde. Angreifer legen die **Bombe** auf A/B (Bombe in die Hand, schleichen, 4 s stillhalten), danach 45 s bis zur Explosion. Verteidiger **entschärfen** (an der Bombe schleichen, 7 s – ab der Hälfte bleibt der Fortschritt). Jeder hat ein Leben pro Runde.
 - **Match:** erstes Team mit **7 Rundensiegen** gewinnt, Seitenwechsel nach Runde 6, bei 6:6 Entscheidungsrunde.
@@ -148,7 +165,7 @@ Eigene Wüsten-Map **Oase**: Verteidiger-Spawn im Norden, Angreifer im Süden, B
 - **Granaten:** Rauch, Blend, **Spreng** (bis 90 Schaden) und **Brand** (7 s Feuerfläche, Rauch löscht sie). Verteidiger können ein **Entschärfer-Set** kaufen (doppelt so schnell).
 - **Deathmatch:** `/gf dm` (oder Navigator Shift-Klick) – jeder gegen jeden, Respawn nach 2 s, alle Waffen gratis, wer zuerst 25 Kills hat, gewinnt (max. 10 Minuten).
 - **Waffen falsch herum in der Hand?** Im Testmodus (oder als Admin) `/gf ausrichtung` eingeben, bis der Lauf nach vorne zeigt – wird gespeichert und gilt für alle.
-- **Befehle:** `/gf join [rot|blau]`, `/gf test` (alleine mit Ziel-Puppen und 9000 Credits üben), `/gf leave`, `/gf zuschauen`, Admin: `/gf start`, `/gf stop`. Im Navigator: Linksklick anmelden, Rechtsklick Testmodus.
+- **Befehle:** `/gf join [rot|blau]` (Warteraum), `/gf agent`, `/gf maps`, `/gf vote <map>`, `/gf stats`, `/start` (Admin, im Warteraum), `/gf test [map]` (alleine mit Ziel-Puppen und 9000 Credits üben), `/gf leave`, `/gf zuschauen`, Admin: `/gf start`, `/gf stop`. Im Navigator: Linksklick anmelden, Rechtsklick Testmodus.
 
 ## Casino – so fühlt es sich an
 

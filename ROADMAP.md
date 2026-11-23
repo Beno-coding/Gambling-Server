@@ -204,6 +204,12 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Deathmatch-Modus `/gf dm`
 - Bot-Test `gunfight-cs-test.js` (18)
 
+## ✅ Iteration 34 – Agenten, Maps, Warteraum
+- 6 eigene Agenten in 4 Rollen (Smoker, Angreifer, Aufklärer, Wächter) mit kaufbarer, Signatur- und Ultimate-Fähigkeit, Ult-Punkte
+- Neue Maps Hafen (Kanal, Container) und Tempel (3 Bomben-Plätze), Map-Abstimmung und Rotation, Callouts je Map
+- Warteraum mit Team-, Agenten- (Festlegen, pro Team einzigartig) und Map-Auswahl; Start nur per `/start`; nach dem Match zurück in den Warteraum
+- Bot-Test `gunfight-agents-test.js`
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

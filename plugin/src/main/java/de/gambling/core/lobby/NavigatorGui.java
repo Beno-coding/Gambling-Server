@@ -38,8 +38,8 @@ public final class NavigatorGui extends Gui {
             viewer.closeInventory();
             viewer.performCommand(e.isShiftClick() ? "tnt test" : e.isRightClick() ? "tnt team" : "tnt join");
         });
-        set(2, Items.glow(Items.of(Material.CROSSBOW, "<gold><b>Gunfight</b>", "Taktik-Shooter auf der Map " + GfMap.NAME + ":",
-                "Bombe legen oder entschärfen, Waffen kaufen,", "bis 7 Rundensiege, Seitenwechsel zur Halbzeit.", "<yellow>Linksklick = anmelden • Rechtsklick = Testmodus", "<yellow>Shift-Klick = Deathmatch (jeder gegen jeden)")), e -> {
+        set(2, Items.glow(Items.of(Material.CROSSBOW, "<gold><b>Gunfight</b>", "Taktik-Shooter auf der Map " + GfMap.name() + ":",
+                "Bombe legen oder entschärfen, Waffen kaufen,", "bis 7 Rundensiege, Seitenwechsel zur Halbzeit.", "Eigene Agenten • Maps: Oase, Hafen, Tempel", "<yellow>Linksklick = Warteraum • Rechtsklick = Testmodus", "<yellow>Shift-Klick = Deathmatch-Warteraum")), e -> {
             viewer.closeInventory();
             viewer.performCommand(e.isShiftClick() ? "gf dm" : e.isRightClick() ? "gf test" : "gf join");
         });

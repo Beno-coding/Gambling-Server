@@ -10,51 +10,171 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Eigene Gunfight-Map "Oase" (Wüstenstadt): Verteidiger-Spawn im Norden, Angreifer-Spawn im Süden,
- * Bomben-Plätze A (West) und B (Ost), Markt in der Mitte, Teleporter zwischen A- und B-Vorplatz.
- * Jedes Zeichen = 3x3 Blöcke. # Wand, . Boden, A/B Bomben-Platz, a/d Spawn, c Kiste, T/U Teleporter.
+ * Gunfight-Maps (eigene Entwürfe), aus einem Raster gebaut. Jedes Zeichen = 3x3 Blöcke:
+ * # Wand, . Boden, A/B/C Bomben-Platz, a/d Spawn Angreifer/Verteidiger, c Deckung (Kiste/Container/Säule),
+ * T/U Teleporter, ~ Wasser, = Brücke.
+ * Oase: Wüstenstadt mit Teleportern • Hafen: Container und Kanal • Tempel: Dschungel-Ruine mit 3 Plätzen.
  */
 final class GfMap {
 
-    static final String NAME = "Oase";
-    static final int CELL = 3, FLOOR = 64, WALL = 6;
-    static final String[] GRID = {
-            "########################################",
-            "###############dddddddddd###############",
-            "###############dddddddddd###############",
-            "###############dddddddddd###############",
-            "#####.....c........................#####",
-            "#####........................c.....#####",
-            "###..........######..######..........###",
-            "###.c........######..######.c........###",
-            "###..AAAAAAc.######..######..BBBBBBc.###",
-            "###..AAAAAA..####......####..BBBBBB..###",
-            "###..AAAcAA............####..BBBcBB..###",
-            "###..AAAAAA............####..BBBBBB..###",
-            "###..........####.c....####..........###",
-            "###...####..#####..........#..####...###",
-            "###...##.....####....c..........##...###",
-            "###...##.....####......####.....##...###",
-            "###...##.....####......####.....##...###",
-            "###...##.....######..######.....##...###",
-            "###...###..########..########..###...###",
-            "##..........#######..#######..........##",
-            "##.....c....#######..#######....c.....##",
-            "##.T........#######..#######........U.##",
-            "##..........#######..#######..........##",
-            "######......c.....................######",
-            "######.....................c......######",
-            "##############aaaaaaaaaaaa##############",
-            "##############aacaaaaaacaa##############",
-            "##############aaaaaaaaaaaa##############",
-            "##############aaaaaaaaaaaa##############",
-            "########################################"
-    };
-    static final int W = GRID[0].length(), H = GRID.length;
+    static final int CELL = 3, FLOOR = 64, WALL = 6, W = 40, H = 30;
+
+    /** Aussehen einer Map. */
+    record Palette(Material[] floor, Material[] wall, Material wallAccent, Material wallTop, Material base,
+                   Material site1, Material site2, Material att, Material def, Material crate1, Material crate2, Material lantern, Material deco) {}
+
+    record Def(String name, String desc, String[] grid, Palette pal, Object[][] zones, Object[][] labels) {}
+
+    static final List<Def> MAPS = List.of(
+            new Def("Oase", "Wüstenstadt, Teleporter zwischen A und B", new String[]{
+                    "########################################",
+                    "###############dddddddddd###############",
+                    "###############dddddddddd###############",
+                    "###############dddddddddd###############",
+                    "#####.....c........................#####",
+                    "#####........................c.....#####",
+                    "###..........######..######..........###",
+                    "###.c........######..######.c........###",
+                    "###..AAAAAAc.######..######..BBBBBBc.###",
+                    "###..AAAAAA..####......####..BBBBBB..###",
+                    "###..AAAcAA............####..BBBcBB..###",
+                    "###..AAAAAA............####..BBBBBB..###",
+                    "###..........####.c....####..........###",
+                    "###...####..#####..........#..####...###",
+                    "###...##.....####....c..........##...###",
+                    "###...##.....####......####.....##...###",
+                    "###...##.....####......####.....##...###",
+                    "###...##.....######..######.....##...###",
+                    "###...###..########..########..###...###",
+                    "##..........#######..#######..........##",
+                    "##.....c....#######..#######....c.....##",
+                    "##.T........#######..#######........U.##",
+                    "##..........#######..#######..........##",
+                    "######......c.....................######",
+                    "######.....................c......######",
+                    "##############aaaaaaaaaaaa##############",
+                    "##############aacaaaaaacaa##############",
+                    "##############aaaaaaaaaaaa##############",
+                    "##############aaaaaaaaaaaa##############",
+                    "########################################"
+            }, new Palette(new Material[]{Material.SMOOTH_SANDSTONE, Material.SAND, Material.CUT_SANDSTONE},
+                    new Material[]{Material.SANDSTONE, Material.SMOOTH_SANDSTONE, Material.CHISELED_SANDSTONE, Material.CUT_SANDSTONE},
+                    Material.CUT_RED_SANDSTONE, Material.CUT_SANDSTONE, Material.SANDSTONE,
+                    Material.ORANGE_TERRACOTTA, Material.YELLOW_TERRACOTTA, Material.RED_SANDSTONE, Material.SMOOTH_QUARTZ,
+                    Material.BARREL, Material.STRIPPED_SPRUCE_WOOD, Material.LANTERN, null),
+                    new Object[][]{
+                            {"Verteidiger-Spawn", 15, 1, 24, 3}, {"Angreifer-Spawn", 14, 25, 25, 28},
+                            {"Mitte-Tür", 19, 6, 20, 8}, {"A-Fenster", 13, 10, 16, 11}, {"B-Tür", 23, 13, 26, 14},
+                            {"Platz A", 3, 6, 12, 12}, {"Platz B", 27, 6, 36, 12}, {"Markt", 17, 9, 22, 16},
+                            {"A-Halle", 8, 13, 12, 18}, {"A-Gasse", 3, 13, 5, 18}, {"A-Vorplatz", 2, 19, 11, 22},
+                            {"B-Garten", 27, 13, 31, 18}, {"B-Gasse", 34, 13, 36, 18}, {"B-Vorplatz", 28, 19, 37, 22},
+                            {"Mitte unten", 19, 17, 20, 22}, {"Angreifer-Gang", 6, 23, 33, 24}, {"Verteidiger-Gang", 5, 4, 34, 5}},
+                    new Object[][]{{19.5, 12.5, "Markt"}, {10.0, 15.5, "A-Halle"}, {4.0, 15.0, "A-Gasse"}, {29.0, 15.5, "B-Garten"}, {35.0, 15.0, "B-Gasse"}}),
+            new Def("Hafen", "Container, Kanal mit drei Brücken, Lagerhallen", new String[]{
+                    "########################################",
+                    "##############dddddddddddd##############",
+                    "##############dddddddddddd##############",
+                    "##############dddddddddddd##############",
+                    "####.....c..........................####",
+                    "####..........................c.....####",
+                    "##............####....####............##",
+                    "##...c.....c..####....####..c.......c.##",
+                    "##..AAAAAAA...##........##...BBBBBBB..##",
+                    "##..AAAAAAA...##......c.##...BBBBBBB..##",
+                    "##..AAAAAcA...##.c......##...BBBBcBB..##",
+                    "##..AAAAAAA...##........##...BBBBBBB..##",
+                    "##............##........##............##",
+                    "##........c...................c.......##",
+                    "#~~~~===~~~~~~~~~~====~~~~~~~~~~===~~~~#",
+                    "#~~~~===~~~~~~~~~~====~~~~~~~~~~===~~~~#",
+                    "##.............c........c.............##",
+                    "###..........#####....#####........c.###",
+                    "###c.......c.#####....#####..c.......###",
+                    "###..........#####....#####..........###",
+                    "###.....c....#####....#####......c...###",
+                    "###..........#####....#####..........###",
+                    "####...c............................####",
+                    "####...........................c....####",
+                    "##############aaaaaaaaaaaa##############",
+                    "##############aacaaaaaacaa##############",
+                    "##############aaaaaaaaaaaa##############",
+                    "##############aaaaaaaaaaaa##############",
+                    "########################################",
+                    "########################################"
+            }, new Palette(new Material[]{Material.SMOOTH_STONE, Material.POLISHED_ANDESITE, Material.STONE},
+                    new Material[]{Material.BRICKS, Material.BRICKS, Material.STONE_BRICKS, Material.POLISHED_ANDESITE},
+                    Material.DARK_OAK_PLANKS, Material.SMOOTH_STONE, Material.STONE,
+                    Material.YELLOW_CONCRETE, Material.BLACK_CONCRETE, Material.RED_CONCRETE, Material.LIGHT_BLUE_CONCRETE,
+                    Material.ORANGE_CONCRETE, Material.CYAN_CONCRETE, Material.LANTERN, null),
+                    new Object[][]{
+                            {"Verteidiger-Spawn", 14, 1, 25, 3}, {"Angreifer-Spawn", 14, 24, 25, 27},
+                            {"Platz A", 2, 6, 13, 12}, {"Platz B", 26, 6, 37, 12}, {"Kranplatz", 16, 6, 23, 12},
+                            {"West-Brücke", 5, 13, 7, 16}, {"Mittel-Brücke", 18, 13, 21, 16}, {"Ost-Brücke", 32, 13, 34, 16},
+                            {"Kanal", 1, 14, 38, 15}, {"Nordkai", 2, 13, 37, 13}, {"Südkai", 2, 16, 37, 16},
+                            {"A-Lager", 3, 17, 12, 21}, {"B-Lager", 27, 17, 36, 21}, {"Mittelgasse", 18, 17, 21, 22},
+                            {"Angreifer-Gang", 4, 22, 35, 23}, {"Verteidiger-Gang", 4, 4, 35, 5}},
+                    new Object[][]{{19.5, 10.0, "Kranplatz"}, {7.5, 19.0, "A-Lager"}, {31.5, 19.0, "B-Lager"}, {19.5, 19.5, "Mittelgasse"}}),
+            new Def("Tempel", "Dschungel-Ruine mit drei Bomben-Plätzen A, B und C", new String[]{
+                    "########################################",
+                    "###############dddddddddd###############",
+                    "###############dddddddddd###############",
+                    "###############dddddddddd###############",
+                    "###..........................c.......###",
+                    "###.......c..........................###",
+                    "####...###########....##########...#####",
+                    "##.........####..........####.........##",
+                    "##...c.....####.cBBBBBBc.####.c.......##",
+                    "##.AAAAAA........BBBBBB........CCCCCC.##",
+                    "##.AAAAAA........BBBBBB........CCCCCC.##",
+                    "##.AAAAAAc.####....c.....####..CCCcCC.##",
+                    "##.AAAAAA..#####........#####..CCCCCC.##",
+                    "##.....c...#####..c.....#####.......c.##",
+                    "####...#########.....c..########...#####",
+                    "####...#########........########...#####",
+                    "####.c.#####................####.c.#####",
+                    "####..........c....c...............#####",
+                    "####.....................c.........#####",
+                    "####...#####................####...#####",
+                    "###............................c.....###",
+                    "###.....c............................###",
+                    "###############aaaaaaaaaa###############",
+                    "###############aacaaaacaa###############",
+                    "###############aaaaaaaaaa###############",
+                    "###############aaaaaaaaaa###############",
+                    "###############aaaaaaaaaa###############",
+                    "########################################",
+                    "########################################",
+                    "########################################"
+            }, new Palette(new Material[]{Material.MOSSY_COBBLESTONE, Material.STONE_BRICKS, Material.COBBLESTONE},
+                    new Material[]{Material.MOSSY_STONE_BRICKS, Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS, Material.MOSSY_COBBLESTONE},
+                    Material.CHISELED_STONE_BRICKS, Material.MOSS_BLOCK, Material.STONE,
+                    Material.SMOOTH_SANDSTONE, Material.CHISELED_SANDSTONE, Material.RED_NETHER_BRICKS, Material.PRISMARINE_BRICKS,
+                    Material.CHISELED_STONE_BRICKS, Material.MOSSY_STONE_BRICKS, Material.SOUL_LANTERN, Material.AZALEA_LEAVES),
+                    new Object[][]{
+                            {"Verteidiger-Spawn", 15, 1, 24, 3}, {"Angreifer-Spawn", 15, 22, 24, 26},
+                            {"Platz A", 2, 7, 10, 13}, {"Platz B", 15, 7, 24, 11}, {"Platz C", 29, 7, 37, 13},
+                            {"Säulengang A", 11, 9, 14, 10}, {"Säulengang C", 25, 9, 28, 10}, {"Innenhof", 16, 12, 23, 15},
+                            {"A-Treppe", 4, 14, 6, 19}, {"C-Treppe", 32, 14, 34, 19}, {"Garten", 7, 16, 31, 19},
+                            {"Angreifer-Gang", 3, 20, 36, 21}, {"Tempelhalle", 3, 4, 36, 6}},
+                    new Object[][]{{19.5, 13.5, "Innenhof"}, {19.5, 17.5, "Garten"}, {5.0, 16.5, "A-Treppe"}, {33.0, 16.5, "C-Treppe"}})
+    );
+
+    private static Def current = MAPS.get(0);
+
+    static Def current() { return current; }
+
+    static String name() { return current.name(); }
+
+    static Def find(String name) {
+        for (Def d : MAPS) if (d.name().equalsIgnoreCase(name)) return d;
+        return null;
+    }
+
+    static void select(Def d) { current = d; }
 
     static char at(int cx, int cz) {
         if (cx < 0 || cz < 0 || cx >= W || cz >= H) return '#';
-        return GRID[cz].charAt(cx);
+        return current.grid()[cz].charAt(cx);
     }
 
     /** Zelle an einer Blockposition. */
@@ -62,19 +182,11 @@ final class GfMap {
         return at((int) Math.floor((x + W * CELL / 2.0) / CELL), (int) Math.floor((z + H * CELL / 2.0) / CELL));
     }
 
-    /** Callout-Bereiche (Zellen x1,z1,x2,z2), spezifische zuerst. */
-    private static final Object[][] ZONES = {
-            {"Verteidiger-Spawn", 15, 1, 24, 3}, {"Angreifer-Spawn", 14, 25, 25, 28},
-            {"Mitte-Tür", 19, 6, 20, 8}, {"A-Fenster", 13, 10, 16, 11}, {"B-Tür", 23, 13, 26, 14},
-            {"Platz A", 3, 6, 12, 12}, {"Platz B", 27, 6, 36, 12}, {"Markt", 17, 9, 22, 16},
-            {"A-Halle", 8, 13, 12, 18}, {"A-Gasse", 3, 13, 5, 18}, {"A-Vorplatz", 2, 19, 11, 22},
-            {"B-Garten", 27, 13, 31, 18}, {"B-Gasse", 34, 13, 36, 18}, {"B-Vorplatz", 28, 19, 37, 22},
-            {"Mitte unten", 19, 17, 20, 22}, {"Angreifer-Gang", 6, 23, 33, 24}, {"Verteidiger-Gang", 5, 4, 34, 5},
-    };
+    static boolean isSite(char c) { return c == 'A' || c == 'B' || c == 'C'; }
 
     static String zone(double x, double z) {
         int cx = (int) Math.floor((x + W * CELL / 2.0) / CELL), cz = (int) Math.floor((z + H * CELL / 2.0) / CELL);
-        for (Object[] zn : ZONES)
+        for (Object[] zn : current.zones())
             if (cx >= (int) zn[1] && cx <= (int) zn[3] && cz >= (int) zn[2] && cz <= (int) zn[4]) return (String) zn[0];
         return "Unterwegs";
     }
@@ -101,20 +213,33 @@ final class GfMap {
         return new double[]{sx / c.size(), sz / c.size()};
     }
 
-    private static Material wallMat(int x, int y, int z) {
-        if (y == FLOOR + WALL) return Material.CUT_SANDSTONE;
+    /** Positionen für Ziel-Puppen im Testmodus: Plätze, Mitte, Verteidiger-Bereich. */
+    static List<Location> dummySpots(World w) {
+        List<Location> l = new ArrayList<>();
+        for (char s : new char[]{'A', 'B', 'C'}) {
+            List<int[]> c = cells(s);
+            if (c.isEmpty()) continue;
+            int[] a = c.get(c.size() / 3), b = c.get(2 * c.size() / 3);
+            l.add(center(w, a[0], a[1]));
+            l.add(center(w, b[0], b[1]));
+        }
+        for (int[] p : new int[][]{{19, 12}, {20, 4}, {9, 20}, {30, 20}})
+            if (at(p[0], p[1]) == '.') l.add(center(w, p[0], p[1]));
+        return l;
+    }
+
+    private static Material wallMat(Palette p, int x, int y, int z) {
+        if (y == FLOOR + WALL) return p.wallTop();
         int h = Math.abs(Canvas.hash(x * 3 + y, z * 7 - y));
-        if (y == FLOOR + 3 && h % 2 == 0) return Material.CUT_RED_SANDSTONE;
-        return switch (h % 9) {
-            case 0 -> Material.CHISELED_SANDSTONE;
-            case 1, 2 -> Material.SMOOTH_SANDSTONE;
-            case 3 -> Material.CUT_SANDSTONE;
-            default -> Material.SANDSTONE;
-        };
+        if (y == FLOOR + 3 && h % 2 == 0) return p.wallAccent();
+        Material[] m = p.wall();
+        return m[h % m.length];
     }
 
     static void build(World w) {
         Canvas c = new Canvas(w);
+        Palette p = current.pal();
+        c.clearBuildEntities();
         int x0 = (int) bx(0), z0 = (int) bz(0);
         c.fill(x0 - 4, FLOOR - 3, z0 - 4, x0 + W * CELL + 4, FLOOR + WALL + 4, z0 + H * CELL + 4, Material.AIR);
         for (int cz = 0; cz < H; cz++)
@@ -124,27 +249,37 @@ final class GfMap {
                 for (int dx = 0; dx < CELL; dx++)
                     for (int dz = 0; dz < CELL; dz++) {
                         int x = bx + dx, z = bz + dz;
-                        c.set(x, FLOOR - 1, z, Material.SANDSTONE);
+                        c.set(x, FLOOR - 2, z, p.base());
+                        c.set(x, FLOOR - 1, z, p.base());
                         if (ch == '#') {
-                            // Außenseiten der Wände mit Muster, innen schlichter Sandstein
                             boolean edge = false;
                             for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}})
                                 if (at(cx + o[0], cz + o[1]) != '#') edge = true;
                             int top = FLOOR + WALL;
-                            for (int y = FLOOR; y <= top; y++) c.set(x, y, z, edge ? wallMat(x, y, z) : (y == top ? Material.SMOOTH_SANDSTONE : Material.SANDSTONE));
+                            for (int y = FLOOR; y <= top; y++) c.set(x, y, z, edge ? wallMat(p, x, y, z) : (y == top ? p.wallTop() : p.base()));
+                            if (edge && p.deco() != null && Math.abs(Canvas.hash(x * 5, z * 3)) % 4 == 0) c.set(x, top + 1, z, p.deco());
                             continue;
                         }
+                        if (ch == '~') {
+                            c.set(x, FLOOR - 1, z, Material.WATER);
+                            c.set(x, FLOOR, z, Material.WATER);
+                            continue;
+                        }
+                        Material[] fl = p.floor();
+                        int hh = Math.abs(Canvas.hash(x, z));
                         Material floor = switch (ch) {
-                            case 'A', 'B' -> (dx + dz) % 2 == 0 ? Material.ORANGE_TERRACOTTA : Material.YELLOW_TERRACOTTA;
-                            case 'a' -> Material.RED_SANDSTONE;
-                            case 'd' -> Material.SMOOTH_QUARTZ;
+                            case 'A', 'B', 'C' -> (dx + dz) % 2 == 0 ? p.site1() : p.site2();
+                            case 'a' -> p.att();
+                            case 'd' -> p.def();
                             case 'T', 'U' -> dx == 1 && dz == 1 ? Material.LODESTONE : Material.POLISHED_BLACKSTONE_BRICKS;
-                            default -> Math.abs(Canvas.hash(x, z)) % 7 == 0 ? Material.SAND : Math.abs(Canvas.hash(x, z)) % 5 == 0 ? Material.CUT_SANDSTONE : Material.SMOOTH_SANDSTONE;
+                            case '=' -> Material.SPRUCE_PLANKS;
+                            default -> hh % 7 == 0 ? fl[1] : hh % 5 == 0 ? fl[2] : fl[0];
                         };
                         c.set(x, FLOOR, z, floor);
+                        if (ch == '=') c.set(x, FLOOR - 1, z, Material.WATER);
                         if (ch == 'c' && dx < 2 && dz < 2) {
-                            c.set(x, FLOOR + 1, z, (dx + dz) % 2 == 0 ? Material.BARREL : Material.STRIPPED_SPRUCE_WOOD);
-                            c.set(x, FLOOR + 2, z, dx == 0 && dz == 0 ? Material.STRIPPED_SPRUCE_WOOD : Material.BARREL);
+                            c.set(x, FLOOR + 1, z, (dx + dz) % 2 == 0 ? p.crate1() : p.crate2());
+                            c.set(x, FLOOR + 2, z, dx == 0 && dz == 0 ? p.crate2() : p.crate1());
                         }
                     }
             }
@@ -155,17 +290,14 @@ final class GfMap {
         for (int cz = 0; cz < H; cz += 3)
             for (int cx = 0; cx < W; cx += 4)
                 if (at(cx, cz) == '#' && (at(cx + 1, cz) != '#' || at(cx, cz + 1) != '#'))
-                    c.set((int) bx(cx) + 1, FLOOR + WALL + 1, (int) bz(cz) + 1, Material.LANTERN);
+                    c.set((int) bx(cx) + 1, FLOOR + WALL + 1, (int) bz(cz) + 1, p.lantern());
         // Beschriftungen
-        for (char s : new char[]{'A', 'B'}) {
+        for (char s : new char[]{'A', 'B', 'C'}) {
+            if (cells(s).isEmpty()) continue;
             double[] m = siteCenter(s);
             holo(c, m[0], FLOOR + 5.5, m[1], "<gold><b>" + s + "</b>\n<gray>Bomben-Platz", 3.0f);
         }
-        label(c, 19.5, 12.5, "<yellow>Markt");
-        label(c, 10, 15.5, "<yellow>A-Halle");
-        label(c, 4, 15, "<yellow>A-Gasse");
-        label(c, 29, 15.5, "<yellow>B-Garten");
-        label(c, 35, 15, "<yellow>B-Gasse");
+        for (Object[] lb : current.labels()) label(c, ((Number) lb[0]).doubleValue(), ((Number) lb[1]).doubleValue(), "<yellow>" + lb[2]);
         for (int[] t : cells('T')) holo(c, bx(t[0]) + 1.5, FLOOR + 2.6, bz(t[1]) + 1.5, "<light_purple><b>Teleporter</b>\n<gray>→ B-Vorplatz", 1.0f);
         for (int[] t : cells('U')) holo(c, bx(t[0]) + 1.5, FLOOR + 2.6, bz(t[1]) + 1.5, "<light_purple><b>Teleporter</b>\n<gray>→ A-Vorplatz", 1.0f);
     }

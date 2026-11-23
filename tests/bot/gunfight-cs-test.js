@@ -16,6 +16,7 @@ const drop = b => b._client.write('block_dig', { status: 4, location: { x: 0, y:
     const a = await mk('Csa'), b = await mk('Csb');
     await sleep(2000);
     a.chat('/gf join rot'); b.chat('/gf join blau'); await sleep(500);
+    a.chat('/gf vote Oase'); b.chat('/gf vote Oase'); await sleep(300);
     rcon('op Csa'); a.chat('/gf start'); await sleep(300); rcon('deop Csa');
     await sleep(2500);
     // Namen: Gegner sehen sie nicht
@@ -58,25 +59,27 @@ const drop = b => b._client.write('block_dig', { status: 4, location: { x: 0, y:
     ok(a.chatLog.some(m => m.includes('MVP der Runde') && m.includes('Csb')), 'MVP der Runde');
     for (let i = 0; i < 20 && !a.chatLog.some(m => m.includes('Gunfight:')); i++) await sleep(500);
     await sleep(9000);
-    // Sprenggranate im Testmodus auf eine Ziel-Puppe
-    a.chat('/gf test'); await sleep(2500);
-    await buy(a, 24);
-    ok(a.inventory.items().some(i => i.name === 'snowball'), 'Sprenggranate gekauft');
+    // Schockpfeil (Agent Echo) im Testmodus auf eine Ziel-Puppe
+    a.chat('/gf leave'); b.chat('/gf leave'); await sleep(1500);
+    const pickAgent = async (bot, slot) => { const w = await new Promise(r => { bot.once('windowOpen', r); bot.chat('/gf agent'); }); await bot.clickWindow(slot, 0, 0); await sleep(500); await bot.clickWindow(31, 0, 0); await sleep(500); };
+    await pickAgent(a, 12);
+    a.chat('/gf test Oase'); await sleep(2500);
+    ok(a.inventory.slots[39]?.name === 'prismarine_shard', 'Agent Echo mit Schockpfeil');
     rcon('execute in minecraft:gunfight as Csa at @s run tp @s @e[tag=gf_dummy,sort=nearest,limit=1]'); await sleep(300);
     const d = Object.values(a.entities).filter(e => e.name === 'armor_stand').sort((x, y) => x.position.distanceTo(a.entity.position) - y.position.distanceTo(a.entity.position))[0];
     rcon(`execute in minecraft:gunfight run tp Csa ${d.position.x} ${d.position.y} ${d.position.z + 3}`); await sleep(800);
     await a.lookAt(d.position.offset(0, 0.2, 0), true);
-    const he = a.inventory.items().find(i => i.name === 'snowball');
-    await a.equip(he, 'hand'); await sleep(300);
+    a.setQuickBarSlot(3); await sleep(300);
     const before = count('@e[tag=gf_dummy]');
     a.activateItem(); await sleep(2500);
     const name = rcon('execute as Csa at @s run data get entity @e[tag=gf_dummy,sort=nearest,limit=1] CustomName');
-    ok(count('@e[tag=gf_dummy]') < before || !/Ziel", "?100|\b100\b/.test(name.replace(/.*=>/, '')), 'Sprenggranate verletzt die Puppe');
+    ok(count('@e[tag=gf_dummy]') < before || !/Ziel", "?100|\b100\b/.test(name.replace(/.*=>/, '')), 'Schockpfeil verletzt die Puppe');
     a.chat('/gf stop'); await sleep(3000);
     // Deathmatch: 1 Kill zum Sieg
     restore();
     restore = require('./cfg')(rcon, 'gunfight', { 'dm-kills': 1 });
-    a.chat('/gf dm'); b.chat('/gf dm'); await sleep(500);
+    a.chat('/gf dm'); await sleep(300); b.chat('/gf dm'); await sleep(500);
+    a.chat('/gf vote Oase'); b.chat('/gf vote Oase'); await sleep(300);
     rcon('op Csa'); a.chat('/gf start'); await sleep(300); rcon('deop Csa');
     await sleep(2500);
     ok(a.chatLog.some(m => m.includes('DEATHMATCH')), 'Deathmatch gestartet');
@@ -89,7 +92,8 @@ const drop = b => b._client.write('block_dig', { status: 4, location: { x: 0, y:
     await sleep(800);
     ok(a.chatLog.some(m => m.includes('Deathmatch-Ergebnis') && m.includes('Csa')), 'Deathmatch: Sieg nach 1 Kill');
     await sleep(9000);
-    ok(a.inventory.slots[36]?.name === 'compass', 'Zurück in der Lobby');
+    ok(/wool/.test(a.inventory.slots[36]?.name || ''), 'Nach dem Deathmatch zurück im Warteraum');
+    a.chat('/gf leave'); b.chat('/gf leave'); await sleep(1500);
     a.quit(); b.quit();
   } catch (e) { console.log('EXC', e); }
   restore();
