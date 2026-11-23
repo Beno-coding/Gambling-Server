@@ -99,7 +99,7 @@ commands:
     aliases: [bedwars]
   gf:
     description: Gunfight (Taktik-Shooter)
-    usage: /gf [join [rot|blau]|test|leave|zuschauen|start|stop]
+    usage: /gf [join [rot|blau]|test|leave|zuschauen|ausrichtung|start|stop]
     aliases: [gunfight, shooter]
   gc:
     description: GamblingCore Admin

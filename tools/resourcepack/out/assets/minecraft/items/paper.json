@@ -432,62 +432,6 @@
     }
    },
    {
-    "when": "gc_gun_bomb",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/bomb"
-    }
-   },
-   {
-    "when": "gc_gun_karambit",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/karambit"
-    }
-   },
-   {
-    "when": "gc_gun_pistol",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/pistol"
-    }
-   },
-   {
-    "when": "gc_gun_revolver",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/revolver"
-    }
-   },
-   {
-    "when": "gc_gun_rifle",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/rifle"
-    }
-   },
-   {
-    "when": "gc_gun_shotgun",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/shotgun"
-    }
-   },
-   {
-    "when": "gc_gun_smg",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/smg"
-    }
-   },
-   {
-    "when": "gc_gun_sniper",
-    "model": {
-     "type": "minecraft:model",
-     "model": "gambling:item/weapon/sniper"
-    }
-   },
-   {
     "when": "gc_roulette_ball",
     "model": {
      "type": "minecraft:model",

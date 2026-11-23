@@ -50,6 +50,9 @@ import java.util.*;
 public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     public static final String WORLD = "gunfight";
+    /** Ausrichtung der Waffenmodelle in der Hand (Resourcepack-Variante), umschaltbar mit /gf ausrichtung. */
+    static String variant = "";
+    static final String[] VARIANTS = {"", "_v1", "_v2", "_v3"};
     static final int FLOOR = GfMap.FLOOR;
     static final String T_KNIFE = "gf_knife", T_SPIKE = "gf_spike", T_SMOKE = "gf_smoke", T_FLASH = "gf_flash", T_SHOP = "gf_shop";
     static final int PLANT_TICKS = 80, DEFUSE_TICKS = 140, MAX_CREDITS = 9000;
@@ -122,6 +125,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     public void setup() {
+        variant = VARIANTS[Math.floorMod(plugin.getConfig().getInt("gunfight.model-variant", 0), 4)];
         w = Bukkit.getWorld(WORLD);
         if (w == null) w = new WorldCreator(WORLD).generator(new VoidGenerator(FLOOR + 1)).generateStructures(false).createWorld();
         w.setGameRule(GameRules.ADVANCE_TIME, false);
@@ -318,7 +322,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (s.secondary != null) inv.setItem(1, s.secondary.item());
         ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Karambit</b>", "50 Schaden, von hinten 100", "Schnellste Laufgeschwindigkeit"), T_KNIFE);
         knife.editMeta(m -> m.setUnbreakable(true));
-        GfWeapon.model(knife, "gc_gun_karambit");
+        GfWeapon.model(knife, "gc_gun_karambit" + variant);
         inv.setItem(2, knife);
         if (s.smokes > 0) inv.setItem(3, smokeItem(s.smokes));
         if (s.flashes > 0) inv.setItem(4, flashItem(s.flashes));
@@ -1442,6 +1446,22 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 p.teleport(spectator());
                 p.setGameMode(GameMode.SPECTATOR);
             }
+            case "ausrichtung", "drehen" -> {
+                if (!p.hasPermission("gambling.admin") && !(testMode && team.containsKey(p.getUniqueId()))) {
+                    Msg.send(p, "<red>Nur für Admins oder im Testmodus (/gf test).");
+                    return true;
+                }
+                int v = (java.util.Arrays.asList(VARIANTS).indexOf(variant) + 1) % 4;
+                variant = VARIANTS[v];
+                plugin.getConfig().set("gunfight.model-variant", v);
+                plugin.saveConfig();
+                for (var en : team.entrySet()) {
+                    Player o = Bukkit.getPlayer(en.getKey());
+                    if (o != null && alive(o)) refreshInventory(o, ps(o), en.getValue());
+                }
+                Msg.send(p, "Waffen-Ausrichtung <yellow>" + (v + 1) + "/4</yellow>. Zeigt der Lauf jetzt nach vorne? Sonst nochmal <yellow>/gf ausrichtung</yellow>. "
+                        + "<gray>(Wird gespeichert und gilt für alle.)");
+            }
             default -> Msg.send(p, "<gold><b>Gunfight</b></gold> (Map " + GfMap.NAME + "): <yellow>/gf join [rot|blau]</yellow>, <yellow>/gf test</yellow> alleine üben, <yellow>/gf leave</yellow>, <yellow>/gf zuschauen</yellow>"
                     + (p.hasPermission("gambling.admin") ? " <gray>| Admin: /gf start, /gf stop" : ""));
         }
@@ -1451,7 +1471,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> l = new ArrayList<>(List.of("join", "leave", "test", "zuschauen"));
+            List<String> l = new ArrayList<>(List.of("join", "leave", "test", "zuschauen", "ausrichtung"));
             if (sender.hasPermission("gambling.admin")) l.addAll(List.of("start", "stop"));
             return l;
         }

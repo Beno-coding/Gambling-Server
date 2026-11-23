@@ -142,7 +142,11 @@ MODELS = {
 SCALE = {"pistol": 1.0, "revolver": 0.95, "smg": 0.8, "shotgun": 0.6, "rifle": 0.58, "sniper": 0.5, "karambit": 1.0}
 
 
-def display(name):
+# Ausrichtungs-Varianten in der Hand (Drehung um die Hochachse). In-game umschaltbar mit /gf ausrichtung.
+VARIANTS = {"": 90, "_v1": -90, "_v2": 0, "_v3": 180}
+
+
+def display(name, yaw=90):
     if name == "bomb":
         return {"gui": {"rotation": [30, 225, 0], "scale": [0.6] * 3}, "ground": {"scale": [0.5] * 3, "translation": [0, 3, 0]},
                 "fixed": {"scale": [0.8] * 3}, "head": {"translation": [0, 8, 0]},
@@ -152,10 +156,10 @@ def display(name):
     hand = 0.68 * s * (1.25 if name == "karambit" else 1.0)
     return {
         # Lauf (+X im Modell) zeigt vom Spieler weg nach vorne
-        "firstperson_righthand": {"rotation": [0, 90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
-        "firstperson_lefthand": {"rotation": [0, -90, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
-        "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
-        "thirdperson_lefthand": {"rotation": [0, -90, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        "firstperson_righthand": {"rotation": [0, yaw, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "firstperson_lefthand": {"rotation": [0, -yaw, 0], "translation": [1.5, 2.6, 0.5], "scale": [hand] * 3},
+        "thirdperson_righthand": {"rotation": [0, yaw, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
+        "thirdperson_lefthand": {"rotation": [0, -yaw, 0], "translation": [0, 2.5, 1.5], "scale": [0.75 * s] * 3},
         "gui": {"rotation": [0, 0, -30 if name == "karambit" else 0], "translation": [0, 0, 0], "scale": [0.9 * s] * 3},
         "ground": {"translation": [0, 2, 0], "scale": [0.4 * s] * 3},
         "fixed": {"rotation": [0, 0, 0], "scale": [0.9 * s] * 3},
@@ -274,16 +278,18 @@ def scope():
 def add(files, cmd_models, save_png):
     save_png("assets/gambling/textures/item/weapons.png", atlas())
     save_png("assets/gambling/textures/misc/scope.png", scope())
+    names = []
     for name, elements in MODELS.items():
-        m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"},
-             "elements": elements, "display": display(name)}
-        files[f"assets/gambling/models/item/weapon/{name}.json"] = json.dumps(m).encode()
-        cmd_models[f"gc_gun_{name}"] = f"gambling:item/weapon/{name}"
+        for suf, yaw in (VARIANTS.items() if name != "bomb" else [("", 90)]):
+            m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"},
+                 "elements": elements, "display": display(name, yaw)}
+            files[f"assets/gambling/models/item/weapon/{name}{suf}.json"] = json.dumps(m).encode()
+            names.append(name + suf)
     # Vanilla-Items, an denen die Waffen hängen: mit Pack Waffe, ohne Pack normales Item
     simple = {"iron_hoe": "minecraft:item/iron_hoe", "golden_hoe": "minecraft:item/golden_hoe", "stone_hoe": "minecraft:item/stone_hoe",
               "iron_shovel": "minecraft:item/iron_shovel", "diamond_hoe": "minecraft:item/diamond_hoe", "netherite_hoe": "minecraft:item/netherite_hoe", "iron_sword": "minecraft:item/iron_sword",
               "tnt": "minecraft:block/tnt"}
-    cases = [{"when": f"gc_gun_{n}", "model": {"type": "minecraft:model", "model": f"gambling:item/weapon/{n}"}} for n in MODELS]
+    cases = [{"when": f"gc_gun_{n}", "model": {"type": "minecraft:model", "model": f"gambling:item/weapon/{n}"}} for n in names]
     for item, vanilla in simple.items():
         files[f"assets/minecraft/items/{item}.json"] = json.dumps({"model": {
             "type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases,

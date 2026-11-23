@@ -120,6 +120,8 @@ gunfight:
   buy-seconds: 20
   round-seconds: 100
   spike-seconds: 45
+  # Ausrichtung der Waffenmodelle in der Hand (0-3), in-game mit /gf ausrichtung umschaltbar
+  model-variant: 0
   win-reward: 400
   participation: 50
 

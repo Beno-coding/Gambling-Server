@@ -102,7 +102,7 @@ enum GfWeapon {
                 (auto ? "Automatik" : "Halbautomatik") + " • Magazin " + mag,
                 "<yellow>Rechtsklick" + (auto ? " halten" : "") + " = schießen",
                 "<yellow>F = zielen/zoomen • Q = nachladen"), TAG + name());
-        model(it, "gc_gun_" + model);
+        model(it, "gc_gun_" + model + Gunfight.variant);
         it.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(100000f).animation(ItemUseAnimation.NONE)
                 .sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());
         it.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().speedMultiplier(1f).canSprint(false).build());

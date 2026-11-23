@@ -144,6 +144,7 @@ Eigene Wüsten-Map **Oase**: Verteidiger-Spawn im Norden, Angreifer im Süden, B
 - **Waffen** (Rechtsklick = schießen, gedrückt halten bei Automatik, **F = zielen/zoomen**, **Q = nachladen**): Pistole (gratis), Revolver 800, Maschinenpistole 1600, Schrotflinte 1850, Sturmgewehr 2900, Scharfschützengewehr 4700 (mit Zielfernrohr-Ansicht beim Zoomen). Kopfschüsse machen viel mehr Schaden. Karambit: 50, von hinten 100.
 - **Ausrüstung:** Leichter Schild 400, Schwerer Schild 1000, Rauchgranate 200, Blendgranate 250 (Kaufmenü = Smaragd in der Kaufphase).
 - **Credits:** Start 800, Sieg +3000, Niederlage +1900 (+500 pro Niederlage in Folge), Kill +200, Bombe legen +300. Wer stirbt, verliert seine Ausrüstung.
+- **Waffen falsch herum in der Hand?** Im Testmodus (oder als Admin) `/gf ausrichtung` eingeben, bis der Lauf nach vorne zeigt – wird gespeichert und gilt für alle.
 - **Befehle:** `/gf join [rot|blau]`, `/gf test` (alleine mit Ziel-Puppen und 9000 Credits üben), `/gf leave`, `/gf zuschauen`, Admin: `/gf start`, `/gf stop`. Im Navigator: Linksklick anmelden, Rechtsklick Testmodus.
 
 ## Casino – so fühlt es sich an
