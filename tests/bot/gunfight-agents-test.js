@@ -39,7 +39,7 @@ const gui = (bot, slot) => new Promise(r => { bot.once('windowOpen', r); bot.set
     a.setQuickBarSlot(6); await sleep(300); a.activateItem(); await sleep(400); a.deactivateItem();
     // Fernnebel
     a.setQuickBarSlot(4); await sleep(300); a.activateItem(); await sleep(400); a.deactivateItem(); await sleep(500);
-    ok(!a.inventory.slots[40], 'Fernnebel eingesetzt (Signatur verbraucht)');
+    ok(a.inventory.slots[40]?.count === 1, 'Fernnebel eingesetzt (1 von 2 Ladungen übrig)');
     // Funke: Schub
     let vel = null;
     b._client.on('entity_velocity', d => { if (d.entityId === b.entity.id) vel = d.velocity; });

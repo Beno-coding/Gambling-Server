@@ -30,8 +30,8 @@ final class GfAgents {
     enum Agent {
         NEBEL("Nebel", Role.SMOKER, Material.GRAY_DYE, 7,
                 new Ab("Rauchkapsel", "Werfen: 15 s Rauchwolke", Material.GUNPOWDER, 2, 100),
-                new Ab("Fernnebel", "Rauch genau dort, wo du hinschaust (bis 50 Blöcke)", Material.FIREWORK_STAR, 1, 0),
-                new Ab("Nebelbank", "Drei Rauchwolken in einer Linie", Material.BLACK_CANDLE, 1, 0)),
+                new Ab("Fernnebel", "2 Rauchwolken pro Runde, genau dort, wo du hinschaust (Vorschau-Kreis)", Material.FIREWORK_STAR, 2, 0),
+                new Ab("Nebelbank", "Fünf große Rauchwolken in einer Linie (25 s)", Material.BLACK_CANDLE, 1, 0)),
         FUNKE("Funke", Role.ANGREIFER, Material.BLAZE_POWDER, 6,
                 new Ab("Blitzladung", "Werfen: blendet alle, die hinschauen", Material.GLOWSTONE_DUST, 2, 150),
                 new Ab("Schub", "Blitzschneller Sprung nach vorne", Material.FEATHER, 1, 0),
@@ -46,7 +46,7 @@ final class GfAgents {
                 new Ab("Sperrzone", "10 s: Gegner im Umkreis werden langsam und markiert", Material.IRON_BARS, 1, 0)),
         GLUT("Glut", Role.SMOKER, Material.MAGMA_CREAM, 7,
                 new Ab("Brandflasche", "Werfen: 7 s Feuerfläche", Material.BLAZE_ROD, 1, 250),
-                new Ab("Feuerwall", "Feuerlinie nach vorne (6 s)", Material.CAMPFIRE, 1, 0),
+                new Ab("Feuerwall", "Brennende Rauchwand nach vorne (8 s) – blockiert Sicht", Material.CAMPFIRE, 1, 0),
                 new Ab("Inferno", "Riesige Feuerfläche, wo du hinschaust", Material.FIRE_CHARGE, 1, 0)),
         LUMEN("Lumen", Role.WAECHTER, Material.GLOW_BERRIES, 8,
                 new Ab("Heilwelle", "Heilt dich und den nächsten Teamkollegen (+40)", Material.GLISTERING_MELON_SLICE, 1, 150),
@@ -178,10 +178,10 @@ final class GfAgents {
     private boolean smokeLine(Player p) {
         Vector d = p.getLocation().getDirection().setY(0).normalize();
         Location base = p.getLocation();
-        for (int i = 1; i <= 3; i++) {
-            Location l = base.clone().add(d.clone().multiply(6 + i * 7));
+        for (int i = 0; i < 5; i++) {
+            Location l = base.clone().add(d.clone().multiply(6 + i * 6));
             for (int k = 0; k < 8 && !l.getBlock().getType().isAir(); k++) l.add(0, 1, 0);
-            gf.smoke(l);
+            gf.smoke(l, 5.0, 500, 0xB8BBC6);
         }
         return true;
     }
@@ -240,8 +240,24 @@ final class GfAgents {
         return true;
     }
 
-    /** Jeden Tick: Fallen prüfen, Sperrzonen etc. */
+    private int t;
+
+    /** Jeden Tick: Ziel-Vorschau für Smoker, Fallen prüfen. */
     void tick() {
+        if (++t % 4 == 0) for (Player p : gf.w.getPlayers()) {
+            if (!gf.alive(p)) continue;
+            Gunfight.PS s = gf.ps(p);
+            if (s.agent == null) continue;
+            int slot = slotOf(p.getInventory().getItemInMainHand());
+            double r = s.agent == Agent.NEBEL && slot == 2 ? 4.6 : s.agent == Agent.GLUT && slot == 3 ? 6 : 0;
+            if (r == 0) continue;
+            Location c = lookTarget(p, s.agent == Agent.NEBEL ? 50 : 40);
+            Particle.DustOptions dust = new Particle.DustOptions(s.agent == Agent.NEBEL ? Color.fromRGB(190, 200, 255) : Color.ORANGE, 1.2f);
+            for (int i = 0; i < 28; i++) {
+                double a = i / 28.0 * Math.PI * 2;
+                p.spawnParticle(Particle.DUST, c.getX() + Math.cos(a) * r, c.getY() + 0.15, c.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0, dust);
+            }
+        }
         if (traps.isEmpty()) return;
         for (var it = traps.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -308,9 +324,10 @@ final class GfAgents {
 
     private boolean fireWall(Player p) {
         Vector f = p.getLocation().getDirection().setY(0).normalize();
-        for (int i = 2; i <= 12; i += 3) {
+        for (int i = 2; i <= 14; i += 3) {
             Location l = p.getLocation().add(f.clone().multiply(i));
-            gf.fireZone(l, p, 1.6, 60);
+            gf.fireZone(l, p, 1.6, 160);
+            gf.smoke(l, 2.0, 160, 0xE0905A);
         }
         return true;
     }

@@ -251,6 +251,10 @@ def sounds():
         "beep": tone([1650], 0.09, 0.04),
         "plant": seq([(0, tone([880], 0.1, 0.05)), (0.12, tone([1320], 0.1, 0.05)), (0.24, tone([1760], 0.25, 0.1))]),
         "defuse": seq([(0, tone([1760], 0.1, 0.05)), (0.12, tone([1320], 0.1, 0.05)), (0.24, tone([660], 0.35, 0.12))]),
+        "defuse_start": seq([(0, tone([520], 0.12, 0.06)), (0.1, tone([780], 0.12, 0.06)), (0.2, click(30, 2200, 0.06))]),
+        "defuse_tick": seq([(0, click(31, 2600, 0.03, 0.4)), (0.05, click(32, 1900, 0.03, 0.4))]),
+        "plant_tick": seq([(0, tone([1250], 0.05, 0.02)), (0.07, click(33, 900, 0.04))]),
+        "flash_pop": gunshot(34, 300, 0.004, 0.02, 0.12, 0.4, 0.4),
         "knife": lowpass(np.random.default_rng(20).standard_normal(int(SR * 0.18)), 0.5) * env(int(SR * 0.18), 0.03, 0.05),
     }
     return s
@@ -275,8 +279,16 @@ def scope():
     return img
 
 
+def flash_glyph():
+    """Weiße Blendung über den ganzen Bildschirm (als Title-Glyphe, sehr breit)."""
+    return Image.new("RGBA", (64, 32), (255, 255, 255, 255))
+
+
 def add(files, cmd_models, save_png):
     save_png("assets/gambling/textures/item/weapons.png", atlas())
+    save_png("assets/gambling/textures/misc/flash.png", flash_glyph())
+    files["assets/gambling/font/flash.json"] = json.dumps({"providers": [
+        {"type": "bitmap", "file": "gambling:misc/flash.png", "ascent": 160, "height": 320, "chars": ["\ue100"]}]}).encode()
     save_png("assets/gambling/textures/misc/scope.png", scope())
     names = []
     for name, elements in MODELS.items():

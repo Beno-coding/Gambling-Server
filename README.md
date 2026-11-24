@@ -155,6 +155,8 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 
 Die Ultimate lädt sich durch Kills, Tode, Bombe legen und entschärfen auf. Pro Team kann jeder Agent nur einmal festgelegt werden.
 
+**Wie in Valorant:** Rauch ist eine dichte, runde Wolke (18 s, löst sich auf), Nebel zeigt beim Zielen einen Vorschau-Kreis. Flashes blenden je nach Blickwinkel (voll reinschauen ~4 s weiß, seitlich ~2 s, weggedreht nur kurz). Granaten/Fähigkeiten ziehen eine farbige Spur. Wallbangs hinterlassen gelbe Ein- und Austrittslöcher, zeigen „WALLBANG“ und machen keinen Kopfschuss-Instakill (halber Schaden, Kopf nur leicht erhöht). Entschärfen und Legen sind für alle hörbar, den Fortschritt sieht nur der Entschärfer – Faken möglich.
+
 - **Ablauf:** 20 s Kaufphase (Spawn gesperrt) → 100 s Runde. Angreifer legen die **Bombe** auf A/B (Bombe in die Hand, schleichen, 4 s stillhalten), danach 45 s bis zur Explosion. Verteidiger **entschärfen** (an der Bombe schleichen, 7 s – ab der Hälfte bleibt der Fortschritt). Jeder hat ein Leben pro Runde.
 - **Match:** erstes Team mit **7 Rundensiegen** gewinnt, Seitenwechsel nach Runde 6, bei 6:6 Entscheidungsrunde.
 - **Eigene 3D-Modelle und Sounds** im Resourcepack (Pistole, Revolver, Maschinenpistole, Schrotflinte, Sturmgewehr, Scharfschützengewehr, **Karambit**, Bombe) – ohne Pack sieht man Hacken/Schwert. Realistisches Gefühl: Kamera-Rückstoß (bei Dauerfeuer steigend, erholt sich danach), Mündungsfeuer, Ziehzeit beim Waffenwechsel, Nachlade-Anzeige am Item, Laufgeschwindigkeit je Waffe (Karambit am schnellsten), Schadensabfall auf Distanz.

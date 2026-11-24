@@ -210,6 +210,13 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Warteraum mit Team-, Agenten- (Festlegen, pro Team einzigartig) und Map-Auswahl; Start nur per `/start`; nach dem Match zurück in den Warteraum
 - Bot-Test `gunfight-agents-test.js`
 
+## ✅ Iteration 35 – Valorant-Feinschliff
+- Rauch als dichte runde Wolke (Billboard-Scheiben + Partikel, 18 s, Auflösen), Nebel 2 Fernnebel + Ziel-Vorschau, Feuerwall blockiert Sicht
+- Flash nach Blickwinkel (bis 4 s, weiße Blendung mit Ausblenden per Resourcepack), sichtbare Flugbahnen
+- Einschusslöcher, Wallbang gelb markiert + „WALLBANG“ + ⧉ im Killfeed, Wallbang ohne Kopfschuss-Instakill
+- Entschärfen/Legen hörbar (eigene Sounds), Fortschritt nur für den Entschärfer (Fake)
+- Bot-Test `gunfight-valo-test.js` (10)
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

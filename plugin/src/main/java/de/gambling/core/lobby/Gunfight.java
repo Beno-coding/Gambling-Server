@@ -84,7 +84,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         UUID lastHit;
         long lastHitAt;
         String lastWeapon = "";
-        boolean lastHead;
+        boolean lastHead, lastWall;
         long tpCooldown;
         Location lastPos;
         long equipUntil, lastShotTick;
@@ -120,6 +120,9 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     private final Map<UUID, int[]> dropAmmo = new HashMap<>();
     // Aktive Rauchwolken (für "Rauch löscht Feuer")
     private final List<Location> activeSmokes = new ArrayList<>();
+    private final List<Snowball> trails = new ArrayList<>();
+    private final ArrayDeque<Entity> decals = new ArrayDeque<>();
+    private long lastDefuseTick = -100, lastPlantTick = -100;
     final GfAgents agents = new GfAgents(this);
     final Map<Team, UUID> lastFallen = new EnumMap<>(Team.class);
     final Map<UUID, Location> lastFallenAt = new HashMap<>();
@@ -640,6 +643,29 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ Sounds (eigene aus dem Resourcepack, sonst Vanilla)
 
+    /** Einschussloch (schwarz) bzw. Wallbang-Loch (gelb), 12 s sichtbar. */
+    private void bulletHole(Location hp, org.bukkit.block.BlockFace face, boolean wall) {
+        if (face == null) return;
+        Vector n = face.getDirection();
+        Location l = hp.clone().add(n.clone().multiply(0.02));
+        l.setDirection(n);
+        TextDisplay d = w.spawn(l, TextDisplay.class, t -> {
+            t.setPersistent(false);
+            t.text(net.kyori.adventure.text.Component.text("\u25CF").color(net.kyori.adventure.text.format.TextColor.color(wall ? 0xFFD23C : 0x161616)));
+            t.setBillboard(Display.Billboard.FIXED);
+            t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            t.setShadowed(false);
+            t.setBrightness(new Display.Brightness(wall ? 15 : 4, wall ? 15 : 4));
+            float sc = wall ? 0.9f : 0.55f;
+            t.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, -0.11f * sc, 0), new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf()));
+            t.addScoreboardTag("gf_decal");
+        });
+        decals.add(d);
+        while (decals.size() > 160) { Entity old = decals.poll(); if (old != null) old.remove(); }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> { d.remove(); decals.remove(d); }, wall ? 300L : 200L);
+    }
+
     private boolean hasPack(Player p) {
         return plugin.resourcePack() != null && plugin.resourcePack().has(p);
     }
@@ -991,6 +1017,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             td.setBillboard(Display.Billboard.CENTER);
             td.setSeeThrough(true);
             td.text(Msg.mm("<red><b>BOMBE"));
+            td.addScoreboardTag("gf_spikeholo");
         });
         for (int i = 0; i < p.getInventory().getSize(); i++) if (T_SPIKE.equals(Items.tag(p.getInventory().getItem(i)))) p.getInventory().setItem(i, null);
         spikeCarrier = null;
@@ -1052,6 +1079,18 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (state != State.RUNNING) return;
         ticks++;
         agents.tick();
+        // Sichtbare Flugbahnen von Granaten und Fähigkeiten
+        trails.removeIf(sb -> !sb.isValid());
+        for (Snowball sb : trails) {
+            String tg = Items.tag(sb.getItem());
+            Location l = sb.getLocation();
+            if (T_SMOKE.equals(tg)) w.spawnParticle(Particle.DUST, l, 3, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(Color.fromRGB(200, 200, 210), 1.3f));
+            else if (T_FLASH.equals(tg)) w.spawnParticle(Particle.END_ROD, l, 2, 0.02, 0.02, 0.02, 0.01);
+            else if (T_MOLLY.equals(tg)) w.spawnParticle(Particle.FLAME, l, 3, 0.05, 0.05, 0.05, 0.01);
+            else if (T_RECON.equals(tg)) w.spawnParticle(Particle.DUST, l, 3, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(Color.fromRGB(40, 220, 200), 1.2f));
+            else if (T_SHOCK.equals(tg)) w.spawnParticle(Particle.ELECTRIC_SPARK, l, 3, 0.05, 0.05, 0.05, 0.02);
+            else if (T_HE.equals(tg)) w.spawnParticle(Particle.SMOKE, l, 2, 0.03, 0.03, 0.03, 0.01);
+        }
         for (Player p : w.getPlayers()) {
             if (!alive(p)) continue;
             PS s = ps(p);
@@ -1097,7 +1136,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 w.spawnParticle(Particle.DUST, c.clone().add(0, 0.6, 0), 6, 0.2, 0.2, 0.2, 0, new Particle.DustOptions(Color.RED, 1.2f));
             }
             if (spikeHolo != null && ticks % 5 == 0)
-                spikeHolo.text(Msg.mm("<red><b>BOMBE " + plantedSite + "</b>\n<white>" + clock(timer) + (defuseProgress > 0 ? "\n<aqua>Entschärfen " + (defuseProgress * 100 / DEFUSE_TICKS) + " %" : "")));
+                spikeHolo.text(Msg.mm("<red><b>BOMBE " + plantedSite + "</b>\n<white>" + clock(timer)));
         }
         // Liegende Bombe leuchtet
         if (spikeDrop != null && spikeDrop.isValid() && ticks % 10 == 0)
@@ -1242,11 +1281,17 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 if (r.getHitEntity() != null) { hit(p, r.getHitEntity(), r.getHitPosition(), wpn, travelled, mult); break; }
                 if (r.getHitBlock() == null) break;
                 Location hp = r.getHitPosition().toLocation(w);
+                bulletHole(hp, r.getHitBlockFace(), false);
                 w.spawnParticle(Particle.BLOCK, hp, 4, 0.05, 0.05, 0.05, 0, r.getHitBlock().getBlockData());
                 if (i == 0) w.playSound(hp, Sound.BLOCK_STONE_HIT, 0.5f, 1.4f);
                 Material m = r.getHitBlock().getType();
                 if (m != Material.BARREL && m != Material.STRIPPED_SPRUCE_WOOD || wpn.pellets > 1) break;
                 mult *= 0.5; // durch die Kiste: halber Schaden
+                bulletHole(hp, r.getHitBlockFace(), true);
+                // Austrittsloch auf der anderen Seite markieren
+                Location beyond = hp.clone().add(dir.clone().multiply(3.0));
+                RayTraceResult ex = w.rayTraceBlocks(beyond, dir.clone().multiply(-1), 3.0, FluidCollisionMode.NEVER, true);
+                if (ex != null) bulletHole(ex.getHitPosition().toLocation(w), ex.getHitBlockFace(), true);
                 from = hp.clone().add(dir.clone().multiply(2.2));
                 left -= seg + 2.2;
                 travelled += 2.2;
@@ -1270,7 +1315,11 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         double eyeY = target instanceof LivingEntity le ? le.getEyeLocation().getY() : target.getLocation().getY() + 1.6;
         boolean head = pos.getY() >= eyeY - 0.32;
         boolean legs = pos.getY() < target.getLocation().getY() + 0.75;
-        double dmg = wpn.damageAt(head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body, dist) * mult;
+        boolean wall = mult < 1;
+        // Wallbang: kein Kopfschuss-Instakill, Kopf zählt nur etwas mehr als Körper
+        double dmg = wall ? wpn.damageAt((head ? wpn.body * 1.25 : legs ? wpn.body * 0.85 : wpn.body), dist) * mult
+                : wpn.damageAt(head ? wpn.head : legs ? wpn.body * 0.85 : wpn.body, dist);
+        if (target instanceof Player tv) ps(tv).lastWall = wall;
         if (head) sfxTo(shooter, "gambling:gun.headshot", Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
         else sfxTo(shooter, "gambling:gun.hit", Sound.ENTITY_ARROW_HIT_PLAYER, 0.7f, 1f);
         w.spawnParticle(Particle.DAMAGE_INDICATOR, pos.toLocation(w), head ? 4 : 2, 0.1, 0.1, 0.1, 0);
@@ -1286,10 +1335,11 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         s.lastHitAt = System.currentTimeMillis();
         s.lastWeapon = weapon;
         s.lastHead = head;
+        if (weapon.equals("Karambit") || weapon.contains("granate") || weapon.contains("Schock") || weapon.equals("Bombe")) s.lastWall = false;
         v.setNoDamageTicks(0);
         v.damage(hp / 5.0);
         v.setNoDamageTicks(0);
-        if (by != null && !v.isDead()) by.sendActionBar(Msg.mm((head ? "<gold><b>KOPFSCHUSS</b> " : "<white>") + Math.round(hp) + " Schaden"));
+        if (by != null && !v.isDead()) by.sendActionBar(Msg.mm((s.lastWall ? "<yellow><b>WALLBANG</b> " : "") + (head && !s.lastWall ? "<gold><b>KOPFSCHUSS</b> " : "<white>") + Math.round(hp) + " Schaden"));
     }
 
     private void plantDefuse(Player p, PS s, ItemStack hand) {
@@ -1301,7 +1351,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if ((phase == Phase.ROUND) && isAttacker(p) && T_SPIKE.equals(Items.tag(hand)) && p.isSneaking() && still) {
             char c = GfMap.cellOf(p.getX(), p.getZ());
             if (GfMap.isSite(c)) {
-                if (s.plant == 0) w.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 0.8f);
+                if (s.plant % 10 == 0) sfx(p.getLocation(), "gambling:gun.plant_tick", Sound.BLOCK_NOTE_BLOCK_BIT, 1.8f, 1f);
+                p.sendActionBar(Msg.mm("<red>Bombe legen <white>" + (s.plant * 100 / PLANT_TICKS) + " %"));
                 if (++s.plant >= PLANT_TICKS) { s.plant = 0; plant(p); }
                 return;
             } else if (ticks % 20 == 0) p.sendActionBar(Msg.mm("<red>Die Bombe kann nur auf einem Bomben-Platz gelegt werden (markierte Fläche)."));
@@ -1310,7 +1361,10 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         // Entschärfen
         if (phase == Phase.PLANTED && !isAttacker(p) && spikeLoc != null && p.isSneaking() && still
                 && p.getLocation().distanceSquared(spikeLoc.clone().add(0.5, 0, 0.5)) < 2.5 * 2.5) {
-            if (defuseProgress % 20 == 0) w.playSound(spikeLoc, Sound.BLOCK_NOTE_BLOCK_COW_BELL, 1f, 1.2f);
+            // Hörbar für alle (Fake möglich): Start-Sound und Klicken, den Fortschritt sieht nur der Entschärfer
+            if (ticks - lastDefuseTick > 4) sfx(spikeLoc, "gambling:gun.defuse_start", Sound.BLOCK_NOTE_BLOCK_COW_BELL, 2.5f, 1f);
+            else if (ticks % 10 == 0) sfx(spikeLoc, "gambling:gun.defuse_tick", Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.8f, 1f);
+            lastDefuseTick = ticks;
             defuseProgress += s.kit ? 2 : 1; // Entschärfer-Set: doppelt so schnell
             if (defuseProgress >= DEFUSE_TICKS / 2) defuseSaved = DEFUSE_TICKS / 2; // halb entschärft bleibt
             p.sendActionBar(Msg.mm("<aqua>Entschärfen <white>" + (defuseProgress * 100 / DEFUSE_TICKS) + " %"));
@@ -1505,6 +1559,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (!e.getEntity().getWorld().equals(w) || !(e.getEntity() instanceof Snowball sb) || !(sb.getShooter() instanceof Player p)) return;
         String tag = Items.tag(sb.getItem());
         if (!alive(p) || phase == Phase.BUY && !testMode) { e.setCancelled(true); return; }
+        trails.add(sb);
         PS s = ps(p);
         if (T_HE.equals(tag)) {
             s.hes = Math.max(0, s.hes - 1);
@@ -1515,8 +1570,8 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         } else if (T_SMOKE.equals(tag)) s.smokes = Math.max(0, s.smokes - 1);
         else if (T_FLASH.equals(tag)) {
             s.flashes = Math.max(0, s.flashes - 1);
-            // Blendgranate zündet nach 0,9 s, auch in der Luft
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (sb.isValid()) { flash(sb.getLocation()); sb.remove(); } }, 18L);
+            // Blendgranate zündet nach 0,7 s, auch in der Luft
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> { if (sb.isValid()) { flash(sb.getLocation()); sb.remove(); } }, 14L);
         }
     }
 
@@ -1545,43 +1600,112 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         if (e.getHitEntity() != null) e.setCancelled(true);
     }
 
-    void smoke(Location at) {
+    void smoke(Location at) { smoke(at, 4.6, 360, 0xC4C6CE); }
+
+    /**
+     * Rauchwolke: dichte runde Wolke (Billboard-Scheibe, von jeder Seite rund und undurchsichtig) + Partikel.
+     * Wer drin steht, sieht nichts. Löst sich am Ende sichtbar auf.
+     */
+    void smoke(Location at, double radius, int durationTicks, int rgb) {
         Location c = at.clone();
+        for (int i = 0; i < 8 && c.getBlock().getRelative(0, -1, 0).getType().isAir() && c.getY() > FLOOR + 1; i++) c.add(0, -1, 0);
         if (c.getY() < FLOOR + 1) c.setY(FLOOR + 1);
-        activeSmokes.add(c);
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> activeSmokes.remove(c), 300L);
-        w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1.2f, 0.6f);
+        Location cc = c.clone();
+        activeSmokes.add(cc);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> activeSmokes.remove(cc), durationTicks);
+        w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1.5f, 0.5f);
+        w.playSound(c, Sound.ENTITY_BREEZE_WIND_BURST, 1.2f, 0.6f);
+        // Glyphe "⬤" ist ~0,2 Blöcke groß -> Skalierung = Durchmesser / 0,2
+        float scale = (float) (radius * 2 / 0.2);
+        List<TextDisplay> discs = new ArrayList<>();
+        double[][] parts = {{0, 0, 1.0}, {0.9, 0.6, 0.7}, {-0.9, 0.3, 0.7}};
+        for (double[] pt : parts) {
+            Location l = c.clone().add(pt[0], -0.2 + pt[1], pt[0] * 0.5);
+            float sc = (float) (scale * pt[2]);
+            discs.add(w.spawn(l, TextDisplay.class, d -> {
+                d.setPersistent(false);
+                d.text(net.kyori.adventure.text.Component.text("\u2B24").color(net.kyori.adventure.text.format.TextColor.color(rgb)));
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                d.setShadowed(false);
+                d.setTextOpacity((byte) 242);
+                d.setBrightness(new Display.Brightness(13, 13));
+                d.setViewRange(3f);
+                d.addScoreboardTag("gf_smoke");
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, (float) -radius * 0.15f, 0), new org.joml.Quaternionf(),
+                        new org.joml.Vector3f(sc * 0.2f, sc * 0.2f, sc * 0.2f), new org.joml.Quaternionf()));
+            }));
+        }
+        // aufblähen
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (int i = 0; i < discs.size(); i++) {
+                TextDisplay d = discs.get(i);
+                if (!d.isValid()) continue;
+                float sc = (float) (scale * parts[i][2]);
+                d.setInterpolationDelay(0);
+                d.setInterpolationDuration(12);
+                d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, (float) -radius * 0.15f, 0), new org.joml.Quaternionf(),
+                        new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf()));
+            }
+        }, 2L);
         new BukkitRunnable() {
             int t = 0;
             @Override
             public void run() {
-                if (t++ >= 75 || state != State.RUNNING) { cancel(); return; }
-                for (int i = 0; i < 70; i++) {
-                    double a = rnd.nextDouble() * Math.PI * 2, r = Math.sqrt(rnd.nextDouble()) * 3.6, y = rnd.nextDouble() * 4;
-                    w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, c.getX() + Math.cos(a) * r, c.getY() + y, c.getZ() + Math.sin(a) * r, 1, 0, 0.01, 0, 0.003);
+                t += 4;
+                if (t >= durationTicks || state != State.RUNNING) {
+                    for (TextDisplay d : discs) d.remove();
+                    cancel();
+                    return;
+                }
+                if (t == durationTicks - 24) for (TextDisplay d : discs) {
+                    // auflösen
+                    d.setInterpolationDelay(0);
+                    d.setInterpolationDuration(22);
+                    d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
+                            new org.joml.Vector3f(0.1f, 0.1f, 0.1f), new org.joml.Quaternionf()));
+                }
+                for (int i = 0; i < 25; i++) {
+                    double a = rnd.nextDouble() * Math.PI * 2, rr = Math.sqrt(rnd.nextDouble()) * radius, y = rnd.nextDouble() * radius * 1.3;
+                    w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, c.getX() + Math.cos(a) * rr, c.getY() + y, c.getZ() + Math.sin(a) * rr, 1, 0, 0.01, 0, 0.002);
                 }
                 for (Player p : w.getPlayers())
-                    if (alive(p) && p.getEyeLocation().distanceSquared(c.clone().add(0, 1.5, 0)) < 4 * 4)
+                    if (alive(p) && p.getEyeLocation().distanceSquared(c.clone().add(0, Math.min(1.6, radius * 0.4), 0)) < (radius - 0.3) * (radius - 0.3))
                         p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 30, 0, false, false, false));
             }
         }.runTaskTimer(plugin, 0L, 4L);
     }
 
+    /**
+     * Blendung je nach Blickwinkel: voll hinsehen = ~4 s weiß, seitlich ~2 s, weggedreht nur kurz. Hinter Wänden nichts.
+     */
     void flash(Location at) {
-        w.spawnParticle(Particle.FLASH, at, 3, 0, 0, 0, 0, Color.WHITE);
-        w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.5f, 1.4f);
+        w.spawnParticle(Particle.FLASH, at, 2, 0, 0, 0, 0, Color.WHITE);
+        w.spawnParticle(Particle.END_ROD, at, 40, 0.2, 0.2, 0.2, 0.35);
+        sfx(at, "gambling:gun.flash_pop", Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 2.5f, 1f);
         for (Player p : w.getPlayers()) {
             if (!alive(p)) continue;
             Location eye = p.getEyeLocation();
             Vector to = at.toVector().subtract(eye.toVector());
             double dist = to.length();
-            if (dist > 22 || dist < 0.01) continue;
+            if (dist > 28 || dist < 0.01) continue;
             if (w.rayTraceBlocks(eye, to.clone().normalize(), dist, FluidCollisionMode.NEVER, true) != null) continue;
             double dot = eye.getDirection().dot(to.normalize());
-            if (dot < 0.25) continue;
-            int dur = (int) (20 + 40 * dot);
-            p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, dur, 0, false, false, false));
-            p.showTitle(Title.title(Msg.mm("<white>█████████████"), Msg.mm(" "), Title.Times.times(Duration.ZERO, Duration.ofMillis(dur * 25L), Duration.ofMillis(500))));
+            int dur;
+            if (dot >= 0.85) dur = 80;
+            else if (dot >= 0.5) dur = (int) (45 + (dot - 0.5) / 0.35 * 35);
+            else if (dot >= 0) dur = (int) (18 + dot / 0.5 * 27);
+            else if (dot >= -0.5) dur = (int) (8 + (dot + 0.5) / 0.5 * 10);
+            else dur = 5;
+            if (dist > 16) dur = (int) (dur * 0.7);
+            p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, Math.max(5, dur - 10), 0, false, false, false));
+            // weißer Bildschirm, der ausblendet (stark = lang voll weiß)
+            long stay = dur * 50L * 45 / 100, fade = dur * 50L * 55 / 100;
+            net.kyori.adventure.text.Component white = hasPack(p)
+                    ? net.kyori.adventure.text.Component.text("\uE100").font(Key.key("gambling", "flash")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                    : Msg.mm("<white>████████████████");
+            p.showTitle(Title.title(white, net.kyori.adventure.text.Component.empty(), Title.Times.times(Duration.ZERO, Duration.ofMillis(stay), Duration.ofMillis(fade))));
+            if (dur >= 40) p.sendActionBar(Msg.mm("<white><b>GEBLENDET</b>"));
         }
     }
 
@@ -1702,7 +1826,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             if (!dm) ks.credits = Math.min(MAX_CREDITS, ks.credits + killReward(s.lastWeapon));
             sfxTo(killer, "gambling:gun.kill", Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
             broadcast(team.get(killer.getUniqueId()).tag().replace(team.get(killer.getUniqueId()).label, killer.getName())
-                    + " <gray>[" + s.lastWeapon + "]" + (s.lastHead ? " <gold>⌖" : "") + " <dark_gray>»</dark_gray> " + vt.tag().replace(vt.label, v.getName()));
+                    + " <gray>[" + s.lastWeapon + "]" + (s.lastWall ? " <yellow>⧉" : "") + (s.lastHead && !s.lastWall ? " <gold>⌖" : "") + " <dark_gray>»</dark_gray> " + vt.tag().replace(vt.label, v.getName()));
         } else broadcast(vt.tag().replace(vt.label, v.getName()) + " <gray>" + ("Bombe".equals(s.lastWeapon) ? "wurde von der Bombe erwischt" : "ist gestorben"));
         // Assists: mind. 50 Schaden, aber nicht den Kill gemacht
         for (var d : s.dmgBy.entrySet()) {

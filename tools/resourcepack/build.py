@@ -317,7 +317,7 @@ files["assets/minecraft/items/paper.json"] = json.dumps({
 
 # --------------------------------------------------------------------------- Meta
 files["pack.mcmeta"] = json.dumps({"pack": {
-    "description": "§6§lGambling-Server §7– Casino & Waffen §8(v4)",
+    "description": "§6§lGambling-Server §7– Casino & Waffen §8(v5)",
     "pack_format": PACK_FORMAT, "min_format": 46, "max_format": 99,
     "supported_formats": [46, 99]}}, indent=1, ensure_ascii=False).encode()
 icon = down(card(1, "s"), (64, 64))

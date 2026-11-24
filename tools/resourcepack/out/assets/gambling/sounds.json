@@ -104,6 +104,34 @@
    }
   ]
  },
+ "gun.defuse_start": {
+  "sounds": [
+   {
+    "name": "gambling:gun/defuse_start"
+   }
+  ]
+ },
+ "gun.defuse_tick": {
+  "sounds": [
+   {
+    "name": "gambling:gun/defuse_tick"
+   }
+  ]
+ },
+ "gun.plant_tick": {
+  "sounds": [
+   {
+    "name": "gambling:gun/plant_tick"
+   }
+  ]
+ },
+ "gun.flash_pop": {
+  "sounds": [
+   {
+    "name": "gambling:gun/flash_pop"
+   }
+  ]
+ },
  "gun.knife": {
   "sounds": [
    {
