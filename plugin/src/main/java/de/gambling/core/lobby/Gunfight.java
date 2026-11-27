@@ -567,7 +567,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         inv.clear();
         if (s.primary != null) inv.setItem(0, s.primary.item());
         if (s.secondary != null) inv.setItem(1, s.secondary.item());
-        ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Karambit</b>", "50 Schaden, von hinten 100", "Schnellste Laufgeschwindigkeit"), T_KNIFE);
+        ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Karambit</b>", "50 Schaden, von hinten 100", "Schnellste Laufgeschwindigkeit", "<yellow>F = Spin (Taste in den Steuerungen umlegbar, z. B. auf Y)"), T_KNIFE);
         knife.editMeta(m -> m.setUnbreakable(true));
         GfWeapon.model(knife, "gc_gun_karambit" + variant);
         inv.setItem(2, knife);
@@ -2000,11 +2000,40 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         Player p = e.getPlayer();
         if (!p.getWorld().equals(w)) return;
         e.setCancelled(true);
+        if (T_KNIFE.equals(Items.tag(p.getInventory().getItemInMainHand()))) { spinKnife(p); return; }
         GfWeapon wpn = GfWeapon.of(p.getInventory().getItemInMainHand());
         if (wpn == null || !alive(p)) return;
         PS s = ps(p);
         if (s.reloading == wpn) return;
         setZoom(p, s, wpn, !s.zoomed);
+    }
+
+    private final Set<UUID> spinning = new HashSet<>();
+    static final int SPIN_FRAMES = 12;
+
+    /** Karambit-Spin (F bzw. "Hand wechseln"): zwei Umdrehungen um den Fingerring, nur Optik. */
+    void spinKnife(Player p) {
+        if (!spinning.add(p.getUniqueId())) return;
+        int slot = p.getInventory().getHeldItemSlot();
+        sfxTo(p, "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.7f, 1.4f);
+        new BukkitRunnable() {
+            int t = 0;
+            @Override
+            public void run() {
+                ItemStack it = p.getInventory().getItem(slot);
+                boolean stop = !p.isOnline() || p.getInventory().getHeldItemSlot() != slot || it == null || !T_KNIFE.equals(Items.tag(it)) || t >= SPIN_FRAMES * 2;
+                if (stop) {
+                    if (it != null && T_KNIFE.equals(Items.tag(it))) { GfWeapon.model(it, "gc_gun_karambit" + variant); p.getInventory().setItem(slot, it); }
+                    spinning.remove(p.getUniqueId());
+                    cancel();
+                    return;
+                }
+                GfWeapon.model(it, "gc_gun_karambit" + variant + "_s" + (t % SPIN_FRAMES));
+                p.getInventory().setItem(slot, it);
+                if (t == SPIN_FRAMES) sfxTo(p, "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6f, 1.6f);
+                t++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
     }
 
     /** Zielen/Zoomen (F): engeres Sichtfeld, genauer, langsamer. Scharfschützengewehr mit Zielfernrohr-Einblendung. */

@@ -142,6 +142,8 @@ MODELS = {
 SCALE = {"pistol": 1.0, "revolver": 0.95, "smg": 0.8, "shotgun": 0.6, "rifle": 0.58, "sniper": 0.5, "karambit": 1.0}
 
 
+SPIN_FRAMES = 12
+
 # Ausrichtungs-Varianten in der Hand (Drehung um die Hochachse). In-game umschaltbar mit /gf ausrichtung.
 VARIANTS = {"": 90, "_v1": -90, "_v2": 0, "_v3": 180}
 
@@ -297,6 +299,32 @@ def add(files, cmd_models, save_png):
                  "elements": elements, "display": display(name, yaw)}
             files[f"assets/gambling/models/item/weapon/{name}{suf}.json"] = json.dumps(m).encode()
             names.append(name + suf)
+    # Karambit-Spin (Inspect): 12 Drehstufen um den Fingerring, je Ausrichtungs-Variante
+    import math
+    d = 7.5  # Ring (x=0.5) in die Modellmitte (x=8) schieben -> Drehpunkt = Ring
+    shifted = json.loads(json.dumps(MODELS["karambit"]))
+    for e in shifted:
+        e["from"][0] += d
+        e["to"][0] += d
+        if "rotation" in e:
+            e["rotation"]["origin"][0] += d
+    for suf, yaw in VARIANTS.items():
+        base = display("karambit", yaw)
+        for i in range(SPIN_FRAMES):
+            ang = -360.0 / SPIN_FRAMES * i
+            disp = json.loads(json.dumps(base))
+            for key, yw in (("firstperson_righthand", yaw), ("firstperson_lefthand", -yaw), ("thirdperson_righthand", yaw), ("thirdperson_lefthand", -yaw)):
+                tr = disp[key]
+                sc = tr["scale"][0]
+                rad = math.radians(yw)
+                # Drehpunkt bleibt dort, wo der Ring ohne Drehung wäre
+                tr["translation"] = [round(tr["translation"][0] - d * sc * math.cos(rad), 4), tr["translation"][1],
+                                     round(tr["translation"][2] + d * sc * math.sin(rad), 4)]
+                if key.startswith("firstperson"):
+                    tr["rotation"] = [0, yw, ang if yw > 0 else -ang]
+            m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"}, "elements": shifted, "display": disp}
+            files[f"assets/gambling/models/item/weapon/karambit{suf}_s{i}.json"] = json.dumps(m).encode()
+            names.append(f"karambit{suf}_s{i}")
     # Vanilla-Items, an denen die Waffen hängen: mit Pack Waffe, ohne Pack normales Item
     simple = {"iron_hoe": "minecraft:item/iron_hoe", "golden_hoe": "minecraft:item/golden_hoe", "stone_hoe": "minecraft:item/stone_hoe",
               "iron_shovel": "minecraft:item/iron_shovel", "diamond_hoe": "minecraft:item/diamond_hoe", "netherite_hoe": "minecraft:item/netherite_hoe", "iron_sword": "minecraft:item/iron_sword",
@@ -305,7 +333,9 @@ def add(files, cmd_models, save_png):
     for item, vanilla in simple.items():
         files[f"assets/minecraft/items/{item}.json"] = json.dumps({"model": {
             "type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases,
-            "fallback": {"type": "minecraft:model", "model": vanilla}}}).encode()
+            "fallback": {"type": "minecraft:model", "model": vanilla}},
+            # kein Senken/Heben der Hand, wenn der Server das Modell wechselt (flüssiger Karambit-Spin)
+            "hand_animation_on_swap": False}).encode()
     # Sounds
     sj = {}
     for name, sig in sounds().items():
