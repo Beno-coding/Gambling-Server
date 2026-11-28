@@ -217,6 +217,11 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Entschärfen/Legen hörbar (eigene Sounds), Fortschritt nur für den Entschärfer (Fake)
 - Bot-Test `gunfight-valo-test.js` (10)
 
+## ✅ Iteration 36 – Karambit-Inspect & Skin-Bundles
+- Karambit am Ring gehalten, Inspect mit F (hoch, 2 Drehungen um den Ring mit Wusch-Spur, runter; Rotationen per Matrix berechnet)
+- Eigene Skin-Bundles Glutkern und Frostbiss (eigene Atlanten mit Adern, leuchtende Teile per light_emission, Zierstreifen), Auswahl gespeichert
+- Bot-Tests `gunfight-spin-test.js`, `gunfight-skin-test.js`
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

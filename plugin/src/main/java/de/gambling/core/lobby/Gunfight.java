@@ -220,6 +220,60 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
 
     // ------------------------------------------------------------------ Warteschlange
 
+    // ------------------------------------------------------------------ Skins (eigene Bundles)
+
+    record Skin(String id, String suffix, String name, String desc, Material icon) {}
+
+    static final List<Skin> SKINS = List.of(
+            new Skin("standard", "", "Standard", "Die normalen Waffen", Material.IRON_INGOT),
+            new Skin("glut", "_glut", "Glutkern", "Schwarzer Obsidian mit glühenden Lava-Adern", Material.MAGMA_BLOCK),
+            new Skin("frost", "_frost", "Frostbiss", "Weißes Porzellan mit leuchtendem Eisblau", Material.BLUE_ICE));
+
+    private org.bukkit.configuration.file.YamlConfiguration skinYml;
+    private java.io.File skinFile;
+
+    private org.bukkit.configuration.file.YamlConfiguration skins() {
+        if (skinYml == null) {
+            skinFile = new java.io.File(plugin.getDataFolder(), "gunfight-skins.yml");
+            skinYml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(skinFile);
+        }
+        return skinYml;
+    }
+
+    /** Skin-Suffix des Spielers fürs Resourcepack-Modell. */
+    String skin(Player p) {
+        String id = skins().getString(p.getUniqueId().toString(), "standard");
+        for (Skin s : SKINS) if (s.id().equals(id)) return s.suffix();
+        return "";
+    }
+
+    void openSkinMenu(Player p) {
+        Gui g = new Gui(3, Msg.mm("<dark_gray>Waffen-Skins")) {};
+        String cur = skins().getString(p.getUniqueId().toString(), "standard");
+        int slot = 11;
+        for (Skin sk : SKINS) {
+            ItemStack icon = GfWeapon.GEWEHR.item(sk.suffix());
+            boolean mine = sk.id().equals(cur);
+            icon.editMeta(m -> {
+                m.displayName(Msg.item((mine ? "<green>" : "<white>") + "<b>" + sk.name() + "</b>"));
+                m.lore(List.of(Msg.item("<gray>" + sk.desc()), Msg.item("<gray>Für alle Waffen + Karambit (inkl. Inspect)"),
+                        Msg.item(mine ? "<green>Ausgewählt" : "<yellow>Klick = auswählen")));
+            });
+            if (mine) Items.glow(icon);
+            g.set(slot, icon, e -> {
+                skins().set(p.getUniqueId().toString(), sk.id());
+                try { skins().save(skinFile); } catch (java.io.IOException ex) { plugin.getLogger().warning("Skins nicht gespeichert: " + ex.getMessage()); }
+                p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+                Msg.send(p, "Skin-Bundle: <gold>" + sk.name() + "</gold>" + (plugin.resourcePack() != null && !plugin.resourcePack().has(p) ? " <gray>(sichtbar mit dem Resourcepack)" : ""));
+                if (alive(p)) refreshInventory(p, ps(p), team.get(p.getUniqueId()));
+                openSkinMenu(p);
+            });
+            slot += 2;
+        }
+        g.fill(Items.filler());
+        g.open(p);
+    }
+
     // ------------------------------------------------------------------ Warteraum
 
     static final double WX = 0.5, WZ = 160.5;
@@ -262,6 +316,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         inv.setItem(2, Items.tagged(Items.glow(Items.of(a == null ? Material.NETHER_STAR : a.icon, "<light_purple><b>Agent wählen</b> <gray>("
                 + (a == null ? "keiner" : a.label + (lk ? " – festgelegt" : "")) + ")")), "gf_wt_agent"));
         inv.setItem(4, Items.tagged(Items.of(Material.MAP, "<yellow><b>Map abstimmen</b>"), "gf_wt_map"));
+        inv.setItem(5, Items.tagged(Items.glow(Items.of(Material.AMETHYST_SHARD, "<light_purple><b>Waffen-Skins</b>", "Glutkern, Frostbiss, Standard")), "gf_wt_skin"));
         if (p.hasPermission("gambling.admin")) inv.setItem(6, Items.tagged(Items.glow(Items.of(Material.LIME_DYE, "<green><b>Match starten</b>", "Startet das Match (wie /start)")), "gf_wt_start"));
         inv.setItem(7, Items.tagged(Items.of(Material.TARGET, "<yellow><b>Testmodus</b>", "Alleine üben"), "gf_wt_test"));
         inv.setItem(8, Items.tagged(Items.of(Material.BARRIER, "<red><b>Warteraum verlassen</b>"), "gf_wt_leave"));
@@ -274,6 +329,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
             case "gf_wt_team" -> openTeamMenu(p);
             case "gf_wt_agent" -> openAgentMenu(p);
             case "gf_wt_map" -> openMapMenu(p);
+            case "gf_wt_skin" -> openSkinMenu(p);
             case "gf_wt_start" -> p.performCommand("gf start");
             case "gf_wt_test" -> p.performCommand("gf test");
             case "gf_wt_leave" -> p.performCommand("gf leave");
@@ -565,11 +621,12 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         boolean hadSpike = hasSpike(p);
         PlayerInventory inv = p.getInventory();
         inv.clear();
-        if (s.primary != null) inv.setItem(0, s.primary.item());
-        if (s.secondary != null) inv.setItem(1, s.secondary.item());
+        String sk = skin(p);
+        if (s.primary != null) inv.setItem(0, s.primary.item(sk));
+        if (s.secondary != null) inv.setItem(1, s.secondary.item(sk));
         ItemStack knife = Items.tagged(Items.of(Material.IRON_SWORD, "<white><b>Karambit</b>", "50 Schaden, von hinten 100", "Schnellste Laufgeschwindigkeit", "<yellow>F = Spin (Taste in den Steuerungen umlegbar, z. B. auf Y)"), T_KNIFE);
         knife.editMeta(m -> m.setUnbreakable(true));
-        GfWeapon.model(knife, "gc_gun_karambit" + variant);
+        GfWeapon.model(knife, "gc_gun_karambit" + sk + variant);
         inv.setItem(2, knife);
         if (hadSpike) inv.setItem(5, spikeItem());
         refreshAbilities(p, s);
@@ -1466,7 +1523,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
         for (GfWeapon wp : GfWeapon.values()) {
             if (wp == GfWeapon.PISTOLE) continue;
             boolean owned = wp == s.primary || wp == s.secondary;
-            ItemStack icon = wp.item();
+            ItemStack icon = wp.item(skin(p));
             icon.editMeta(m -> {
                 List<net.kyori.adventure.text.Component> lore = new ArrayList<>(Objects.requireNonNullElse(m.lore(), List.of()));
                 lore.add(Msg.item(" "));
@@ -2022,12 +2079,12 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                 ItemStack it = p.getInventory().getItem(slot);
                 boolean stop = !p.isOnline() || p.getInventory().getHeldItemSlot() != slot || it == null || !T_KNIFE.equals(Items.tag(it)) || t >= SPIN_FRAMES;
                 if (stop) {
-                    if (it != null && T_KNIFE.equals(Items.tag(it))) { GfWeapon.model(it, "gc_gun_karambit" + variant); p.getInventory().setItem(slot, it); }
+                    if (it != null && T_KNIFE.equals(Items.tag(it))) { GfWeapon.model(it, "gc_gun_karambit" + skin(p) + variant); p.getInventory().setItem(slot, it); }
                     spinning.remove(p.getUniqueId());
                     cancel();
                     return;
                 }
-                GfWeapon.model(it, "gc_gun_karambit" + variant + "_s" + t);
+                GfWeapon.model(it, "gc_gun_karambit" + skin(p) + variant + "_s" + t);
                 p.getInventory().setItem(slot, it);
                 // "Wusch" bei jeder Umdrehung, für Umstehende leiser hörbar
                 if (t == 4 || t == 16) sfx(p.getLocation(), "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.8f, t == 4 ? 1.3f : 1.5f);
@@ -2294,6 +2351,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
                             + (st.alive ? "" : " <dark_gray>(tot)"));
                 }
             }
+            case "skins", "skin" -> openSkinMenu(p);
             case "agent", "agenten" -> {
                 if (state == State.RUNNING && team.containsKey(p.getUniqueId()) && !testMode) { Msg.send(p, "<red>Im laufenden Match kannst du den Agenten nicht wechseln."); return true; }
                 openAgentMenu(p);
@@ -2387,7 +2445,7 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> l = new ArrayList<>(List.of("join", "dm", "leave", "test", "zuschauen", "ausrichtung", "maps", "vote", "agent", "stats"));
+            List<String> l = new ArrayList<>(List.of("join", "dm", "leave", "test", "zuschauen", "ausrichtung", "maps", "vote", "agent", "stats", "skins"));
             if (sender.hasPermission("gambling.admin")) l.addAll(List.of("start", "stop"));
             return l;
         }

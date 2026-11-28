@@ -21,11 +21,28 @@ SWATCH = {  # Name -> (Index, Farbe)
 }
 
 
-def atlas():
+# Eigene Skin-Bundles (Farbschema je Material, leuchtende Teile, Adern-Muster)
+SKINS = {
+    "_glut": {"name": "Glutkern", "veins": (255, 110, 25), "swoosh": (255, 140, 40, 120),
+              "colors": {"dark": (20, 17, 19), "mid": (42, 32, 32), "light": (74, 62, 62), "poly": (14, 11, 13), "wood": (34, 24, 24),
+                         "wood2": (24, 17, 17), "tan": (58, 38, 34), "orange": (255, 112, 22), "steel": (44, 38, 40), "edge": (255, 146, 44),
+                         "grip": (28, 22, 24), "red": (255, 64, 22), "lens": (255, 126, 40), "brass": (255, 160, 60), "green": (36, 28, 28), "black": (8, 6, 6)},
+              "glow": {"orange", "edge", "red", "lens", "brass"}},
+    "_frost": {"name": "Frostbiss", "veins": (110, 210, 255), "swoosh": (150, 225, 255, 120),
+               "colors": {"dark": (226, 229, 236), "mid": (192, 202, 216), "light": (242, 245, 250), "poly": (210, 214, 223), "wood": (200, 206, 216),
+                          "wood2": (172, 182, 197), "tan": (220, 226, 233), "orange": (84, 200, 255), "steel": (172, 226, 255), "edge": (222, 250, 255),
+                          "grip": (122, 190, 240), "red": (92, 210, 255), "lens": (140, 230, 255), "brass": (172, 222, 255), "green": (206, 213, 223), "black": (62, 72, 92)},
+               "glow": {"orange", "edge", "red", "lens", "brass", "steel"}},
+}
+
+
+def atlas(skin=None):
     rng = np.random.default_rng(7)
     img = Image.new("RGBA", (64, 64))
     px = img.load()
     for name, (i, c) in SWATCH.items():
+        if skin:
+            c = SKINS[skin]["colors"][name]
         x0, y0 = (i % 4) * 16, (i // 4) * 16
         for x in range(16):
             for y in range(16):
@@ -35,6 +52,14 @@ def atlas():
                 if name in ("edge", "steel", "lens") and (x + y) % 7 == 0:
                     n += 14
                 px[x0 + x, y0 + y] = tuple(max(0, min(255, v + n)) for v in c) + (255,)
+        # Adern (Lava bzw. Eis) auf den großen Flächen
+        if skin and name in ("dark", "poly", "mid", "wood", "wood2", "tan", "green", "grip"):
+            vr = SKINS[skin]["veins"]
+            y = int(rng.integers(2, 14))
+            for x in range(16):
+                y = max(0, min(15, y + int(rng.integers(-1, 2))))
+                if rng.random() < 0.85:
+                    px[x0 + x, y0 + y] = vr + (255,)
     return img
 
 
@@ -401,6 +426,61 @@ def flash_glyph():
     return Image.new("RGBA", (64, 32), (255, 255, 255, 255))
 
 
+def _skin_elements(elements, skin):
+    """Kopie der Elemente: leuchtende Materialien bekommen echtes Leuchten."""
+    out = json.loads(json.dumps(elements))
+    glow = SKINS[skin]["glow"]
+    for e in out:
+        u = e["faces"]["north"]["uv"]
+        mat = next((n for n in SWATCH if uv(n) == u), None)
+        if mat in glow:
+            e["light_emission"] = 14
+    return out
+
+
+def _skin_stripes(name):
+    """Leuchtende Zierstreifen auf beiden Seiten von Gehäuse und Lauf (nur bei Skins)."""
+    if name not in ("pistol", "revolver", "smg", "shotgun", "rifle", "sniper"):
+        return []
+    out = []
+    for e in MODELS[name][:2]:
+        (x0, y0, z0), (x1, y1, z1) = e["from"], e["to"]
+        if x1 - x0 < 3:
+            continue
+        ym = (y0 + y1) / 2
+        for zz in ((z0 - 0.06, z0), (z1, z1 + 0.06)):
+            b = box((x0 + 0.6, ym - 0.18, zz[0]), (x1 - 0.6, ym + 0.18, zz[1]), "orange")
+            b["light_emission"] = 15
+            out.append(b)
+        b = box((x0 + 0.6, y1, 7.85), (x1 - 0.6, y1 + 0.06, 8.15), "orange")
+        b["light_emission"] = 15
+        out.append(b)
+    return out
+
+
+def add_skins(files, save_png, names):
+    for skin, sd in SKINS.items():
+        save_png(f"assets/gambling/textures/item/weapons{skin}.png", atlas(skin))
+        save_png(f"assets/gambling/textures/item/swoosh{skin}.png", Image.new("RGBA", (16, 16), sd["swoosh"]))
+        tex = {"0": f"gambling:item/weapons{skin}", "1": f"gambling:item/swoosh{skin}", "particle": f"gambling:item/weapons{skin}"}
+        for name in MODELS:
+            if name == "bomb":
+                continue
+            for suf in VARIANTS:
+                base = json.loads(files[f"assets/gambling/models/item/weapon/{name}{suf}.json"])
+                base["textures"] = tex
+                base["elements"] = _skin_elements(base["elements"], skin) + _skin_stripes(name)
+                files[f"assets/gambling/models/item/weapon/{name}{skin}{suf}.json"] = json.dumps(base).encode()
+                names.append(f"{name}{skin}{suf}")
+                if name == "karambit":
+                    for i in range(SPIN_FRAMES):
+                        fr = json.loads(files[f"assets/gambling/models/item/weapon/karambit{suf}_s{i}.json"])
+                        fr["textures"] = tex
+                        fr["elements"] = _skin_elements(fr["elements"], skin)
+                        files[f"assets/gambling/models/item/weapon/karambit{skin}{suf}_s{i}.json"] = json.dumps(fr).encode()
+                        names.append(f"karambit{skin}{suf}_s{i}")
+
+
 def add(files, cmd_models, save_png):
     save_png("assets/gambling/textures/item/weapons.png", atlas())
     save_png("assets/gambling/textures/item/swoosh.png", Image.new("RGBA", (16, 16), (235, 240, 255, 105)))
@@ -424,6 +504,7 @@ def add(files, cmd_models, save_png):
         for i, m in enumerate(frames):
             files[f"assets/gambling/models/item/weapon/karambit{suf}_s{i}.json"] = json.dumps(m).encode()
             names.append(f"karambit{suf}_s{i}")
+    add_skins(files, save_png, names)
     # Vanilla-Items, an denen die Waffen hängen: mit Pack Waffe, ohne Pack normales Item
     simple = {"iron_hoe": "minecraft:item/iron_hoe", "golden_hoe": "minecraft:item/golden_hoe", "stone_hoe": "minecraft:item/stone_hoe",
               "iron_shovel": "minecraft:item/iron_shovel", "diamond_hoe": "minecraft:item/diamond_hoe", "netherite_hoe": "minecraft:item/netherite_hoe", "iron_sword": "minecraft:item/iron_sword",
