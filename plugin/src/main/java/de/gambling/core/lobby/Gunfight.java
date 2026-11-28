@@ -2009,28 +2009,28 @@ public final class Gunfight implements Listener, CommandExecutor, TabCompleter {
     }
 
     private final Set<UUID> spinning = new HashSet<>();
-    static final int SPIN_FRAMES = 12;
+    static final int SPIN_FRAMES = 32; // 4 hoch, 24 drehen (2 Umdrehungen), 4 runter
 
     /** Karambit-Spin (F bzw. "Hand wechseln"): zwei Umdrehungen um den Fingerring, nur Optik. */
     void spinKnife(Player p) {
         if (!spinning.add(p.getUniqueId())) return;
         int slot = p.getInventory().getHeldItemSlot();
-        sfxTo(p, "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.7f, 1.4f);
         new BukkitRunnable() {
             int t = 0;
             @Override
             public void run() {
                 ItemStack it = p.getInventory().getItem(slot);
-                boolean stop = !p.isOnline() || p.getInventory().getHeldItemSlot() != slot || it == null || !T_KNIFE.equals(Items.tag(it)) || t >= SPIN_FRAMES * 2;
+                boolean stop = !p.isOnline() || p.getInventory().getHeldItemSlot() != slot || it == null || !T_KNIFE.equals(Items.tag(it)) || t >= SPIN_FRAMES;
                 if (stop) {
                     if (it != null && T_KNIFE.equals(Items.tag(it))) { GfWeapon.model(it, "gc_gun_karambit" + variant); p.getInventory().setItem(slot, it); }
                     spinning.remove(p.getUniqueId());
                     cancel();
                     return;
                 }
-                GfWeapon.model(it, "gc_gun_karambit" + variant + "_s" + (t % SPIN_FRAMES));
+                GfWeapon.model(it, "gc_gun_karambit" + variant + "_s" + t);
                 p.getInventory().setItem(slot, it);
-                if (t == SPIN_FRAMES) sfxTo(p, "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6f, 1.6f);
+                // "Wusch" bei jeder Umdrehung, für Umstehende leiser hörbar
+                if (t == 4 || t == 16) sfx(p.getLocation(), "gambling:gun.knife", Sound.ITEM_TRIDENT_RIPTIDE_1, 0.8f, t == 4 ? 1.3f : 1.5f);
                 t++;
             }
         }.runTaskTimer(plugin, 0L, 1L);

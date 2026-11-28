@@ -8,7 +8,7 @@ Gunfight-Waffen fürs Resourcepack (wird von build.py eingebunden):
 Die Items hängen über custom_model_data-Strings ("gc_gun_...") an Vanilla-Items: ohne Pack sieht man einfach
 Hacke/Schwert/TNT, mit Pack die Waffe.
 """
-import io, json, os, subprocess, tempfile
+import io, json, math, os, subprocess, tempfile
 import numpy as np
 from PIL import Image
 
@@ -142,7 +142,122 @@ MODELS = {
 SCALE = {"pistol": 1.0, "revolver": 0.95, "smg": 0.8, "shotgun": 0.6, "rifle": 0.58, "sniper": 0.5, "karambit": 1.0}
 
 
-SPIN_FRAMES = 12
+SPIN_FRAMES = 32  # 4 hoch, 24 drehen (2 Umdrehungen), 4 runter
+
+
+# --------------------------------------------------------------------------- Karambit-Inspect (Mathe)
+def _rx(a):
+    c, s_ = math.cos(a), math.sin(a)
+    return [[1, 0, 0], [0, c, -s_], [0, s_, c]]
+
+
+def _ry(a):
+    c, s_ = math.cos(a), math.sin(a)
+    return [[c, 0, s_], [0, 1, 0], [-s_, 0, c]]
+
+
+def _rz(a):
+    c, s_ = math.cos(a), math.sin(a)
+    return [[c, -s_, 0], [s_, c, 0], [0, 0, 1]]
+
+
+def _mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def _vec(m, v):
+    return [sum(m[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+
+def _euler_xyz(m):
+    """Zerlegt M = Rx(a)*Ry(b)*Rz(c) (Minecraft/JOML rotationXYZ) in Grad – auch im Gimbal-Lock (b = ±90°)."""
+    b = math.asin(max(-1, min(1, m[0][2])))
+    if abs(math.cos(b)) > 1e-6:
+        a = math.atan2(-m[1][2], m[2][2])
+        c = math.atan2(-m[0][1], m[0][0])
+    else:
+        c = 0.0
+        a = math.atan2(m[2][1], m[1][1])
+    e = [round(math.degrees(a), 3), round(math.degrees(b), 3), round(math.degrees(c), 3)]
+    chk = _mul(_rx(math.radians(e[0])), _mul(_ry(math.radians(e[1])), _rz(math.radians(e[2]))))
+    assert all(abs(chk[i][j] - m[i][j]) < 1e-3 for i in range(3) for j in range(3)), (m, e)
+    return e
+
+
+RING = (0.5, 8.0, 8.0)   # Mitte des Fingerrings im Modell
+# Griff am Ring: Griff (Modell +X) zeigt nach unten, Klinge (Modell -Y) biegt sich nach vorne, Breite (Z) seitlich
+POSE = [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]
+REST_T = (3.2, 5.6, -1.0)      # Ring-Position in der Hand (Pixel)
+INSPECT_T = (-0.6, 7.6, -3.5)   # weiter oben und mittiger beim Angucken
+KNIFE_SCALE = 1.0
+
+
+def _hand_display(var_yaw, spin_deg, ring_t, shifted):
+    """Transform für firstperson_righthand: Ring bleibt bei ring_t, Messer dreht um den Ring."""
+    var = _ry(math.radians(var_yaw - 90))           # Ausrichtungs-Varianten wie bei den Waffen
+    m = _mul(var, _mul(POSE, _rz(math.radians(spin_deg))))
+    sc = KNIFE_SCALE
+    rp = [RING[0] - 8, RING[1] - 8, RING[2] - 8]
+    if shifted:
+        t = list(ring_t)   # Ring liegt im verschobenen Modell genau in der Mitte -> Drehpunkt
+    else:
+        off = _vec(m, [rp[0] * sc, rp[1] * sc, rp[2] * sc])
+        t = [ring_t[i] - off[i] for i in range(3)]
+    return {"rotation": _euler_xyz(m), "translation": [round(v, 3) for v in t], "scale": [sc] * 3}
+
+
+def karambit_frames(var_yaw):
+    d = 8 - RING[0]
+    shifted = json.loads(json.dumps(MODELS["karambit"]))
+    for e in shifted:
+        e["from"][0] += d
+        e["to"][0] += d
+        if "rotation" in e:
+            e["rotation"]["origin"][0] += d
+    # Wusch-Spur: halbtransparente Punkte auf einem Bogen hinter der Klingenspitze
+    trail = []
+    tip = (15.4 - RING[0], 4.4 - RING[1])
+    r0, a0 = math.hypot(*tip), math.atan2(tip[1], tip[0])
+    for k in range(1, 6):
+        for rr in (r0 - 4.5, r0 - 2.2, r0):
+            a = a0 + math.radians(13 * k)
+            x, y = 8 + rr * math.cos(a), RING[1] + rr * math.sin(a)
+            sz = 1.3 - k * 0.15
+            trail.append({"from": [round(x - sz / 2, 3), round(y - sz / 2, 3), 7.9], "to": [round(x + sz / 2, 3), round(y + sz / 2, 3), 8.1],
+                          "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#1"} for f in ("north", "south", "east", "west", "up", "down")}})
+    def lerp(a, b, f):
+        return tuple(a[i] + (b[i] - a[i]) * f for i in range(3))
+    frames = []
+    for i in range(SPIN_FRAMES):
+        if i < 4:
+            f = (i + 1) / 4
+            t, spin, use_trail = lerp(REST_T, INSPECT_T, f), 0, False
+        elif i < 28:
+            t, spin, use_trail = INSPECT_T, -30 * (i - 4 + 1), True
+        else:
+            f = (i - 27) / 4
+            t, spin, use_trail = lerp(INSPECT_T, REST_T, f), 0, False
+        fp = _hand_display(var_yaw, spin, t, True)
+        lh = json.loads(json.dumps(fp))
+        lh["rotation"][1] = -lh["rotation"][1]
+        lh["translation"][0] = -lh["translation"][0]
+        disp = dict(display("karambit", var_yaw))
+        # dritte Person: normal halten (Modell verschoben -> Ring als Bezugspunkt)
+        for key in ("thirdperson_righthand", "thirdperson_lefthand"):
+            tr = json.loads(json.dumps(disp[key]))
+            yw = math.radians(tr["rotation"][1])
+            sc = tr["scale"][0]
+            tr["translation"] = [round(tr["translation"][0] - d * sc * math.cos(yw), 3), tr["translation"][1], round(tr["translation"][2] + d * sc * math.sin(yw), 3)]
+            disp[key] = tr
+        disp["firstperson_righthand"] = fp
+        disp["firstperson_lefthand"] = lh
+        frames.append({"textures": {"0": "gambling:item/weapons", "1": "gambling:item/swoosh", "particle": "gambling:item/weapons"},
+                       "elements": shifted + (trail if use_trail else []), "display": disp})
+    base_fp = _hand_display(var_yaw, 0, REST_T, False)
+    base_lh = json.loads(json.dumps(base_fp))
+    base_lh["rotation"][1] = -base_lh["rotation"][1]
+    base_lh["translation"][0] = -base_lh["translation"][0]
+    return {"firstperson_righthand": base_fp, "firstperson_lefthand": base_lh}, frames
 
 # Ausrichtungs-Varianten in der Hand (Drehung um die Hochachse). In-game umschaltbar mit /gf ausrichtung.
 VARIANTS = {"": 90, "_v1": -90, "_v2": 0, "_v3": 180}
@@ -288,6 +403,7 @@ def flash_glyph():
 
 def add(files, cmd_models, save_png):
     save_png("assets/gambling/textures/item/weapons.png", atlas())
+    save_png("assets/gambling/textures/item/swoosh.png", Image.new("RGBA", (16, 16), (235, 240, 255, 105)))
     save_png("assets/gambling/textures/misc/flash.png", flash_glyph())
     files["assets/gambling/font/flash.json"] = json.dumps({"providers": [
         {"type": "bitmap", "file": "gambling:misc/flash.png", "ascent": 160, "height": 320, "chars": ["\ue100"]}]}).encode()
@@ -299,30 +415,13 @@ def add(files, cmd_models, save_png):
                  "elements": elements, "display": display(name, yaw)}
             files[f"assets/gambling/models/item/weapon/{name}{suf}.json"] = json.dumps(m).encode()
             names.append(name + suf)
-    # Karambit-Spin (Inspect): 12 Drehstufen um den Fingerring, je Ausrichtungs-Variante
-    import math
-    d = 7.5  # Ring (x=0.5) in die Modellmitte (x=8) schieben -> Drehpunkt = Ring
-    shifted = json.loads(json.dumps(MODELS["karambit"]))
-    for e in shifted:
-        e["from"][0] += d
-        e["to"][0] += d
-        if "rotation" in e:
-            e["rotation"]["origin"][0] += d
+    # Karambit: Griff am Ring + Inspect-Animation (Frames werden vom Server Tick für Tick umgeschaltet)
     for suf, yaw in VARIANTS.items():
-        base = display("karambit", yaw)
-        for i in range(SPIN_FRAMES):
-            ang = -360.0 / SPIN_FRAMES * i
-            disp = json.loads(json.dumps(base))
-            for key, yw in (("firstperson_righthand", yaw), ("firstperson_lefthand", -yaw), ("thirdperson_righthand", yaw), ("thirdperson_lefthand", -yaw)):
-                tr = disp[key]
-                sc = tr["scale"][0]
-                rad = math.radians(yw)
-                # Drehpunkt bleibt dort, wo der Ring ohne Drehung wäre
-                tr["translation"] = [round(tr["translation"][0] - d * sc * math.cos(rad), 4), tr["translation"][1],
-                                     round(tr["translation"][2] + d * sc * math.sin(rad), 4)]
-                if key.startswith("firstperson"):
-                    tr["rotation"] = [0, yw, ang if yw > 0 else -ang]
-            m = {"textures": {"0": "gambling:item/weapons", "particle": "gambling:item/weapons"}, "elements": shifted, "display": disp}
+        base, frames = karambit_frames(yaw)
+        mm = json.loads(files[f"assets/gambling/models/item/weapon/karambit{suf}.json"])
+        mm["display"].update(base)
+        files[f"assets/gambling/models/item/weapon/karambit{suf}.json"] = json.dumps(mm).encode()
+        for i, m in enumerate(frames):
             files[f"assets/gambling/models/item/weapon/karambit{suf}_s{i}.json"] = json.dumps(m).encode()
             names.append(f"karambit{suf}_s{i}")
     # Vanilla-Items, an denen die Waffen hängen: mit Pack Waffe, ohne Pack normales Item
