@@ -138,7 +138,7 @@ git clone https://github.com/beno-coding/gambling-server.git && cd gambling-serv
 
 **Warteraum:** Navigator → Gunfight bringt dich in den Warteraum. Dort per Hotbar Team wählen, **Agent wählen und festlegen**, Map abstimmen. Ein Admin startet mit **`/start`**. Nach dem Match geht's zurück in den Warteraum.
 
-**Maps** (eigene Entwürfe, abwechselnd oder per Abstimmung `/gf vote <map>`):
+**Maps** (eigene Entwürfe, abwechselnd oder per Abstimmung `/gf vote <map>`) – verwinkelt mit Knick-Gängen, versetzten Türen, Säulen und Podesten; von den Spawns sieht man weder auf die Plätze noch in die Mitte, keine Sichtlinie länger als ~48 Blöcke:
 - **Oase** – Wüstenstadt, Bomben-Plätze A/B, Markt, Teleporter zwischen A- und B-Vorplatz
 - **Hafen** – Container, Kanal mit drei Brücken, Lagerhallen
 - **Tempel** – Dschungel-Ruine mit **drei** Bomben-Plätzen A, B, C

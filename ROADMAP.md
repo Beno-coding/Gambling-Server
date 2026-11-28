@@ -222,6 +222,10 @@ Jede /loop-Iteration erledigt den nächsten offenen Punkt (von oben nach unten),
 - Eigene Skin-Bundles Glutkern und Frostbiss (eigene Atlanten mit Adern, leuchtende Teile per light_emission, Zierstreifen), Auswahl gespeichert
 - Bot-Tests `gunfight-spin-test.js`, `gunfight-skin-test.js`
 
+## ✅ Iteration 37 – Verwinkelte Maps
+- Oase, Hafen und Tempel neu: Knick-Gänge, versetzte Türen, Chokepoints, Säulen (p) und Podeste (h)
+- Map-Analyse-Skript: Erreichbarkeit, keine Sicht von Spawns auf Plätze/Mitte, längste Sichtlinie ≤ 16 Zellen; Säulen werden automatisch an den kritischsten Stellen gesetzt
+
 ## ⏳ Als Nächstes
 - [ ] Bogenschießen-Minigame
 - [ ] Java 25 / Minecraft 26.x Update, sobald alle Plugins bereit sind

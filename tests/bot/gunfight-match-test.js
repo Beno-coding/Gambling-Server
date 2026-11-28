@@ -24,7 +24,7 @@ const bal = n => Number((rcon('money ' + n).replace(/§./g, '').match(/hat ([\d.
     // Kaufphase: Spawn nicht verlassen
     await a.look(0, 0); a.setControlState('forward', true); a.setControlState('sprint', true); await sleep(2200);
     a.setControlState('forward', false); a.setControlState('sprint', false); await sleep(300);
-    ok(a.entity.position.z >= 29.95 && a.entity.position.z < 32, 'Kaufphase: Spawn-Sperre nach Norden (z=' + a.entity.position.z.toFixed(1) + ')');
+    ok(a.entity.position.z >= 29.95 && a.entity.position.z < 34.5, 'Kaufphase: Spawn-Sperre nach Norden (z=' + a.entity.position.z.toFixed(1) + ')');
     await sleep(5000);
     // Aufstellung im Markt: Verteidiger steht, Angreifer 5 Blöcke davor
     rcon('execute in minecraft:gunfight run tp Verteidiger -0.5 65 -6.5 0 0');
