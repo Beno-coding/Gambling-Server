@@ -22,6 +22,11 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=1
 
+[editor]
+
+movie_writer/mjpeg_quality=0.95
+movie_writer/mix_rate=44100
+
 [gui]
 
 theme/custom_font="res://fonts/Inter-Regular.otf"

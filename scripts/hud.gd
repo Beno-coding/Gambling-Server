@@ -61,6 +61,13 @@ var vol_slider: HSlider
 var full_check: CheckBox
 var reset_btn: Button
 var _reset_armed := 0.0
+var fx_layer: CanvasLayer
+var flash_rect: ColorRect
+var bars_top: ColorRect
+var bars_bot: ColorRect
+var combo_lbl: Label
+var combo_shown := 0
+var game_ui: Array[CanvasItem] = []
 
 
 func _ready() -> void:
@@ -89,6 +96,7 @@ func _ready() -> void:
 	_build_start()
 	_build_done()
 	_build_pause()
+	_build_fx()
 
 
 # ---------- Bausteine ----------
@@ -665,3 +673,128 @@ func _process(dt: float) -> void:
 func set_fx(hurt: float, night: float) -> void:
 	(fx.material as ShaderMaterial).set_shader_parameter("hurt", hurt)
 	(fx.material as ShaderMaterial).set_shader_parameter("night", night)
+
+
+# ---------- Effekte ----------
+func _build_fx() -> void:
+	fx_layer = CanvasLayer.new()
+	fx_layer.layer = 5
+	add_child(fx_layer)
+	bars_top = ColorRect.new()
+	bars_top.color = Color.BLACK
+	bars_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bars_top.offset_bottom = 0
+	bars_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(bars_top)
+	bars_bot = ColorRect.new()
+	bars_bot.color = Color.BLACK
+	bars_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bars_bot.offset_top = 0
+	bars_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(bars_bot)
+	flash_rect = ColorRect.new()
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_rect.color = Color(1, 1, 1, 0)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(flash_rect)
+	var anchor := Control.new()
+	anchor.set_anchors_preset(Control.PRESET_CENTER)
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(anchor)
+	combo_lbl = _lbl("", 34, Cfg.ORANGE, title_font)
+	combo_lbl.add_theme_constant_override("outline_size", 10)
+	combo_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02, 0.85))
+	combo_lbl.position = Vector2(48, 18)
+	combo_lbl.visible = false
+	anchor.add_child(combo_lbl)
+
+
+## Großer, animierter Text in der Bildmitte.
+func slam(text: String, col := Cfg.ORANGE, size := 120, hold := 1.0, y := 0.0, sub := "") -> void:
+	var anchor := Control.new()
+	anchor.set_anchors_preset(Control.PRESET_CENTER)
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(anchor)
+	fx_layer.move_child(anchor, fx_layer.get_child_count() - 2)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", -8)
+	anchor.add_child(v)
+	var l := _lbl(text, size, col, title_font)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", int(size * 0.16))
+	l.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.02))
+	l.add_theme_constant_override("shadow_offset_y", int(size * 0.07))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	v.add_child(l)
+	if sub != "":
+		var s2 := _lbl(sub, int(size * 0.36), Color.WHITE, title_font)
+		s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s2.add_theme_constant_override("outline_size", int(size * 0.08))
+		s2.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.02))
+		v.add_child(s2)
+	v.reset_size()
+	v.position = Vector2(-v.size.x / 2, -v.size.y / 2 + y)
+	v.pivot_offset = v.size / 2
+	v.scale = Vector2(2.6, 2.6)
+	v.rotation = deg_to_rad(randf_range(-7, 7))
+	v.modulate.a = 0.0
+	var tw := v.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(v, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(v, "modulate:a", 1.0, 0.08)
+	tw.tween_property(v, "rotation", deg_to_rad(randf_range(-3, 3)), 0.22)
+	tw.chain().tween_property(v, "scale", Vector2(1.06, 1.06), hold).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_property(v, "modulate:a", 0.0, 0.25)
+	tw.parallel().tween_property(v, "scale", Vector2(1.4, 1.4), 0.25)
+	tw.chain().tween_callback(anchor.queue_free)
+
+
+func flash(col := Color.WHITE, dur := 0.35, peak := 0.9) -> void:
+	flash_rect.color = Color(col.r, col.g, col.b, peak)
+	var tw := flash_rect.create_tween()
+	tw.tween_property(flash_rect, "color:a", 0.0, dur)
+
+
+func set_bars(h: float, dur := 0.4) -> void:
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(bars_top, "offset_bottom", h, dur).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(bars_bot, "offset_top", -h, dur).set_trans(Tween.TRANS_CUBIC)
+
+
+func punch_money() -> void:
+	money.pivot_offset = Vector2(0, money.size.y / 2)
+	var tw := money.create_tween()
+	money.scale = Vector2(1.18, 1.18)
+	money.add_theme_color_override("font_color", Color("#1f8a5b"))
+	tw.tween_property(money, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	tw.tween_callback(func(): money.add_theme_color_override("font_color", Cfg.INK))
+
+
+func set_combo(lvl: int, mult: float) -> void:
+	if lvl <= 0:
+		if combo_lbl.visible:
+			var tw := combo_lbl.create_tween()
+			tw.tween_property(combo_lbl, "modulate:a", 0.0, 0.25)
+			tw.tween_callback(func(): combo_lbl.visible = false)
+		combo_shown = 0
+		return
+	combo_lbl.visible = true
+	combo_lbl.modulate.a = 1.0
+	combo_lbl.text = "COMBO ×%s" % Cfg.fmt_d(mult, 1)
+	var cols := [Cfg.GOLD, Cfg.ORANGE, Color("#ff5a2a"), Color("#ff2f5a"), Color("#c23bff")]
+	combo_lbl.add_theme_color_override("font_color", cols[clampi(lvl - 1, 0, 4)])
+	combo_lbl.add_theme_font_size_override("font_size", 30 + lvl * 5)
+	if lvl != combo_shown:
+		combo_shown = lvl
+		combo_lbl.reset_size()
+		combo_lbl.pivot_offset = combo_lbl.size / 2
+		combo_lbl.scale = Vector2(1.8, 1.8)
+		combo_lbl.create_tween().tween_property(combo_lbl, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+
+
+## Für Trailer: Spiel-Oberfläche aus-/einblenden
+func show_game_ui(on: bool) -> void:
+	for c in get_children():
+		if c is CanvasItem and c != fx: (c as CanvasItem).visible = on and c not in [start_ov, done_ov, pause_ov, ko] and not (c == shop)

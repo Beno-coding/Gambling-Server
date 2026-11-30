@@ -42,6 +42,21 @@ var part_acc := 0.0
 var full_warn := 0.0
 var hurt_fx := 0.0
 var shake := 0.0
+var trauma := 0.0          # Screenshake 0..1
+var combo_t := 0.0
+var combo_gap := 0.0
+var combo_lvl := 0
+var was_sucking := false
+var coin_t := 0.0
+var money_t := 0.0
+var whoosh_t := 0.0
+var dumped := 0.0
+var slowmo_t := 0.0
+var juice: Juice
+var cinematic := false     # Trailer steuert die Kamera
+var hide_vm := false       # Ego-Modelle ausblenden
+var auto_suck := false     # Trailer: saugen ohne Eingabe
+var no_save := false       # Trailer/Tests: nie speichern
 var ko_t := 0.0
 var sens := 1.0
 var t := 0.0
@@ -97,6 +112,8 @@ func _ready() -> void:
 		push_warning("Höhenfeld im Spielstand defekt, Berg neu erzeugt.")
 	sfx = Sfx.new()
 	add_child(sfx)
+	juice = Juice.new()
+	add_child(juice)
 	steam = SteamHook.new()
 	add_child(steam)
 
@@ -139,7 +156,12 @@ func _ready() -> void:
 	_render_slots()
 	hud.refresh_shop(S)
 	_update_mouse()
-	if OS.get_cmdline_user_args().size() > 0 and "--shot" in " ".join(OS.get_cmdline_user_args()):
+	sfx.set_music("day")
+	if OS.get_cmdline_user_args().size() > 0 and "--trailer" in " ".join(OS.get_cmdline_user_args()):
+		var tr = load("res://scripts/trailer.gd").new()
+		tr.main = self
+		add_child(tr)
+	elif OS.get_cmdline_user_args().size() > 0 and "--shot" in " ".join(OS.get_cmdline_user_args()):
 		var d = load("res://scripts/devshot.gd").new()
 		d.main = self
 		add_child(d)
@@ -316,14 +338,14 @@ func _build_viewmodels() -> void:
 
 
 func _build_particles() -> void:
-	for i in 90:
+	for i in 240:
 		var m := MeshInstance3D.new()
 		m.mesh = fry_mesh
 		m.material_override = fry_mat
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
 		add_child(m)
-		parts.append({"m": m, "t": 1.0, "from": Vector3.ZERO, "to": Vector3.ZERO, "dur": 0.3, "kind": 0})
+		parts.append({"m": m, "t": 1.0, "from": Vector3.ZERO, "to": Vector3.ZERO, "dur": 0.3, "kind": 0, "a": Vector3.RIGHT, "b": Vector3.UP, "ph": 0.0, "r": 0.3})
 
 
 func _emit(from: Vector3, to: Vector3, dur: float, kind: int) -> void:
@@ -336,14 +358,22 @@ func _emit(from: Vector3, to: Vector3, dur: float, kind: int) -> void:
 	p.dur = dur
 	p.kind = kind
 	p.m.rotation = Vector3(randf() * 6, randf() * 6, 0)
+	var ax := (to - from).normalized()
+	var a := ax.cross(Vector3.UP)
+	if a.length() < 0.1: a = ax.cross(Vector3.RIGHT)
+	a = a.normalized()
+	p.a = a
+	p.b = ax.cross(a).normalized()
+	p.ph = randf() * TAU
+	p.r = randf_range(0.15, 0.45)
 
 
-func _pop(txt: String, pos: Vector3, col := Color.WHITE) -> void:
+func _pop(txt: String, pos: Vector3, col := Color.WHITE, size := 1.0) -> void:
 	var l := Label3D.new()
 	l.text = txt
 	l.font = world.title_font
 	l.font_size = 64
-	l.pixel_size = 0.004
+	l.pixel_size = 0.004 * size
 	l.modulate = col
 	l.outline_size = 14
 	l.outline_modulate = Color(0, 0, 0, 0.6)
@@ -354,6 +384,8 @@ func _pop(txt: String, pos: Vector3, col := Color.WHITE) -> void:
 	add_child(l)
 	var tw := create_tween()
 	tw.set_parallel(true)
+	l.scale = Vector3.ONE * 0.3
+	tw.tween_property(l, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "position:y", pos.y + 0.9, 1.1)
 	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(l.queue_free)
@@ -448,7 +480,52 @@ func _make_redo() -> Dictionary:
 	var mats := [purple, white, sk, blk]
 	for m in mats: m.emission_enabled = true
 	return {"g": g, "legs": legs, "arms": arms, "mats": mats, "hp": 0.0, "max": 0.0, "state": "off", "cd": 0.0, "tcd": 3.0,
-		"flash": 0.0, "phase": 0.0, "ko": 0.0, "stuck": 0.0, "detour": 0.0, "dside": 1}
+		"flash": 0.0, "phase": 0.0, "ko": 0.0, "vel": Vector3.ZERO, "stuck": 0.0, "detour": 0.0, "dside": 1}
+
+
+func add_trauma(v: float) -> void:
+	trauma = minf(1.0, trauma + v)
+
+
+func apply_shake(dt: float) -> void:
+	trauma = maxf(0.0, trauma - dt * 1.3)
+	var k := trauma * trauma
+	if k <= 0.0: return
+	var n := t * 37.0
+	cam.rotation.x += (sin(n * 1.13) + sin(n * 2.71) * 0.5) * k * 0.05
+	cam.rotation.y += (sin(n * 1.37 + 2.0) + sin(n * 3.1) * 0.5) * k * 0.05
+	cam.rotation.z += sin(n * 1.7 + 4.0) * k * 0.04
+	cam.position += Vector3(sin(n * 2.3), sin(n * 2.9 + 1.0), 0) * k * 0.06
+
+
+func hitstop(d := 0.06) -> void:
+	if slowmo_t > 0.0: return
+	Engine.time_scale = 0.05
+	get_tree().create_timer(d, true, false, true).timeout.connect(func():
+		if slowmo_t <= 0.0: Engine.time_scale = 1.0)
+
+
+func slowmo(d := 1.4, scale := 0.28) -> void:
+	slowmo_t = d
+	Engine.time_scale = scale
+	get_tree().create_timer(d, true, false, true).timeout.connect(func():
+		slowmo_t = 0.0
+		Engine.time_scale = 1.0)
+
+
+func flicker_lights(d := 1.4) -> void:
+	var tw := create_tween()
+	var steps := int(d / 0.08)
+	for i in steps:
+		tw.tween_callback(func():
+			for l in world.lamps: l.visible = randf() < 0.45 or i == steps - 1)
+		tw.tween_interval(0.08)
+	tw.tween_callback(func():
+		for l in world.lamps: l.visible = true)
+
+
+func _front(dist := 3.0, up := 0.5) -> Vector3:
+	return cam.global_position + _cam_dir() * dist + Vector3(0, up, 0)
 
 
 func _night_n() -> int: return S.c.day
@@ -467,6 +544,14 @@ func _redo_start() -> void:
 	RD.ko = 0.0
 	hud.boss.visible = true
 	hud.toast("Redo ist da! Nacht %d. Verteidige dich!" % n, true)
+	hud.slam("REDO KOMMT!", Color("#ff3b2f"), 130, 1.2, -60, "NACHT %d" % n)
+	hud.flash(Color(1, 0.1, 0.05), 0.6, 0.55)
+	add_trauma(0.8)
+	flicker_lights(1.4)
+	juice.smoke(Vector3(0, 1.0, -19), 22)
+	sfx.set_music("night")
+	sfx.play("door")
+	sfx.play("boom")
 	sfx.play("alarm")
 	sfx.play("laugh")
 
@@ -482,6 +567,9 @@ func _morning() -> void:
 	for sh in eshots: sh.m.queue_free()
 	eshots.clear()
 	hud.toast("Tag %d beginnt. Heute um 22 Uhr kommt Redo wieder, stärker als gestern." % S.c.day)
+	hud.slam("TAG %d" % S.c.day, Cfg.GOLD, 96, 0.8, -80)
+	sfx.set_music("day")
+	RD.g.rotation = Vector3.ZERO
 	_render_slots()
 	_save()
 
@@ -489,8 +577,9 @@ func _morning() -> void:
 func _hurt_player(d: float) -> void:
 	hp -= d
 	hurt_fx = 1.0
-	shake = 0.35
+	add_trauma(0.5)
 	sfx.play("hurt")
+	sfx.play("hit")
 	if hp <= 0 and RD.state != "ko": _player_ko()
 
 
@@ -513,8 +602,12 @@ func _hit_redo(d: float, at: Vector3) -> void:
 	d *= _dmg_mul()
 	RD.hp -= d
 	RD.flash = 0.15
+	sfx.play("hit")
 	sfx.play("punch")
-	_pop("-%d" % round(d), at, Color("#ffd1c4"))
+	hitstop(0.05 if d < 15 else 0.08)
+	add_trauma(0.22)
+	juice.ketchup(at, (at - cam.global_position).normalized() * -1.0 + Vector3.UP, 10)
+	_pop("-%d" % round(d), at, Color("#ffd1c4"), 1.6)
 	if RD.hp <= 0:
 		RD.hp = 0.0
 		RD.state = "ko"
@@ -522,8 +615,20 @@ func _hit_redo(d: float, at: Vector3) -> void:
 		S.c.redo_kos += 1
 		var rew := 25 * pow(1.7, _night_n() - 1)
 		_earn(rew)
-		_pop("K.O.! +" + Cfg.fmt(rew), RD.g.position + Vector3(0, 2.6, 0), Cfg.GOLD)
+		_pop("+" + Cfg.fmt(rew), RD.g.position + Vector3(0, 2.6, 0), Cfg.GOLD, 2.0)
 		sfx.play("fanfare")
+		sfx.play("kaching")
+		sfx.play("boom")
+		hud.slam("K.O.!", Cfg.GOLD, 170, 1.2, -40, "+ " + Cfg.fmt(rew))
+		hud.flash(Color.WHITE, 0.4, 0.7)
+		add_trauma(0.7)
+		slowmo(1.5, 0.25)
+		var away: Vector3 = (RD.g.position - ppos)
+		away.y = 0
+		away = away.normalized() if away.length() > 0.01 else Vector3.FORWARD
+		RD.vel = away * 7.0 + Vector3(0, 8.5, 0)
+		juice.confetti(RD.g.position + Vector3(0, 2, 0), 220, 1.2)
+		juice.coins(RD.g.position + Vector3(0, 2, 0), 24)
 		hud.toast("Redo ist K.O.! Belohnung: %s" % Cfg.fmt(rew))
 		steam.unlock("REDO_KO")
 		if S.c.redo_kos >= 5: steam.unlock("REDO_5")
@@ -590,6 +695,9 @@ func _buy_upgrade(id: String) -> void:
 	S.money -= c
 	S.lv[id] = l + 1
 	sfx.play("buy")
+	sfx.play("pop")
+	hud.slam(u.name.to_upper() + "!", Cfg.GOLD, 70, 0.5, 140, "STUFE %d" % (l + 1))
+	juice.coins(_front(1.6, -0.3), 10)
 	_sync_bots()
 	if S.lv.bots >= 8: steam.unlock("ALL_BOTS")
 	hud.refresh_shop(S)
@@ -609,6 +717,7 @@ func _buy_weapon(id: String) -> void:
 		S.money -= c
 		var s := 1 if id == "pan" else (2 if id == "ketchup" else 3)
 		hud.toast("%s gekauft! Taste %d" % [w.name, s + 1])
+		hud.slam(w.name.to_upper() + "!", Color("#ff5a2a"), 76, 0.7, 140, "TASTE %d" % (s + 1))
 		_sel_slot(s)
 	else:
 		if v >= w.max: return
@@ -728,6 +837,9 @@ func _finish() -> void:
 	hud.show_done([["Pommes verpackt", Cfg.fmt_n(Cfg.total(S.berg))], ["Tüten verkauft", Cfg.fmt_n(S.bags)],
 		["Umsatz", Cfg.fmt(S.earned)], ["Spielzeit", "%d min %d s" % [m, s]]])
 	sfx.play("fanfare")
+	sfx.play("boom")
+	juice.confetti(_front(4.0, 2.0), 400, 1.5)
+	add_trauma(0.6)
 	steam.unlock("BERG_DONE")
 	if S.berg >= 3: steam.unlock("BERG_3")
 	_update_mouse()
@@ -765,6 +877,7 @@ func _new_berg(b: int, keep: bool) -> void:
 
 
 func _save() -> void:
+	if no_save: return
 	S.h = mtn.pack_heights()
 	S.save_to_disk()
 
@@ -890,13 +1003,15 @@ func _process(delta: float) -> void:
 	phase += spd * dt * 2.2
 	var bob := sin(phase * 2) * 0.04 * minf(1.0, spd / 3.0) if ground else 0.0
 	cam_y += (ppos.y + 1.65 - cam_y) * minf(1.0, dt * 16)
-	cam.position = Vector3(ppos.x, cam_y + bob, ppos.z)
-	cam.rotation = Vector3(pitch, yaw, 0)
+	if not cinematic:
+		cam.position = Vector3(ppos.x, cam_y + bob, ppos.z)
+		cam.rotation = Vector3(pitch, yaw, 0)
+		cam.fov = lerpf(cam.fov, 72.0 + (3.0 + combo_lvl * 0.8 if was_sucking else 0.0), minf(1.0, dt * 5.0))
 
 	# Saugen / Angreifen
 	var cap := Cfg.tank(S.lv.tank)
 	var pad_fire := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.4
-	var act := run and ko_t <= 0 and not shop_mode and (sucking_input or Input.is_physical_key_pressed(KEY_E) or pad_fire)
+	var act := run and ko_t <= 0 and not shop_mode and (sucking_input or auto_suck or Input.is_physical_key_pressed(KEY_E) or pad_fire)
 	var want := act and slot == 0
 	wcd -= dt
 	if act and slot > 0 and wcd <= 0: _attack()
@@ -916,7 +1031,7 @@ func _process(delta: float) -> void:
 	var sucking := false
 	if want and can:
 		if S.tank < cap - 0.5:
-			var got := mtn.dig(hit.x, hit.z, rad, minf(Cfg.suck(S.lv.suck) * dt, cap - S.tank))
+			var got := mtn.dig(hit.x, hit.z, rad, minf(Cfg.suck(S.lv.suck) * (1.0 + 0.2 * combo_lvl) * dt, cap - S.tank))
 			S.tank += got
 			sucking = got > 0
 			if sucking: sfx.play("tick", 0.07)
@@ -925,20 +1040,41 @@ func _process(delta: float) -> void:
 			sfx.play("full")
 			hud.toast("Tank voll! Ab zur Packstation.", true)
 	sfx.set_hum(sucking, S.tank / cap)
+	# Combo: wer dranbleibt, saugt schneller
+	if sucking:
+		combo_t += dt
+		combo_gap = 0.0
+	else:
+		combo_gap += dt
+		if combo_gap > 0.8: combo_t = 0.0
+	var nl := mini(5, int(combo_t / 2.5))
+	if nl != combo_lvl:
+		if nl > combo_lvl:
+			sfx.play("pop")
+			add_trauma(0.12)
+		combo_lvl = nl
+		hud.set_combo(combo_lvl, 1.0 + 0.2 * combo_lvl)
+	was_sucking = sucking
+	juice.crumbs.emitting = sucking
+	if sucking:
+		juice.crumbs.global_position = hit + Vector3(0, 0.1, 0)
+		juice.crumbs.emission_sphere_radius = rad * 0.7
+		trauma = maxf(trauma, 0.16 + 0.05 * combo_lvl)
 	var tip_w := tip.global_position
 	if sucking:
-		part_acc += dt * minf(45, Cfg.suck(S.lv.suck))
+		part_acc += dt * minf(110, Cfg.suck(S.lv.suck) * 1.5 + 25)
 		while part_acc > 1:
 			part_acc -= 1
 			_emit(Vector3(hit.x + randf_range(-0.5, 0.5) * rad, hit.y + 0.05, hit.z + randf_range(-0.5, 0.5) * rad), tip_w, randf_range(0.15, 0.3), 0)
-		gun.position = Vector3(0.22 + randf_range(-0.003, 0.003), -0.2 + randf_range(-0.003, 0.003), -0.38 + 0.015)
+		var jit := 0.004 + 0.002 * combo_lvl
+		gun.position = Vector3(0.22 + randf_range(-jit, jit), -0.2 + randf_range(-jit, jit), -0.38 + 0.02)
 	else:
 		gun.position = Vector3(0.22 + sin(phase) * 0.008, -0.2 + absf(bob) * 0.3, -0.38)
-	gun.visible = slot == 0
-	k_g.visible = slot == 2
-	mg_g.visible = slot == 3
-	pan_g.visible = slot == 1 and S.c.pan > 0
-	fist_g.visible = slot == 1 and S.c.pan == 0
+	gun.visible = slot == 0 and not hide_vm
+	k_g.visible = slot == 2 and not hide_vm
+	mg_g.visible = slot == 3 and not hide_vm
+	pan_g.visible = slot == 1 and S.c.pan > 0 and not hide_vm
+	fist_g.visible = slot == 1 and S.c.pan == 0 and not hide_vm
 	swing = maxf(0, swing - dt * 4)
 	var sw := sin(swing * PI)
 	var wb := sin(phase) * 0.008
@@ -963,10 +1099,21 @@ func _process(delta: float) -> void:
 		var n := minf(S.tank, dt * maxf(120, cap * 0.9))
 		S.tank -= n
 		S.queue += n
-		part_acc += dt * 30
+		dumped += n
+		trauma = maxf(trauma, 0.12)
+		if t > whoosh_t:
+			whoosh_t = t + 0.45
+			sfx.play("whoosh")
+		part_acc += dt * 60
 		while part_acc > 1:
 			part_acc -= 1
 			_emit(ppos + Vector3(0, 1.2, 0), World.HOP + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5)), 0.45, 1)
+
+	if dumped > 0 and (not in_zone or S.tank <= 0):
+		_pop("+%s Pommes" % Cfg.fmt_n(dumped), World.HOP + Vector3(0, 1.0, 0), Cfg.GOLD, 1.5)
+		sfx.play("pop")
+		juice.fries(World.HOP + Vector3(0, 0.4, 0), 24)
+		dumped = 0.0
 
 	# Mini-Sauger
 	for b in bots:
@@ -1019,8 +1166,16 @@ func _process(delta: float) -> void:
 		if S.queue < Cfg.BAG: bag_acc = minf(bag_acc, 1)
 		if made > 0:
 			sfx.play("bag", 0.05)
+			sfx.play("coin", 0.12)
 			steam.unlock("FIRST_BAG")
-			if randf() < 0.3: _pop("+" + Cfg.fmt(Cfg.price(S.lv.bag, S.berg) * made), Vector3(1.5, 2, 20), Cfg.GOLD)
+			if t > coin_t:
+				coin_t = t + 0.6
+				juice.coins(Vector3(11.9, 2.5, 20), 6 + mini(14, made * 2))
+				sfx.play("kaching", 0.5)
+				_pop("+" + Cfg.fmt(Cfg.price(S.lv.bag, S.berg) * made), Vector3(11.9, 2.9, 20), Cfg.GOLD, 1.3)
+			if t > money_t:
+				money_t = t + 0.35
+				hud.punch_money()
 	var busy := S.queue >= Cfg.BAG
 	var lc := Color("#ffb000") if busy else Color("#3cff9a")
 	world.lamp_mat.albedo_color = lc
@@ -1045,6 +1200,9 @@ func _process(delta: float) -> void:
 		var e := k * k
 		var pos: Vector3 = p.from.lerp(p.to, e)
 		if p.kind == 1: pos.y += sin(PI * k) * 1.2
+		else:
+			var w: float = p.ph + k * 9.0
+			pos += (p.a * cos(w) + p.b * sin(w)) * p.r * (1.0 - k)
 		p.m.position = pos
 		p.m.rotation.x += dt * 14
 		p.m.scale = Vector3.ONE * ((1 - e * 0.7) if p.kind == 0 else 1.0)
@@ -1060,8 +1218,11 @@ func _process(delta: float) -> void:
 		var ms := int(floor(pct * 20))
 		if run and ms > S.ms and ms < 20:
 			S.ms = ms
-			hud.toast("%d %% geschafft!" % (ms * 5))
+			hud.slam("%d %%" % (ms * 5), Cfg.GOLD, 150, 1.0, -40, "GESCHAFFT!")
+			juice.confetti(_front(3.0, 1.5), 200)
+			add_trauma(0.35)
 			sfx.play("fanfare")
+			sfx.play("kaching")
 			if ms >= 5: steam.unlock("PCT_25")
 			if ms >= 10: steam.unlock("PCT_50")
 			if ms >= 15: steam.unlock("PCT_75")
@@ -1074,11 +1235,15 @@ func _process(delta: float) -> void:
 			if S.c.clock >= Cfg.DAYLEN - 20 and S.c.warned == 0:
 				S.c.warned = 1
 				hud.toast("Gleich 22 Uhr! Redo kommt. Rüste dich im Shop aus.", true)
+				hud.slam("GLEICH 22 UHR!", Color("#ff5a2a"), 80, 0.9, -80, "Rüste dich aus!")
 				sfx.play("alarm")
 		elif RD.state == "off" and ko_t <= 0:
 			_redo_start()
 	var nf := clampf((S.c.clock - (Cfg.DAYLEN - 30)) / 30.0, 0, 1)
 	world.apply_night(nf)
+	if RD.state == "walk":
+		var pulse := 0.5 + 0.5 * sin(t * 4.0)
+		for l in world.lamps: l.light_color = Color(1, 0.84 - 0.2 * nf, 0.63 - 0.25 * nf).lerp(Color(1, 0.15, 0.1), 0.35 + 0.35 * pulse)
 	if ko_t > 0:
 		ko_t -= dt
 		if ko_t <= 0:
@@ -1088,10 +1253,7 @@ func _process(delta: float) -> void:
 	_update_shots(dt)
 	hurt_fx = maxf(0, hurt_fx - dt * 2)
 	hud.set_fx(hurt_fx, nf)
-	if shake > 0:
-		shake = maxf(0, shake - dt)
-		cam.rotation.x += randf_range(-1, 1) * shake * 0.06
-		cam.rotation.y += randf_range(-1, 1) * shake * 0.06
+	if not cinematic: apply_shake(dt)
 
 	# HUD
 	rate_ema += (earned - rate_ema * dt) / 4.0
@@ -1183,14 +1345,28 @@ func _update_redo(dt: float, run: bool) -> void:
 		for m in RD.mats: m.emission = Color(0.9, 0, 0) if RD.flash > 0 else Color.BLACK
 	if RD.state == "ko":
 		RD.ko += dt
-		g.rotation.x = -minf(1.5, RD.ko * 4)
+		var v: Vector3 = RD.vel
+		if v.length() > 0.01:
+			p += v * dt
+			v.y -= 18 * dt
+			g.rotation.x -= dt * 11.0
+			g.rotation.z += dt * 4.0
+			if p.y < mtn.height_at(p.x, p.z) and v.y < 0:
+				p.y = mtn.height_at(p.x, p.z)
+				juice.smoke(p + Vector3(0, 0.3, 0), 12)
+				sfx.play("hit")
+				add_trauma(0.3)
+				v = Vector3.ZERO
+				g.rotation = Vector3(-PI / 2, g.rotation.y, 0)
+			p = world.push_out(p, 0.45)
+			RD.vel = v
 		for m in RD.mats: m.emission = Color.BLACK
 		if RD.ko > 3.5:
 			RD.state = "off"
 			g.visible = false
 			hud.boss.visible = false
 			_morning()
-	p.y = mtn.height_at(p.x, p.z)
+	if RD.state != "ko" or (RD.vel as Vector3).length() < 0.01: p.y = maxf(p.y if RD.state == "ko" else 0.0, mtn.height_at(p.x, p.z))
 	g.position = p
 	hud.boss_bar.value = RD.hp / RD.max if RD.max > 0 else 0.0
 	hud.boss_txt.text = "REDO · Nacht %d · %d / %d" % [n, ceili(RD.hp), int(RD.max)]

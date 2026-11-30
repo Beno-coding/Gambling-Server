@@ -99,6 +99,13 @@ func load_heights(packed: String) -> bool:
 	return true
 
 
+func clear() -> void:
+	H.fill(0.0)
+	dirty = false
+	upload()
+	update_deco()
+
+
 func pack_heights() -> String:
 	return Marshalls.raw_to_base64(H.to_byte_array().compress(FileAccess.COMPRESSION_ZSTD))
 

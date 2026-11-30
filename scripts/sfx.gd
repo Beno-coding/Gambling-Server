@@ -45,11 +45,60 @@ func _ready() -> void:
 	_streams.laugh = [_render(la)]
 	_streams.click = [_render([[700, 500, 0.03, "sine", 0.05, 0.0]])]
 
+	for n in ["kaching", "coin", "whoosh", "slam", "door", "pop", "hit", "splat", "boom"]:
+		var st = load("res://sounds/%s.wav" % n)
+		if st: _streams[n] = [st]
+
 	_hum = AudioStreamPlayer.new()
-	_hum.stream = _render_hum()
+	var vac = load("res://sounds/vacuum.wav")
+	if vac is AudioStreamWAV:
+		vac = vac.duplicate()
+		vac.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		vac.loop_begin = 0
+		vac.loop_end = int(vac.get_length() * vac.mix_rate)
+		_hum.stream = vac
+	else:
+		_hum.stream = _render_hum()
 	_hum.volume_db = -80
 	add_child(_hum)
 	_hum.play()
+
+
+# ---------- Musik ----------
+var music_volume := 0.55
+var _music := {}
+var _music_vol := {}
+var _music_target := ""
+
+
+func _setup_music() -> void:
+	for n in ["day", "night"]:
+		var st = load("res://sounds/music_%s.ogg" % n)
+		if st == null: continue
+		st = st.duplicate()
+		st.loop = true
+		var p := AudioStreamPlayer.new()
+		p.stream = st
+		p.volume_db = -80
+		add_child(p)
+		_music[n] = p
+		_music_vol[n] = 0.0
+
+
+## "day", "night" oder "" (Stille). Blendet weich über.
+func set_music(name: String) -> void:
+	if _music.is_empty(): _setup_music()
+	_music_target = name
+	if _music.has(name) and not _music[name].playing: _music[name].play()
+
+
+func _process_music(dt: float) -> void:
+	for n in _music:
+		var target := music_volume if n == _music_target and not muted else 0.0
+		_music_vol[n] = move_toward(_music_vol[n], target, dt * 0.6)
+		var p: AudioStreamPlayer = _music[n]
+		p.volume_db = linear_to_db(maxf(_music_vol[n] * volume, 0.0001))
+		if _music_vol[n] <= 0.0 and n != _music_target and p.playing: p.stop()
 
 
 func play(name: String, min_gap := 0.0) -> void:
@@ -68,11 +117,12 @@ func play(name: String, min_gap := 0.0) -> void:
 
 ## Saugbrummen: an/aus und Tonhöhe je nach Tankfüllung
 func set_hum(on: bool, fill: float) -> void:
-	_hum_target = 0.9 if on and not muted else 0.0
-	_hum_pitch = 0.85 + fill * 0.6
+	_hum_target = 0.75 if on and not muted else 0.0
+	_hum_pitch = 0.9 + fill * 0.45
 
 
 func _process(dt: float) -> void:
+	_process_music(dt)
 	_hum_vol = move_toward(_hum_vol, _hum_target, dt * 8.0)
 	_hum.volume_db = linear_to_db(maxf(_hum_vol * volume, 0.0001))
 	_hum.pitch_scale = lerpf(_hum.pitch_scale, _hum_pitch, minf(1.0, dt * 6.0))
