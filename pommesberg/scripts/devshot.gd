@@ -17,6 +17,16 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	frames += 1
+	if frames == 1:
+		if args.has("nogi"): main.world.env.sdfgi_enabled = false
+		if args.has("nossr"): main.world.env.ssr_enabled = false
+		if args.has("nofog"): main.world.env.volumetric_fog_enabled = false
+		if args.has("noprobe"):
+			for n in main.world.find_children("*", "ReflectionProbe", true, false): n.queue_free()
+		if args.has("nomsaa"): get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		if args.has("nossil"):
+			main.world.env.ssil_enabled = false
+			main.world.env.ssao_enabled = false
 	if frames == 2:
 		if args.has("start"): main._start()
 		if args.has("night"): main.S.c.clock = Cfg.DAYLEN - 2

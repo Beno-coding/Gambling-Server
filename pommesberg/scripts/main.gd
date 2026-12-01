@@ -257,28 +257,99 @@ func _build_viewmodels() -> void:
 	gun = Node3D.new()
 	gun.scale = Vector3.ONE * 0.62
 	cam.add_child(gun)
-	W.box(Vector3(0.13, 0.15, 0.42), teal, Vector3.ZERO, gun, false)
-	W.box(Vector3(0.08, 0.18, 0.1), dark, Vector3(0, -0.14, 0.1), gun, false).rotation.x = 0.3
-	W.cyl(0.045, 0.065, 0.55, steel, Vector3(0, 0.02, -0.45), gun, false, 14).rotation.x = PI / 2
+	var paint := _m("#1d6a5a", 0.32, 0.35)
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 0.8
+	paint.clearcoat_roughness = 0.15
+	var chrome := World.tex_mat("metal_plate_02", Color("#eef1f4"), 0.25, 0.95, 0.45)
+	var rubber := _m("#1b1c1f", 0.85)
+	var accent := _m("#ff7a1a", 0.35, 0.2)
+	var glow := _m("#ff9a3a", 0.3, 0.0, "#ff7a1a", 3.5)
+	# Korpus
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.078
+	cap.height = 0.46
+	body.mesh = cap
+	body.material_override = paint
+	body.rotation.x = PI / 2
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gun.add_child(body)
+	W.cyl(0.081, 0.081, 0.03, accent, Vector3(0, 0, -0.12), gun, false, 24).rotation.x = PI / 2
+	W.cyl(0.081, 0.081, 0.03, accent, Vector3(0, 0, 0.1), gun, false, 24).rotation.x = PI / 2
+	# Motorgehäuse hinten mit Lüftungsrippen
+	W.cyl(0.07, 0.085, 0.12, rubber, Vector3(0, 0, 0.26), gun, false, 24).rotation.x = PI / 2
+	for k in 4:
+		var rib := TorusMesh.new()
+		rib.inner_radius = 0.07
+		rib.outer_radius = 0.088
+		var rmi := W._inst(rib, chrome, Vector3(0, 0, 0.215 + k * 0.026), gun, false)
+		rmi.rotation.x = PI / 2
+	W.cyl(0.05, 0.05, 0.02, glow, Vector3(0, 0, 0.325), gun, false, 20).rotation.x = PI / 2
+	# Düse: Edelstahlrohr mit Trichter und Leuchtring
+	W.cyl(0.036, 0.05, 0.5, chrome, Vector3(0, 0.005, -0.44), gun, false, 20).rotation.x = PI / 2
+	var mouth := W.cyl(0.075, 0.04, 0.09, chrome, Vector3(0, 0.005, -0.72), gun, false, 24)
+	mouth.rotation.x = PI / 2
+	(mouth.mesh as CylinderMesh).cap_top = false
+	(mouth.mesh as CylinderMesh).cap_bottom = false
+	(mouth.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tor := TorusMesh.new()
-	tor.inner_radius = 0.038
-	tor.outer_radius = 0.062
-	var tmi := W._inst(tor, orange, Vector3(0, 0.02, -0.72), gun, false)
+	tor.inner_radius = 0.068
+	tor.outer_radius = 0.082
+	var tmi := W._inst(tor, glow, Vector3(0, 0.005, -0.765), gun, false)
 	tmi.rotation.x = PI / 2
-	var glass := _m("#cfe8ff", 0.05, 0.1)
+	for z in [-0.3, -0.55]:
+		var cl := TorusMesh.new()
+		cl.inner_radius = 0.04
+		cl.outer_radius = 0.055
+		W._inst(cl, accent, Vector3(0, 0.005, z), gun, false).rotation.x = PI / 2
+	# Glastank mit Pommes
+	var glass := _m("#d8f0ff", 0.04, 0.0)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color.a = 0.35
+	glass.albedo_color.a = 0.22
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var cm := W.cyl(0.065, 0.065, 0.2, glass, Vector3(0, 0.15, 0.02), gun, false)
+	glass.rim_enabled = true
+	glass.rim = 0.6
+	glass.metallic_specular = 1.0
+	var cm := W.cyl(0.068, 0.068, 0.22, glass, Vector3(0, 0.15, 0.03), gun, false, 28)
 	(cm.mesh as CylinderMesh).cap_top = false
 	(cm.mesh as CylinderMesh).cap_bottom = false
-	can_fill = W.cyl(0.058, 0.058, 0.19, _m("#f6c343", 0.6, 0.0, "#5a3a00", 0.2), Vector3(0, 0.055, 0.02), gun, false)
-	W.cyl(0.07, 0.07, 0.02, dark, Vector3(0, 0.255, 0.02), gun, false)
+	can_fill = W.cyl(0.062, 0.062, 0.21, _m("#f2b93b", 0.55, 0.0, "#6a3d00", 0.25), Vector3(0, 0.055, 0.03), gun, false, 24)
+	W.cyl(0.074, 0.074, 0.025, chrome, Vector3(0, 0.265, 0.03), gun, false, 28)
+	W.cyl(0.074, 0.074, 0.02, chrome, Vector3(0, 0.04, 0.03), gun, false, 28)
+	W.cyl(0.02, 0.02, 0.05, accent, Vector3(0, 0.29, 0.03), gun, false, 12)
+	var lbl := Label3D.new()
+	lbl.text = "BensoXXL"
+	lbl.font = W.title_font
+	lbl.font_size = 64
+	lbl.pixel_size = 0.0006
+	lbl.modulate = Cfg.CREAM
+	lbl.position = Vector3(0.08, 0.0, -0.02)
+	lbl.rotation.y = PI / 2
+	gun.add_child(lbl)
 	tip = Node3D.new()
-	tip.position = Vector3(0, 0.02, -0.74)
+	tip.position = Vector3(0, 0.005, -0.77)
 	gun.add_child(tip)
-	W.sphere(0.07, skin, Vector3(0, -0.2, 0.1), gun, false).scale = Vector3(1, 0.85, 1.2)
-	W.cyl(0.07, 0.08, 0.4, orange, Vector3(0.02, -0.26, 0.32), gun, false).rotation.x = 1.2
+	# Griff, Abzug, Schlauch, Handschuh
+	W.cyl(0.032, 0.038, 0.2, rubber, Vector3(0, -0.13, 0.12), gun, false, 16).rotation.x = 0.35
+	W.box(Vector3(0.02, 0.05, 0.03), accent, Vector3(0, -0.085, 0.04), gun, false)
+	var hose := TorusMesh.new()
+	hose.inner_radius = 0.17
+	hose.outer_radius = 0.215
+	hose.rings = 32
+	var hmi := W._inst(hose, _m("#2c3236", 0.6), Vector3(0, -0.17, 0.32), gun, false)
+	hmi.rotation = Vector3(0, PI / 2, 0)
+	var glove := _m("#ff7a1a", 0.7)
+	var hand := MeshInstance3D.new()
+	var hc := CapsuleMesh.new()
+	hc.radius = 0.055
+	hc.height = 0.17
+	hand.mesh = hc
+	hand.material_override = glove
+	hand.position = Vector3(0.0, -0.16, 0.13)
+	hand.rotation.x = 0.35
+	gun.add_child(hand)
+	W.cyl(0.065, 0.08, 0.4, _m("#1d5a4d", 0.8), Vector3(0.02, -0.27, 0.36), gun, false, 18).rotation.x = 1.15
 
 	fist_g = Node3D.new()
 	cam.add_child(fist_g)
@@ -423,39 +494,87 @@ func _bot_target(b: Dictionary) -> void:
 func _make_redo() -> Dictionary:
 	var W := world
 	var g := Node3D.new()
-	var purple := _m("#5b2a86", 0.6)
-	var white := _m("#f4f4f4")
-	var sk := _m("#e2ae84", 0.7)
-	var blk := _m("#141414", 0.4)
+	var purple := _m("#6a2fa0", 0.55)
+	purple.clearcoat_enabled = true
+	purple.clearcoat = 0.4
+	purple.clearcoat_roughness = 0.35
+	var white := _m("#f6f6f6", 0.5)
+	var sk := _m("#e7b28a", 0.55)
+	sk.rim_enabled = true
+	sk.rim = 0.3
+	var blk := _m("#151417", 0.4)
+	var gold := _m("#ffc83a", 0.2, 1.0)
+	var shades := _m("#ff7a1a", 0.08, 0.6)
 	var legs: Array = []
 	var arms: Array = []
-	for x in [-0.14, 0.14]:
+	var cap := func(r: float, h: float, m: Material, pos: Vector3, parent: Node3D, rot := Vector3.ZERO) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		var c := CapsuleMesh.new()
+		c.radius = r
+		c.height = h
+		c.radial_segments = 20
+		c.rings = 6
+		mi.mesh = c
+		mi.material_override = m
+		mi.position = pos
+		mi.rotation = rot
+		parent.add_child(mi)
+		return mi
+	# Beine mit Sneakern
+	for x in [-0.15, 0.15]:
 		var l := Node3D.new()
-		l.position = Vector3(x, 0.9, 0)
+		l.position = Vector3(x, 0.92, 0)
 		g.add_child(l)
-		W.cyl(0.11, 0.1, 0.82, purple, Vector3(0, -0.42, 0), l, true, 12)
-		W.box(Vector3(0.04, 0.8, 0.02), white, Vector3(0.1 if x > 0 else -0.1, -0.42, 0), l)
-		W.box(Vector3(0.2, 0.13, 0.34), white, Vector3(0, -0.86, 0.06), l)
+		cap.call(0.12, 0.86, purple, Vector3(0, -0.4, 0), l)
+		W.box(Vector3(0.025, 0.72, 0.02), white, Vector3(0.115 if x > 0 else -0.115, -0.4, 0), l)
+		var shoe: MeshInstance3D = cap.call(0.085, 0.32, white, Vector3(0, -0.84, 0.06), l, Vector3(PI / 2, 0, 0))
+		shoe.scale = Vector3(1.15, 1, 0.8)
+		W.box(Vector3(0.17, 0.035, 0.3), _m("#ff7a1a", 0.5), Vector3(0, -0.9, 0.06), l)
 		legs.append(l)
-	W.cyl(0.33, 0.3, 0.85, purple, Vector3(0, 1.32, 0), g, true, 18)
-	W.box(Vector3(0.03, 0.75, 0.02), white, Vector3(0, 1.32, 0.31), g)
-	W.sphere(0.26, sk, Vector3(0, 1.98, 0), g)
-	var hat := W.sphere(0.27, blk, Vector3(0, 2.02, 0), g)
+	# Rumpf: Trainingsjacke mit Reißverschluss und Streifen
+	var torso: MeshInstance3D = cap.call(0.32, 1.0, purple, Vector3(0, 1.35, 0), g)
+	torso.scale = Vector3(1.0, 1.0, 0.78)
+	W.box(Vector3(0.025, 0.62, 0.02), white, Vector3(0, 1.32, 0.255), g)
+	W.box(Vector3(0.5, 0.05, 0.02), white, Vector3(0, 1.62, 0.23), g)
+	var chain := TorusMesh.new()
+	chain.inner_radius = 0.16
+	chain.outer_radius = 0.19
+	var ch := W._inst(chain, gold, Vector3(0, 1.73, 0.06), g, false)
+	ch.rotation.x = 0.5
+	W.sphere(0.05, gold, Vector3(0, 1.58, 0.26), g, false)
+	# Kopf
+	var head := W.sphere(0.27, sk, Vector3(0, 2.02, 0), g)
+	head.scale = Vector3(1.0, 1.05, 0.95)
+	for x in [-0.27, 0.27]: W.sphere(0.06, sk, Vector3(x, 2.0, 0.0), g).scale = Vector3(0.5, 1, 0.8)
+	# Augen (über den Rand der Brille gucken), Brauen, Nase, Grinsen
+	for x in [-0.1, 0.1]:
+		W.sphere(0.055, white, Vector3(x, 2.07, 0.225), g, false)
+		W.sphere(0.028, blk, Vector3(x * 0.9, 2.065, 0.27), g, false)
+		var brow := W.box(Vector3(0.12, 0.03, 0.03), blk, Vector3(x, 2.15, 0.24), g, false)
+		brow.rotation.z = -0.4 if x > 0 else 0.4
+	var shade_bar := W.box(Vector3(0.36, 0.06, 0.03), shades, Vector3(0, 1.98, 0.255), g, false)
+	shade_bar.rotation.x = -0.1
+	W.sphere(0.04, sk, Vector3(0, 1.93, 0.27), g, false)
+	var grin: MeshInstance3D = cap.call(0.025, 0.2, _m("#3a1414", 0.6), Vector3(0, 1.86, 0.24), g, Vector3(0, 0, PI / 2))
+	grin.rotation.y = 0.0
+	W.box(Vector3(0.12, 0.025, 0.01), white, Vector3(0.01, 1.868, 0.262), g, false)
+	# Kappe verkehrt herum
+	var hat := W.sphere(0.285, blk, Vector3(0, 2.07, -0.01), g)
 	(hat.mesh as SphereMesh).is_hemisphere = true
-	(hat.mesh as SphereMesh).height = 0.27
-	hat.scale.y = 0.9
-	W.cyl(0.275, 0.275, 0.08, blk, Vector3(0, 2.03, 0), g, true, 22)
-	W.box(Vector3(0.4, 0.08, 0.05), blk, Vector3(0, 2.0, 0.23), g)
-	for x in [-0.1, 0.1]: W.box(Vector3(0.15, 0.07, 0.02), _m("#ff7a1a", 0.2, 0.5), Vector3(x, 2.0, 0.26), g)
-	for x in [-0.1, 0.1]: W.box(Vector3(0.14, 0.03, 0.03), blk, Vector3(x, 2.1, 0.24), g).rotation.z = 0.35 if x > 0 else -0.35
-	W.box(Vector3(0.16, 0.03, 0.03), _m("#5a2020"), Vector3(0, 1.86, 0.24), g)
+	(hat.mesh as SphereMesh).height = 0.285
+	hat.scale.y = 0.75
+	var brim := W.cyl(0.17, 0.17, 0.025, blk, Vector3(0, 2.09, -0.3), g, true, 20)
+	brim.scale = Vector3(1.0, 1.0, 0.75)
+	W.box(Vector3(0.12, 0.06, 0.01), _m("#ff7a1a", 0.4), Vector3(0, 2.2, 0.26), g, false)
+	# Arme mit Handschuh-Fäusten
 	for x in [-0.42, 0.42]:
 		var a := Node3D.new()
-		a.position = Vector3(x, 1.68, 0)
+		a.position = Vector3(x, 1.7, 0)
 		g.add_child(a)
-		W.cyl(0.09, 0.08, 0.7, purple, Vector3(0, -0.35, 0), a, true, 12)
-		W.box(Vector3(0.02, 0.66, 0.02), white, Vector3(0.08 if x > 0 else -0.08, -0.35, 0), a)
-		W.sphere(0.12, sk, Vector3(0, -0.74, 0), a)
+		cap.call(0.095, 0.74, purple, Vector3(0, -0.33, 0), a)
+		W.box(Vector3(0.02, 0.6, 0.02), white, Vector3(0.09 if x > 0 else -0.09, -0.33, 0), a)
+		W.cyl(0.1, 0.1, 0.06, white, Vector3(0, -0.66, 0), a, true, 16)
+		W.sphere(0.12, sk, Vector3(0, -0.76, 0), a).scale = Vector3(1, 0.9, 1.1)
 		arms.append(a)
 	var blob_m := _m("#000000")
 	blob_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -477,7 +596,7 @@ func _make_redo() -> Dictionary:
 	g.scale = Vector3.ONE * 1.15
 	g.visible = false
 	add_child(g)
-	var mats := [purple, white, sk, blk]
+	var mats := [purple, white, sk, blk, gold]
 	for m in mats: m.emission_enabled = true
 	return {"g": g, "legs": legs, "arms": arms, "mats": mats, "hp": 0.0, "max": 0.0, "state": "off", "cd": 0.0, "tcd": 3.0,
 		"flash": 0.0, "phase": 0.0, "ko": 0.0, "vel": Vector3.ZERO, "stuck": 0.0, "detour": 0.0, "dside": 1}
@@ -1089,7 +1208,7 @@ func _process(delta: float) -> void:
 	barrels.rotation.z += dt * (30.0 if act and slot == 3 else 1.0)
 	mg_fill.scale.y = maxf(0.05, S.tank / cap)
 	can_fill.scale.y = maxf(0.02, S.tank / cap)
-	can_fill.position.y = 0.055 - 0.095 + 0.095 * can_fill.scale.y
+	can_fill.position.y = 0.045 + 0.105 * can_fill.scale.y
 
 	# Tank leeren
 	var zone := World.ZONE

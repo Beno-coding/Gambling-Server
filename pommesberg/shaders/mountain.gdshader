@@ -22,6 +22,8 @@ void vertex() {
 	float hd = hgt(p - ivec2(0, 1));
 	float hu = hgt(p + ivec2(0, 1));
 	NORMAL = normalize(vec3(hl - hr, 2.0 * cell, hd - hu));
+	TANGENT = normalize(vec3(2.0 * cell, hr - hl, 0.0));
+	BINORMAL = normalize(vec3(0.0, hu - hd, 2.0 * cell));
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -47,6 +49,8 @@ void fragment() {
 	float far = smoothstep(0.45, 1.0, fw);
 	vec3 col = lin(vec3(0.42, 0.26, 0.07));
 	float ao = 0.55;
+	vec2 nrm = vec2(0.0);
+	float gap = 1.0;
 	if (far < 0.999) {
 		vec2 cid = floor(uv);
 		float best = -1.0;
@@ -82,6 +86,11 @@ void fragment() {
 							base *= 1.0 - 0.25 * smoothstep(0.55, 1.0, abs(sy));
 							col = lin(base);
 							ao = 0.7 + 0.3 * z;
+							// Pommes sind rund: Normal kippt quer zur Pommes, Enden kippen nach außen
+							vec2 across = vec2(-sa, ca);
+							vec2 along = vec2(ca, sa);
+							nrm = across * sy * 0.85 + along * sign(q.x) * smoothstep(0.75, 1.0, sx) * 0.6;
+							gap = 0.0;
 						}
 					}
 				}
@@ -90,6 +99,12 @@ void fragment() {
 	}
 	// gegen Flimmern in der Ferne: Muster zur Durchschnittsfarbe ausblenden
 	ALBEDO = mix(col * ao, avg, far);
-	ROUGHNESS = 0.58;
-	SPECULAR = 0.28;
+	// Lücken zwischen den Pommes etwas zurückgesetzt
+	nrm *= 1.0 - far;
+	NORMAL_MAP = vec3(nrm * 0.5 + 0.5, 1.0);
+	NORMAL_MAP_DEPTH = 1.2;
+	AO = mix(mix(0.35, 1.0, 1.0 - gap * (1.0 - far)), 1.0, far);
+	AO_LIGHT_AFFECT = 0.6;
+	ROUGHNESS = 0.5;
+	SPECULAR = 0.4;
 }

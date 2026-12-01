@@ -1,7 +1,7 @@
 class_name World
 extends Node3D
 ## Restaurant BensoXXL: Raum, Möbel, Licht, Packstation, Förderband, Abholregal.
-## Alles aus Grundformen gebaut. Später gegen echte glTF-Modelle tauschbar.
+## Texturen und Modelle: Poly Haven (CC0), siehe assets/CREDITS.md.
 
 const RX := 23.0
 const RZ0 := -20.0
@@ -25,6 +25,64 @@ var body_font: Font
 var rng := RandomNumberGenerator.new()
 
 var M := {}
+var _scenes := {}
+
+
+## PBR-Material aus assets/textures/<name>/ (diff, nor, rough, ao). tile = Meter pro Kachel (Weltkoordinaten).
+static func tex_mat(name: String, tint := Color.WHITE, tile := 2.0, metal := 0.0, rough_mul := 1.0) -> StandardMaterial3D:
+	var base := "res://assets/textures/%s/" % name
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(base + "diff.jpg")
+	m.albedo_color = tint
+	if ResourceLoader.exists(base + "nor.jpg"):
+		m.normal_enabled = true
+		m.normal_texture = load(base + "nor.jpg")
+		m.normal_scale = 1.0
+	if ResourceLoader.exists(base + "rough.jpg"):
+		m.roughness_texture = load(base + "rough.jpg")
+		m.roughness = rough_mul
+	if ResourceLoader.exists(base + "ao.jpg"):
+		m.ao_enabled = true
+		m.ao_texture = load(base + "ao.jpg")
+	m.metallic = metal
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / tile
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
+## Helle Fläche, nur das Relief (Normal-Map) kommt aus der Textur.
+static func relief_mat(name: String, col: Color, tile := 2.0, rough := 0.85) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	m.normal_enabled = true
+	m.disable_receive_shadows = true   # Wände/Decke: keine streifigen Sonnenschatten
+	m.normal_texture = load("res://assets/textures/%s/nor.jpg" % name)
+	m.normal_scale = 0.8
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / tile
+	return m
+
+
+## Modell aus assets/models/<name>/ einsetzen.
+func model(name: String, pos: Vector3, ry := 0.0, s := 1.0, parent: Node3D = null, shadow := true) -> Node3D:
+	if not _scenes.has(name):
+		var f := ""
+		for fn in DirAccess.get_files_at("res://assets/models/" + name):
+			if fn.ends_with(".gltf"): f = fn
+		_scenes[name] = load("res://assets/models/%s/%s" % [name, f])
+	var n: Node3D = (_scenes[name] as PackedScene).instantiate()
+	n.position = pos
+	n.rotation.y = ry
+	n.scale = Vector3.ONE * s
+	if not shadow:
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent if parent else self).add_child(n)
+	return n
 
 
 static func mat(c, rough := 0.6, metal := 0.0, emis = null, emis_e := 1.0) -> StandardMaterial3D:
@@ -108,6 +166,14 @@ func build() -> void:
 		"seat": mat("#c8541c", 0.75), "steel": mat("#d8dcdf", 0.3, 0.85), "leaf": mat("#4f8a3c", 0.8),
 		"wall": mat("#efe7da", 0.85), "panel": mat("#a0764a", 0.55),
 	}
+	# Echte Oberflächen
+	M.wall = relief_mat("plastered_wall_04", Color("#f6f1e8"), 3.0)
+	M.panel = tex_mat("wood_table_001", Color("#f0d2ac"), 1.6)
+	M.wood = tex_mat("wood_table_001", Color("#e8c9a0"), 1.2)
+	M.seat = mat("#e8602a", 0.55)
+	M.steel = tex_mat("metal_plate_02", Color("#e6e9ec"), 1.0, 0.85, 0.7)
+	M.stone = tex_mat("terrazzo_tiles", Color("#5a524c"), 1.2, 0.0, 0.6)
+	M.tiles = tex_mat("long_white_tiles", Color("#f4f1ea"), 1.2)
 	_environment()
 	_room()
 	_windows()
@@ -122,20 +188,50 @@ func _environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#1d1a17")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# HDRI einer echten Cafeteria für Umgebungslicht und Spiegelungen
+	var sky := Sky.new()
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = load("res://assets/hdri/newman_cafeteria_1k.hdr")
+	sky.sky_material = pano
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.75
 	env.ambient_light_color = Color("#fff3e4")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.9
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.25
+	env.tonemap_white = 6.0
+	# Forward+ (Grafikkarte): globale Beleuchtung, Spiegelungen, Kontaktschatten, Dunst
+	env.sdfgi_enabled = true
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_energy = 1.15
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.15
+	env.ssr_enabled = true
+	env.ssr_max_steps = 56
+	env.ssr_fade_in = 0.1
+	env.ssr_depth_tolerance = 0.3
+	env.ssil_enabled = true
+	env.ssil_intensity = 0.8
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 1.8
+	env.ssao_detail = 0.6
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.008
+	env.volumetric_fog_albedo = Color("#ffe8cc")
+	env.volumetric_fog_anisotropy = 0.5
+	env.volumetric_fog_length = 40.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.2
+	env.glow_intensity = 0.6
+	env.glow_strength = 1.1
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -157,6 +253,8 @@ func _environment() -> void:
 		l.light_energy = 1.1
 		l.omni_range = 22.0
 		l.omni_attenuation = 1.2
+		l.shadow_enabled = false
+		l.light_volumetric_fog_energy = 0.6
 		l.position = Vector3(p.x, 7.6, p.y)
 		add_child(l)
 		lamps.append(l)
@@ -166,8 +264,7 @@ func _room() -> void:
 	# Boden
 	var fl := PlaneMesh.new()
 	fl.size = Vector2(46, 44)
-	var fm := ShaderMaterial.new()
-	fm.shader = load("res://shaders/floor.gdshader")
+	var fm := tex_mat("floor_tiles_06", Color("#fffaf2"), 2.4, 0.0, 0.45)
 	var floor_mi := _inst(fl, fm, Vector3(0, 0, 2), null, false)
 	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Wände: Putz, Holzverkleidung unten, oranger Streifen, grüner Abschluss oben
@@ -197,19 +294,28 @@ func _room() -> void:
 	var ce := PlaneMesh.new()
 	ce.size = Vector2(46, 44)
 	ce.flip_faces = true
-	_inst(ce, mat("#e9e3d8", 0.95), Vector3(0, RH, 2), null, false)
-	# Downlights
-	var dl := CylinderMesh.new()
-	dl.top_radius = 0.3
-	dl.bottom_radius = 0.3
-	dl.height = 0.02
-	dl.material = mat("#fff8e8", 1.0, 0.0, "#fff1d6", 2.2)
+	_inst(ce, relief_mat("ceiling_interior", Color("#f4f2ee"), 2.4, 0.9), Vector3(0, RH, 2), null, false)
+	# Leuchtpaneele an der Decke
+	var dl := BoxMesh.new()
+	dl.size = Vector3(1.6, 0.05, 0.7)
+	dl.material = mat("#ffffff", 1.0, 0.0, "#fff6e8", 5.0)
 	var mm2 := MultiMesh.new()
 	mm2.transform_format = MultiMesh.TRANSFORM_3D
 	mm2.mesh = dl
 	var pts := []
 	for x in range(-20, 21, 5):
-		for z in range(-17, 23, 5): pts.append(Vector3(x, RH - 0.01, z))
+		for z in range(-17, 23, 5): pts.append(Vector3(x, RH - 0.03, z))
+	# Zusätzliches Raumlicht unter den Paneelen (ohne Schatten, günstig)
+	for x in range(-18, 19, 9):
+		for z in range(-15, 22, 9):
+			var l := OmniLight3D.new()
+			l.light_color = Color("#fff4e6")
+			l.light_energy = 0.9
+			l.omni_range = 13.0
+			l.omni_attenuation = 1.0
+			l.light_specular = 0.6
+			l.position = Vector3(x, RH - 0.6, z)
+			add_child(l)
 	mm2.instance_count = pts.size()
 	for k in pts.size(): mm2.set_instance_transform(k, Transform3D(Basis(), pts[k]))
 	var dmi := MultiMeshInstance3D.new()
@@ -224,8 +330,8 @@ func _window(x: float, z: float, ry: float, w: float, h: float, y: float, door :
 	q.size = Vector2(w, h)
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://shaders/outside.gdshader")
-	sm.set_shader_parameter("seed", rng.randf())
-	sm.set_shader_parameter("width", w)
+	sm.set_shader_parameter("day_tex", load("res://assets/hdri/crosswalk.jpg"))
+	sm.set_shader_parameter("night_tex", load("res://assets/hdri/cobblestone_street_night.jpg"))
 	_inst(q, sm, Vector3(0, 0, 0.03), g, false)
 	win_mats.append(sm)
 	var fm: Material = M.dark
@@ -317,24 +423,29 @@ func _counter() -> void:
 	box(Vector3(28.4, 1.1, 1.2), M.teal, Vector3(0, 0.55, 21.8))
 	box(Vector3(28.7, 0.08, 1.4), M.stone, Vector3(0, 1.14, 21.8))
 	box(Vector3(28.4, 0.1, 0.02), M.orange, Vector3(0, 0.95, 21.19), null, false)
-	var scr := mat("#112233", 0.2, 0.0, "#2a8f7a", 0.8)
-	for x in [-11.0, -6.5, 6.5]:
-		box(Vector3(0.45, 0.1, 0.35), M.dark, Vector3(x, 1.23, 21.8))
-		box(Vector3(0.5, 0.34, 0.04), scr, Vector3(x, 1.45, 21.75)).rotation.x = -0.35
+	# Kassen und Brötchen auf der Theke
+	for x in [-11.0, -6.5, 6.5]: model("CashRegister_01", Vector3(x, 1.18, 21.8), PI)
+	for x in [-3.6, 3.3, 9.4]: model("hamburger_buns", Vector3(x, 1.18, 22.0), rng.randf_range(-0.4, 0.4), 1.3)
+	# Küche: Fliesenwand, Fritteusen, Herde, Regale, Kisten
+	box(Vector3(28.4, 1.9, 0.04), M.tiles, Vector3(0, 2.15, RZ1 - 0.08), null, false)
 	var oil := mat("#c98a1e", 0.1, 0.0, "#7a3d00", 0.5)
 	for x in [-12.5, -10.8, -9.1]:
 		box(Vector3(1.5, 1, 1), M.steel, Vector3(x, 0.5, 23.3))
 		box(Vector3(1.2, 0.02, 0.7), oil, Vector3(x, 1.01, 23.3), null, false)
-	for x in [9.0, 12.0]: box(Vector3(2.4, 2, 0.6), M.steel, Vector3(x, 1, 23.6))
+	for x in [-6.8, -6.2]: model("electric_stove", Vector3(x, 0, 23.45), PI, 1.15)
+	for x in [9.4, 12.0]:
+		var sh := model("steel_frame_shelves_03", Vector3(x, 0, 23.5), PI, 1.0)
+		for k in 3:
+			model("cardboard_box_01" if k % 2 == 0 else "plastic_crate_01", Vector3(x - 0.7 + k * 0.7, 0.86 + (k % 2) * 0.75, 23.45), rng.randf_range(-0.3, 0.3), 1.0, null, false)
+	for k in 3: model("cardboard_box_01", Vector3(-2.5 + k * 0.45, k * 0.34, 23.4), rng.randf_range(-0.4, 0.4))
 	box(Vector3(14, 0.08, 0.3), mat("#ffb36b", 0.6, 0.0, "#ff7a1a", 1.6), Vector3(0, 2.7, 22.6), null, false)
 	obs.append([-14.4, 14.4, 21.1, 24.0])
 
 
 func _pendant(x: float, z: float) -> void:
-	cyl(0.01, 0.01, RH - 3, M.dark, Vector3(x, (RH + 3) / 2, z), null, false, 6)
-	var sh := cyl(0.0, 0.42, 0.38, M.orange, Vector3(x, 2.9, z), null, false, 20)
-	(sh.mesh as CylinderMesh).cap_bottom = false
-	sphere(0.12, mat("#fff1c9", 1.0, 0.0, "#fff1c9", 3.0), Vector3(x, 2.78, z), null, false)
+	cyl(0.006, 0.006, RH - 3.4, M.dark, Vector3(x, (RH + 3.4) / 2, z), null, false, 6)
+	model("modern_ceiling_lamp_01", Vector3(x, 3.4 - 1.17, z), 0.0, 1.0, null, false)
+	sphere(0.09, mat("#fff1c9", 1.0, 0.0, "#ffe2b0", 6.0), Vector3(x, 2.5, z), null, false)
 
 
 func _chair(parent: Node3D, x: float, z: float, ry: float) -> void:
@@ -346,15 +457,12 @@ func _chair(parent: Node3D, x: float, z: float, ry: float) -> void:
 
 
 func _table(x: float, z: float, rot: float) -> void:
-	var g := group(Vector3(x, 0, z), rot)
-	box(Vector3(1.4, 0.06, 0.85), M.wood, Vector3(0, 0.76, 0), g)
-	cyl(0.06, 0.06, 0.74, M.dark, Vector3(0, 0.37, 0), g)
-	cyl(0.32, 0.32, 0.03, M.dark, Vector3(0, 0.015, 0), g)
-	_chair(g, -0.35, 0.72, PI)
-	_chair(g, 0.35, 0.72, PI)
-	_chair(g, -0.35, -0.72, 0)
-	_chair(g, 0.35, -0.72, 0)
-	if rng.randf() < 0.5: box(Vector3(0.4, 0.03, 0.3), M.orange, Vector3(rng.randf_range(-0.3, 0.3), 0.8, rng.randf_range(-0.15, 0.15)), g)
+	var g := group(Vector3(x, 0, z), rot + rng.randf_range(-0.3, 0.3))
+	model("round_wooden_table_01", Vector3.ZERO, 0.0, 0.85, g)
+	for k in 3:
+		var a := k * TAU / 3.0 + rng.randf_range(-0.2, 0.2)
+		model("bar_chair_round_01", Vector3(cos(a) * 0.82, 0, sin(a) * 0.82), -a + PI / 2 + rng.randf_range(-0.3, 0.3), 1.0, g)
+	if rng.randf() < 0.6: box(Vector3(0.36, 0.03, 0.28), M.orange, Vector3(rng.randf_range(-0.2, 0.2), 0.875, rng.randf_range(-0.15, 0.15)), g)
 	_pendant(x, z)
 	obs.append([x - 1.05, x + 1.05, z - 1.15, z + 1.15])
 
@@ -362,11 +470,9 @@ func _table(x: float, z: float, rot: float) -> void:
 func _booth(side: int, z: float) -> void:
 	var x := side * (RX - 0.9)
 	var g := group(Vector3(x, 0, z))
-	box(Vector3(1.2, 0.06, 1), M.wood, Vector3(-side * 0.05, 0.76, 0), g)
-	box(Vector3(0.12, 0.74, 0.12), M.dark, Vector3(-side * 0.05, 0.37, 0), g)
+	model("round_wooden_table_01", Vector3(-side * 0.1, 0, 0), rng.randf() * TAU, 0.75, g)
 	for s in [-1, 1]:
-		box(Vector3(1.5, 0.45, 0.55), M.seat, Vector3(-side * 0.1, 0.23, s * 1.05), g)
-		box(Vector3(1.5, 0.95, 0.16), M.seat, Vector3(-side * 0.1, 0.62, s * 1.36), g)
+		model("dining_chair_02", Vector3(-side * 0.1, 0, s * 0.85), (0.0 if s < 0 else PI) + rng.randf_range(-0.25, 0.25), 1.0, g)
 	_pendant(x, z)
 	obs.append([x - 1.1, x + 1.1, z - 1.5, z + 1.5])
 
@@ -403,11 +509,25 @@ func _props() -> void:
 	obs.append([17.8, 20.2, -19.4, -18.4])
 	# Pflanzen
 	for p in [Vector2(-21.8, -18.8), Vector2(21.8, 16), Vector2(-21.8, 16.5), Vector2(11, -18.8), Vector2(-11, -18.8)]:
-		cyl(0.35, 0.28, 0.6, M.dark, Vector3(p.x, 0.3, p.y), null, true, 14)
-		for k in 4:
-			var l := sphere(rng.randf_range(0.3, 0.45), M.leaf, Vector3(p.x + rng.randf_range(-0.25, 0.25), 0.9 + k * 0.3, p.y + rng.randf_range(-0.25, 0.25)))
-			l.scale.y = 1.2
-		obs.append([p.x - 0.45, p.x + 0.45, p.y - 0.45, p.y + 0.45])
+		model("potted_plant_02", Vector3(p.x, 0, p.y), rng.randf() * TAU, 1.5)
+		obs.append([p.x - 0.5, p.x + 0.5, p.y - 0.5, p.y + 0.5])
+	# Kleinkram, der den Laden lebendig macht
+	model("standing_chalkboard_01", Vector3(2.6, 0, -17.4), PI + 0.3)
+	var chalk := label("HEUTE:\nPOMMES.\nSEHR VIELE.", 34, Color(0.95, 0.95, 0.92), Vector3(2.6, 1.05, -17.4))
+	chalk.rotation.y = PI + 0.3
+	chalk.position += Vector3(sin(PI + 0.3), 0, cos(PI + 0.3)) * 0.17
+	chalk.font = body_font
+	obs.append([2.0, 3.2, -17.9, -16.9])
+	model("WetFloorSign_01", Vector3(-3.2, 0, 15.2), 0.4, 1.4)
+	model("WetFloorSign_01", Vector3(13.6, 0, -6.0), -1.2, 1.4)
+	model("metal_trash_can", Vector3(-19.5, 0, -19.3), 0.0, 1.0)
+	obs.append([-20.6, -18.4, -19.7, -18.9])
+	for p in [Vector3(-RX + 0.25, 0, -1.0), Vector3(RX - 0.25, 0, 14.5), Vector3(-14.5, 0, RZ0 + 0.25)]:
+		model("korean_fire_extinguisher_01", p, 0.0)
+	model("wall_clock", Vector3(-RX + 0.04, 5.0, 5.0), PI / 2, 2.2)
+	model("wall_clock", Vector3(RX - 0.04, 5.0, -9.0), -PI / 2, 2.2)
+	model("security_camera_01", Vector3(RX - 0.35, 8.3, RZ0 + 0.35), -PI * 0.75)
+	model("security_camera_01", Vector3(-RX + 0.35, 8.3, RZ1 - 0.35), PI * 0.25)
 	# Fußmatte mit Logo
 	var mt := logo(Vector3(0, 0.02, -18.6), 0, 0.4, null, true)
 	mt.rotation.x = -PI / 2
