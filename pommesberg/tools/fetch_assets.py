@@ -16,11 +16,9 @@ API = "https://api.polyhaven.com/files/"
 
 TEXTURES = {  # Name: Auflösung
     "terrazzo_tiles": "2k",          # Boden
-    "painted_plaster_wall": "2k",    # Wände
     "wood_table_001": "2k",          # Tische, Holzverkleidung
     "ceiling_interior": "1k",        # Decke
     "metal_plate_02": "1k",          # Edelstahl (Theke, Packstation)
-    "leather_red_02": "1k",          # Sitzbänke
     "long_white_tiles": "1k",        # Küchenwand
     "floor_tiles_06": "2k",          # Schachbrett-Boden
     "plastered_wall_04": "2k",       # glatte weiße Wand
