@@ -363,6 +363,38 @@ def song_trailer():
     return x * fade
 
 
+def song_tiktok():
+    """120 BPM, 22 s. Timing passt zu scripts/trailer.gd (Version "tiktok")."""
+    spb = 0.5
+    L = 22.0
+    tr = Track(L)
+    tr.add("fx", boom(0.9), 0.0)
+    for b in range(4):                      # 0–8 s Tag-Groove, sofort voll
+        day_bar(tr, b * 2.0, b + 2, spb, full=True, lead_on=True, drums_on=True)
+    for i in range(2):
+        tr.kick(8.0 + i * 0.5, 0.9)
+    tr.add("fx", riser(1.0, 0.5), 8.0)
+    tr.add("fx", siren(2.0, 0.2), 9.0)      # 9–11 s Pause
+    for k in range(4):
+        tr.add("drums", hat(False, 0.5), 9.0 + k * 0.5)
+    tr.add("fx", boom(1.0), 11.0)
+    for b in range(3):                      # 11–17 s Nacht
+        night_bar(tr, 11.0 + b * 2.0, b, spb, lead_on=True)
+    tr.add("fx", riser(1.0, 0.6), 16.0)
+    tr.add("fx", boom(0.8), 17.0)           # 17–19 s Triumph
+    tr.add("music", pad(chord("C", "maj", 4) + [hz("C3")], 2.0, 0.8, 2500), 17.0)
+    for i in range(4):
+        tr.kick(17.0 + i * spb, 0.9)
+    for i, n in enumerate(["C5", "E5", "G5", "C6"]):
+        tr.add("music", lead(hz(n), 0.45, 0.35, 0.004, 4000), 17.0 + i * 0.5)
+    tr.add("fx", boom(1.0, 3.0), 19.0)      # 19–22 s Logo
+    tr.add("music", pad(chord("C", "maj", 3) + [hz("E5")], 3.0, 0.7, 1800), 19.0)
+    tr.add("music", pluck(chord("C", "maj", 5), 1.5, 0.6), 20.0)
+    x = tr.mix(L, loop=False)
+    fade = np.clip((L - np.arange(len(x)) / SR) / 1.2, 0, 1)
+    return x * fade
+
+
 # ---------------- Effekte ----------------
 def sfx_kaching():
     t = tt(0.9)
@@ -456,7 +488,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
     jobs = {
-        "music_day.ogg": song_day, "music_night.ogg": song_night, "trailer_music.ogg": song_trailer,
+        "music_day.ogg": song_day, "music_night.ogg": song_night, "trailer_music.ogg": song_trailer, "tiktok_music.ogg": song_tiktok,
     }
     sfx = {
         "kaching.wav": sfx_kaching, "coin.wav": sfx_coin, "whoosh.wav": sfx_whoosh, "slam.wav": sfx_slam,

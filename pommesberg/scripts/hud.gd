@@ -751,6 +751,11 @@ func slam(text: String, col := Cfg.ORANGE, size := 120, hold := 1.0, y := 0.0, s
 	tw.chain().tween_callback(anchor.queue_free)
 
 
+func clear_slams() -> void:
+	for c in fx_layer.get_children():
+		if c != bars_top and c != bars_bot and c != flash_rect: c.queue_free()
+
+
 func flash(col := Color.WHITE, dur := 0.35, peak := 0.9) -> void:
 	flash_rect.color = Color(col.r, col.g, col.b, peak)
 	var tw := flash_rect.create_tween()

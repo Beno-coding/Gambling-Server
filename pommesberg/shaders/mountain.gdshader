@@ -91,5 +91,5 @@ void fragment() {
 	// gegen Flimmern in der Ferne: Muster zur Durchschnittsfarbe ausblenden
 	ALBEDO = mix(col * ao, avg, far);
 	ROUGHNESS = 0.58;
-	SPECULAR = 0.45;
+	SPECULAR = 0.28;
 }

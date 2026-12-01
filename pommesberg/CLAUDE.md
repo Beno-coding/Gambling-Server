@@ -27,7 +27,7 @@ Genre: "Chore-/Incremental-Game" (eine riesige Aufgabe, die man mit Upgrades imm
 - `sfx.gd` (`Sfx`): Soundeffekte und Musik (Tag/Nacht mit Überblendung, `set_music`). Samples in `sounds/` erzeugt `tools/make_audio.py` (numpy + ffmpeg); Dateien mit gleichem Namen ersetzen = echte Sounds.
 - `juice.gd` (`Juice`): Partikel – Konfetti, Münzen, Pommes-Krümel beim Saugen, Ketchup, Rauch.
 - Effekte in `main.gd`: `add_trauma` (Screenshake), `hitstop`, `slowmo`, `flicker_lights`, Combo beim Dauersaugen (bis ×2 Saugtempo), Redo-Auftritt und K.O.-Flug. `hud.slam()` für große animierte Texte, `hud.flash()`, `hud.set_bars()` (Letterbox).
-- `trailer.gd`: Trailer-Regie (50 s Drehbuch, synchron zu `sounds/trailer_music.ogg`). Rendern: `tools/render_trailer.bat` (Windows, Doppelklick) bzw. `tools/render_trailer.sh`.
+- `trailer.gd`: Trailer-Regie, zwei Fassungen: `--trailer` (16:9, 50 s) und `--trailer=tiktok` (9:16, 22 s, Untertitel), 60 fps. Übergänge (`shaders/transition.gdshader`: Whip, Zoom-Punch, Streifen, Glitch, Kreis) und Beat-Pulse (`shaders/post.gdshader`). Sprecher aus `sounds/vo/` + `cues.json` (erzeugt von `tools/make_voice.py`, Text in `docs/SPRECHERTEXT.md`), Musik duckt automatisch. Rendern: `tools/render_trailer.bat` (Windows, Doppelklick) bzw. `tools/render_trailer.sh`.
 - `steam_hook.gd` (`SteamHook`): Achievements über GodotSteam, macht ohne Plugin einfach nichts.
 - `legacy/index.html`: die alte Three.js-Version als Referenz.
 

@@ -1,0 +1,186 @@
+{
+ "trailer": [
+  {
+   "t": 0.4,
+   "file": "trailer_01.ogg",
+   "dur": 1.234,
+   "text": "Gestern Nacht."
+  },
+  {
+   "t": 1.7,
+   "file": "trailer_02.ogg",
+   "dur": 1.971,
+   "text": "Die Fritteuse … hat übertrieben."
+  },
+  {
+   "t": 4.6,
+   "file": "trailer_03.ogg",
+   "dur": 1.158,
+   "text": "Eine Million Pommes."
+  },
+  {
+   "t": 6.4,
+   "file": "trailer_04.ogg",
+   "dur": 0.974,
+   "text": "Mitten im Laden."
+  },
+  {
+   "t": 10.2,
+   "file": "trailer_05.ogg",
+   "dur": 1.189,
+   "text": "Du hast einen Sauger."
+  },
+  {
+   "t": 11.6,
+   "file": "trailer_06.ogg",
+   "dur": 1.384,
+   "text": "Und keine Ausreden."
+  },
+  {
+   "t": 13.2,
+   "file": "trailer_07.ogg",
+   "dur": 0.532,
+   "text": "Packen."
+  },
+  {
+   "t": 15.2,
+   "file": "trailer_08.ogg",
+   "dur": 0.942,
+   "text": "Verkaufen!"
+  },
+  {
+   "t": 17.1,
+   "file": "trailer_09.ogg",
+   "dur": 2.368,
+   "text": "Upgrades. Roboter. Mehr Saugkraft."
+  },
+  {
+   "t": 20.4,
+   "file": "trailer_10.ogg",
+   "dur": 1.744,
+   "text": "Jeden Tag ein bisschen weniger Berg."
+  },
+  {
+   "t": 24.1,
+   "file": "trailer_11.ogg",
+   "dur": 2.009,
+   "text": "Bis zweiundzwanzig Uhr."
+  },
+  {
+   "t": 26.7,
+   "file": "trailer_12.ogg",
+   "dur": 1.385,
+   "text": "Dann kommt Redo."
+  },
+  {
+   "t": 30.2,
+   "file": "trailer_13.ogg",
+   "dur": 0.752,
+   "text": "Bratpfanne."
+  },
+  {
+   "t": 32.1,
+   "file": "trailer_14.ogg",
+   "dur": 0.558,
+   "text": "Ketchup."
+  },
+  {
+   "t": 34.1,
+   "file": "trailer_15.ogg",
+   "dur": 1.184,
+   "text": "Pommes Em Ge!"
+  },
+  {
+   "t": 36.7,
+   "file": "trailer_16.ogg",
+   "dur": 1.548,
+   "text": "Feierabend, Redo."
+  },
+  {
+   "t": 40.3,
+   "file": "trailer_17.ogg",
+   "dur": 1.044,
+   "text": "Berg geschafft!"
+  },
+  {
+   "t": 42.1,
+   "file": "trailer_18.ogg",
+   "dur": 1.534,
+   "text": "Der nächste ist doppelt so groß."
+  },
+  {
+   "t": 44.5,
+   "file": "trailer_19.ogg",
+   "dur": 0.793,
+   "text": "Pommesberg."
+  },
+  {
+   "t": 46.4,
+   "file": "trailer_20.ogg",
+   "dur": 2.085,
+   "text": "Bald auf Steam. Jetzt auf die Wunschliste!"
+  }
+ ],
+ "tiktok": [
+  {
+   "t": 0.15,
+   "file": "tiktok_01.ogg",
+   "dur": 1.708,
+   "text": "Das hier sind eine Million Pommes."
+  },
+  {
+   "t": 2.15,
+   "file": "tiktok_02.ogg",
+   "dur": 1.649,
+   "text": "Und ich muss alle wegsaugen."
+  },
+  {
+   "t": 4.2,
+   "file": "tiktok_03.ogg",
+   "dur": 1.187,
+   "text": "Packen. Verkaufen."
+  },
+  {
+   "t": 6.2,
+   "file": "tiktok_04.ogg",
+   "dur": 1.961,
+   "text": "Upgrade. Upgrade. Upgrade."
+  },
+  {
+   "t": 9.0,
+   "file": "tiktok_05.ogg",
+   "dur": 1.964,
+   "text": "Aber um zweiundzwanzig Uhr …"
+  },
+  {
+   "t": 11.15,
+   "file": "tiktok_06.ogg",
+   "dur": 1.145,
+   "text": "kommt Redo."
+  },
+  {
+   "t": 13.1,
+   "file": "tiktok_07.ogg",
+   "dur": 0.778,
+   "text": "Bratpfanne."
+  },
+  {
+   "t": 14.6,
+   "file": "tiktok_08.ogg",
+   "dur": 1.254,
+   "text": "Pommes Em Ge!"
+  },
+  {
+   "t": 17.05,
+   "file": "tiktok_09.ogg",
+   "dur": 2.054,
+   "text": "Und der nächste Berg ist doppelt so groß."
+  },
+  {
+   "t": 19.3,
+   "file": "tiktok_10.ogg",
+   "dur": 2.017,
+   "text": "Pommesberg. Bald auf Steam."
+  }
+ ]
+}

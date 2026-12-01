@@ -1,6 +1,6 @@
 @echo off
-rem Rendert den Pommesberg-Trailer als MP4 (Windows).
-rem Doppelklick genuegt. Pfad zu Godot unten anpassen, falls noetig.
+rem Rendert beide Trailer als MP4 (Windows, 60 fps). Doppelklick genuegt.
+rem Pfad zu Godot unten anpassen, falls noetig.
 rem Voraussetzung: Godot 4.3, ffmpeg (winget install ffmpeg), Projekt einmal im Editor geoeffnet.
 
 set GODOT=G:\Godot_v4.3-stable_win64.exe\Godot_v4.3-stable_win64_console.exe
@@ -8,23 +8,31 @@ set GODOT=G:\Godot_v4.3-stable_win64.exe\Godot_v4.3-stable_win64_console.exe
 cd /d "%~dp0.."
 if not exist build mkdir build
 
-echo Rendere Trailer ... (Fenster nicht anklicken, schliesst sich nach dem Video selbst)
-"%GODOT%" --path . --resolution 1920x1080 --write-movie build\trailer.avi --fixed-fps 30 -- --trailer
-if errorlevel 1 (
-	echo Godot ist mit einem Fehler beendet worden. Stimmt der Pfad in GODOT oben?
-	pause
-	exit /b 1
-)
-
-echo Wandle in MP4 um ...
-ffmpeg -y -loglevel error -i build\trailer.avi -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build\Pommesberg-Trailer.mp4
-if errorlevel 1 (
-	echo ffmpeg nicht gefunden oder Fehler. Installieren mit: winget install ffmpeg
-	pause
-	exit /b 1
-)
-
+echo [1/2] Trailer 16:9 ... (Fenster nicht anklicken, schliesst sich selbst)
+"%GODOT%" --path . --resolution 1920x1080 --write-movie build\trailer.avi --fixed-fps 60 -- --trailer --fps=60
+if errorlevel 1 goto godotfehler
+ffmpeg -y -loglevel error -i build\trailer.avi -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build\Pommesberg-Trailer.mp4
+if errorlevel 1 goto ffmpegfehler
 del build\trailer.avi
-echo Fertig: build\Pommesberg-Trailer.mp4
+
+echo [2/2] TikTok 9:16 ...
+"%GODOT%" --path . --resolution 1080x1920 --write-movie build\tiktok.avi --fixed-fps 60 -- --trailer=tiktok --fps=60
+if errorlevel 1 goto godotfehler
+ffmpeg -y -loglevel error -i build\tiktok.avi -vf "scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos,pad=1080:1920:(ow-iw)/2:(oh-ih)/2" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart build\Pommesberg-TikTok.mp4
+if errorlevel 1 goto ffmpegfehler
+del build\tiktok.avi
+
+echo Fertig: build\Pommesberg-Trailer.mp4 und build\Pommesberg-TikTok.mp4
 start "" build
 pause
+exit /b 0
+
+:godotfehler
+echo Godot ist mit einem Fehler beendet worden. Stimmt der Pfad in GODOT oben?
+pause
+exit /b 1
+
+:ffmpegfehler
+echo ffmpeg nicht gefunden oder Fehler. Installieren mit: winget install ffmpeg (danach neu starten)
+pause
+exit /b 1
