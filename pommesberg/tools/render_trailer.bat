@@ -11,6 +11,9 @@ rem Godot braucht einen Pfad mit / statt \
 set OUT=%CD:\=/%/build
 echo Ausgabe nach: %OUT%
 
+echo [0/2] Importiere neue Dateien (Sounds, Shader) ...
+"%GODOT%" --headless --path . --import
+
 echo [1/2] Trailer 16:9 ... (Fenster nicht anklicken, schliesst sich selbst)
 "%GODOT%" --path . --resolution 1920x1080 --write-movie "%OUT%/trailer.avi" --fixed-fps 60 -- --trailer --fps=60
 if errorlevel 1 goto godotfehler

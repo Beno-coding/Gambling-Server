@@ -11,6 +11,7 @@ GODOT="${1:-godot}"
 WHICH="${2:-beide}"
 FPS=60
 mkdir -p build
+"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 
 render() {
 	local name="$1" arg="$2" w="$3" h="$4" scale="$5"
