@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb41qha5topq6"
-path="res://.godot/imported/rough.jpg-a762d297247c7fd98f6d8bd60f52b29b.ctex"
+path.s3tc="res://.godot/imported/rough.jpg-a762d297247c7fd98f6d8bd60f52b29b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/floor_tiles_06/rough.jpg"
-dest_files=["res://.godot/imported/rough.jpg-a762d297247c7fd98f6d8bd60f52b29b.ctex"]
+dest_files=["res://.godot/imported/rough.jpg-a762d297247c7fd98f6d8bd60f52b29b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

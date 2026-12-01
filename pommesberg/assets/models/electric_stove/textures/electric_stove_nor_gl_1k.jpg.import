@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3jtqbk3sk3jt"
-path="res://.godot/imported/electric_stove_nor_gl_1k.jpg-8cf5ab0f40efffc2efc114a1c0403144.ctex"
+path.s3tc="res://.godot/imported/electric_stove_nor_gl_1k.jpg-8cf5ab0f40efffc2efc114a1c0403144.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/electric_stove/textures/electric_stove_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/electric_stove_nor_gl_1k.jpg-8cf5ab0f40efffc2efc114a1c0403144.ctex"]
+dest_files=["res://.godot/imported/electric_stove_nor_gl_1k.jpg-8cf5ab0f40efffc2efc114a1c0403144.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

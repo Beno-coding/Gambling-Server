@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g8fgscwtj25m"
-path="res://.godot/imported/standing_chalkboard_01_frame_nor_gl_1k.jpg-a259f1e7863f532c74da339bb4c83f22.ctex"
+path.s3tc="res://.godot/imported/standing_chalkboard_01_frame_nor_gl_1k.jpg-a259f1e7863f532c74da339bb4c83f22.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/standing_chalkboard_01_frame_nor_gl_1k.jpg-a259f1e7863f532c74da339bb4c83f22.ctex"]
+dest_files=["res://.godot/imported/standing_chalkboard_01_frame_nor_gl_1k.jpg-a259f1e7863f532c74da339bb4c83f22.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

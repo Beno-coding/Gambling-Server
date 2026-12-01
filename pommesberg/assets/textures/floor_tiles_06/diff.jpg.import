@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bipqs11orfll1"
-path="res://.godot/imported/diff.jpg-fdc5c8495ef0ff589ba218090bb1e08a.ctex"
+path.s3tc="res://.godot/imported/diff.jpg-fdc5c8495ef0ff589ba218090bb1e08a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/floor_tiles_06/diff.jpg"
-dest_files=["res://.godot/imported/diff.jpg-fdc5c8495ef0ff589ba218090bb1e08a.ctex"]
+dest_files=["res://.godot/imported/diff.jpg-fdc5c8495ef0ff589ba218090bb1e08a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

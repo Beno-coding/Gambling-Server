@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfswl4ay3mh2l"
-path="res://.godot/imported/hamburger_buns_nor_gl_1k.jpg-3642607b5b25b0b82628d7a354bbb666.ctex"
+path.s3tc="res://.godot/imported/hamburger_buns_nor_gl_1k.jpg-3642607b5b25b0b82628d7a354bbb666.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/hamburger_buns/textures/hamburger_buns_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/hamburger_buns_nor_gl_1k.jpg-3642607b5b25b0b82628d7a354bbb666.ctex"]
+dest_files=["res://.godot/imported/hamburger_buns_nor_gl_1k.jpg-3642607b5b25b0b82628d7a354bbb666.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://oxc0grgaiyit"
-path="res://.godot/imported/arm.jpg-908e0ccfe85662dd7773fd11d6587bfc.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-908e0ccfe85662dd7773fd11d6587bfc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_table_001/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-908e0ccfe85662dd7773fd11d6587bfc.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-908e0ccfe85662dd7773fd11d6587bfc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

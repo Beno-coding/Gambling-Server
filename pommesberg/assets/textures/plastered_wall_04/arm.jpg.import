@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8lhfl5j6cskh"
-path="res://.godot/imported/arm.jpg-91244bd2bcdbd2f2cfe01e986c6a7f5a.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-91244bd2bcdbd2f2cfe01e986c6a7f5a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plastered_wall_04/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-91244bd2bcdbd2f2cfe01e986c6a7f5a.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-91244bd2bcdbd2f2cfe01e986c6a7f5a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
