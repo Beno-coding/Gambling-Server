@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aufschlag-Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday sports tool, sharp and exact
+   IDEA the courtside radar board that flashes the serve speed, beside a frame-by-frame video desk
+   PICTURE the video stage itself plus a top-down hard court where you drag contact and bounce point
+   COLOUR deep hard-court blue ground, court green surround, white lines, optic-yellow ball accent
+   TYPE Barlow Condensed 700 for numbers and titles + Barlow for text
+   LAYOUT laptop: video left, radar board + court right; phone: title, video, board, court, settings */
+:root{color-scheme:dark;--bg:#0d2648;--panel:#14375f;--panel2:#1a4573;--line:#2d5a8a;--ink:#f3f7fb;--mute:#a9bdd3;--ball:#d9f23a;--court:#1f5f9e;--out:#2e7556;--red:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:26px;line-height:1.1;margin:0 0 12px;font-weight:700}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:10px}
+.sub{color:var(--mute);margin:6px 0 0;max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stage{position:relative;aspect-ratio:16/9;background:#050b14;border-radius:10px;overflow:hidden;touch-action:none}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:center;cursor:grab}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:2px dashed #3d6c9e;border-radius:10px;cursor:pointer;color:var(--mute)}
+.drop.hot{border-color:var(--ball);color:var(--ink)}
+.drop b{display:block;color:var(--ink);font-size:20px;font-family:"Barlow Condensed",sans-serif}
+.drop svg{width:64px;height:64px;margin:0 auto 8px;display:block}
+.hud{position:absolute;left:10px;top:10px;background:rgba(5,11,20,.75);padding:4px 10px;border-radius:6px;font:600 15px/1.4 "Barlow Condensed",sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+.marks{position:absolute;right:10px;top:10px;display:flex;gap:6px;pointer-events:none}
+.tag{padding:3px 9px;border-radius:6px;font:700 14px "Barlow Condensed",sans-serif}
+.tag.h{background:#fff;color:#0d2648}.tag.b{background:var(--ball);color:#0d2648}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl{margin-top:12px}
+button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+button:hover{border-color:#6f9ccc}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+button.hit{background:#fff;color:#0d2648;border-color:#fff}
+button.bnc{background:var(--ball);color:#0d2648;border-color:var(--ball)}
+button.on{border-color:var(--ball);color:var(--ball)}
+button:disabled{opacity:.45;cursor:default}
+.sq{min-width:48px;padding:0 10px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ball);height:30px}
+input[type=number],input[type=text],select{font:16px Barlow,sans-serif;background:#0b2240;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.board{background:#03080f;border:3px solid #24405f;border-radius:12px;padding:14px 16px 12px;box-shadow:inset 0 0 0 1px #0f1e30}
+.board .lbl{color:#8fa8c2;font:600 15px "Barlow Condensed",sans-serif}
+.speed{display:flex;align-items:baseline;gap:10px;color:var(--ball);font:700 clamp(64px,9vw,104px)/0.95 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(217,242,58,.35)}
+.speed small{font-size:26px;color:#e8f6a0}
+.speed.err{color:var(--red);font-size:28px;text-shadow:none;line-height:1.2}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:10px;font-size:15px}
+.facts div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #1b2f47;padding-top:5px}
+.facts span{color:#8fa8c2}.facts b{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.facts{grid-template-columns:minmax(0,1fr)}}
+.scale{position:relative;height:34px;margin-top:12px;border-radius:6px;overflow:hidden;display:flex}
+.scale i{flex:1;font:600 12.5px/34px "Barlow Condensed",sans-serif;font-style:normal;text-align:center;color:#0d2648;white-space:nowrap;overflow:hidden}
+.ptr{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 0 2px #03080f;transition:left .5s}
+@media(prefers-reduced-motion:reduce){.ptr{transition:none}}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{color:#ffd28a}
+.court{width:100%;aspect-ratio:30/15.6;display:block;touch-action:none;border-radius:8px}
+.court .h{cursor:grab}
+.side{display:grid;gap:16px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.how p{margin:0;color:#d5e1ee;font-size:15.5px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.x{min-height:36px;padding:0 10px;font-size:14px}
+a{color:var(--ball)}
+footer{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Aufschlag-Radar</h1>
+  <p class="sub">Video laden, Treffpunkt und Aufprall auf den Frame genau markieren, Positionen auf dem Platz setzen: Du bekommst die Geschwindigkeit, die ein Radar direkt nach dem Schlag messen würde, mit Luftwiderstand gerechnet und mit Fehlerbereich.</p>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap main">
+  <section class="card" aria-label="Video">
+    <div class="stage" id="stage">
+      <video id="vid" playsinline muted preload="auto"></video>
+      <label class="drop" id="drop" for="file">
+        <span><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#d9f23a"/><path d="M9 22c12 4 18 14 16 30M55 42c-12-4-18-14-16-30" fill="none" stroke="#fff" stroke-width="3.5"/></svg><b>Aufschlag-Video hier ablegen oder antippen</b>Am besten Zeitlupe (120 oder 240 fps), von der Seite gefilmt.<br>Das Video bleibt auf deinem Gerät.</span>
+      </label>
+      <div class="hud" id="hud" hidden>Frame 0 · 0,000 s</div>
+      <div class="marks"><span class="tag h" id="tagH" hidden>Treffpunkt</span><span class="tag b" id="tagB" hidden>Aufprall</span></div>
+    </div>
+    <input type="file" id="file" accept="video/*" hidden>
+    <div class="ctl"><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position im Video" disabled></div>
+    <div class="row ctl">
+      <button class="sq" id="bm10" title="10 Frames zurück (Shift+←)">−10</button>
+      <button class="sq" id="bm1" title="1 Frame zurück (←)">−1</button>
+      <button id="play" style="min-width:92px">Abspielen</button>
+      <button class="sq" id="bp1" title="1 Frame vor (→)">+1</button>
+      <button class="sq" id="bp10" title="10 Frames vor (Shift+→)">+10</button>
+      <select id="rate" aria-label="Wiedergabetempo" style="width:auto"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25" selected>0,25×</option><option value="0.1">0,1×</option></select>
+      <select id="zoom" aria-label="Zoom" style="width:auto"><option value="1">Zoom 1×</option><option value="2">Zoom 2×</option><option value="3">Zoom 3×</option><option value="5">Zoom 5×</option></select>
+    </div>
+    <div class="row ctl">
+      <button class="hit" id="markH">Treffpunkt hier (H)</button>
+      <button class="bnc" id="markB">Aufprall hier (B)</button>
+      <button id="goH">Zum Treffpunkt</button>
+      <button id="goB">Zum Aufprall</button>
+      <button id="other">Anderes Video</button>
+    </div>
+    <p class="note">Tasten: ← → ein Frame, Shift für 10, Leertaste spielt ab. Beim Zoomen kannst du das Bild mit der Maus oder dem Finger verschieben.</p>
+
+    <div class="grid2 ctl">
+      <div><label for="tH">Treffpunkt (Videozeit, s)</label><input type="number" id="tH" step="0.001" value="1.250"></div>
+      <div><label for="tB">Aufprall (Videozeit, s)</label><input type="number" id="tB" step="0.001" value="1.717"></div>
+      <div><label for="fps">Bildrate der Datei (fps)</label><input type="number" id="fps" step="0.01" min="1" value="60"></div>
+      <div><label for="slow">Zeitlupe</label><select id="slow"><option value="1">Nein, Echtzeit</option><option value="2">2× langsamer</option><option value="4">4× (z. B. 120 → 30 fps)</option><option value="8">8× (z. B. 240 → 30 fps)</option><option value="16">16× (z. B. 960 → 60 fps)</option></select></div>
+    </div>
+    <p class="note" id="fpsNote">Beispielwerte geladen. Sobald du ein Video öffnest, wird die Bildrate automatisch erkannt.</p>
+  </section>
+
+  <aside class="side">
+    <section class="board" aria-live="polite">
+      <div class="lbl">Aufschlag direkt nach dem Treffen</div>
+      <div class="speed" id="speed">–</div>
+      <div class="lbl" id="range">&nbsp;</div>
+      <div class="scale" id="scale"></div>
+      <div class="facts" id="facts"></div>
+      <p class="note warn" id="warn" hidden></p>
+      <div class="row" style="margin-top:12px"><input type="text" id="name" placeholder="Name oder Notiz" aria-label="Name zur Messung" style="flex:1 1 140px"><button id="save">Speichern</button></div>
+    </section>
+
+    <section class="card">
+      <h3>Wo war Treffpunkt, wo der Aufprall?</h3>
+      <div class="row" style="margin-bottom:8px">
+        <button class="x on" data-side="1" id="sDeuce">Einstand-Seite</button>
+        <button class="x" data-side="-1" id="sAd">Vorteil-Seite</button>
+        <span style="flex:1"></span>
+        <button class="x" data-zone="t">Mitte (T)</button><button class="x" data-zone="b">Körper</button><button class="x" data-zone="w">Außen</button>
+      </div>
+      <svg class="court" id="court" viewBox="-3 -7.8 30 15.6" aria-label="Tennisplatz von oben, Punkte ziehbar"></svg>
+      <p class="note">Weißer Punkt: Treffpunkt des Schlägers (meist 0,3 bis 0,8 m vor der Grundlinie). Gelber Punkt: Aufprall. Beide lassen sich ziehen.</p>
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="hgt">Treffhöhe (m)</label><input type="number" id="hgt" step="0.05" min="1" max="3.6" value="2.60"></div>
+        <div><label for="cd">Ball und Spin</label><select id="cd"><option value="0.5">Flach, neuer Ball</option><option value="0.55" selected>Normal</option><option value="0.62">Viel Spin / alter Ball</option></select></div>
+      </div>
+      <p class="note">Treffhöhe ist etwa 1,5 × Körpergröße: 1,70 m → 2,55 m, 1,80 m → 2,70 m, 1,90 m → 2,85 m.</p>
+    </section>
+  </aside>
+</div></main>
+
+<section class="band" style="background:#0a1f3b"><div class="wrap">
+  <h2>Deine Messungen</h2>
+  <div class="scroll"><table id="hist"><thead><tr><th>Datum</th><th>Name</th><th class="n">km/h</th><th class="n">mph</th><th class="n">Flugzeit</th><th class="n">Strecke</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="row" style="margin-top:10px"><button id="copy">Als Text kopieren</button><span class="note" id="copied" style="margin:0"></span></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>So wird gerechnet und so filmst du richtig</h2>
+  <div class="how">
+    <div><h3>Filmen</h3><p>Handy quer auf Stativ oder Zaun, seitlich auf Höhe des Netzes, so dass Treffpunkt und Aufprall im Bild sind. Zeitlupe mit 120 oder 240 fps macht die Messung 4 bis 8 mal genauer als normale 30 fps.</p></div>
+    <div><h3>Frames markieren</h3><p>Spring mit −1/+1 zum ersten Frame, in dem der Ball den Schläger berührt, dann zum ersten Frame, in dem er den Boden berührt. Die Zeit dazwischen ist die Flugzeit. Wie stark ein Frame mehr oder weniger das Ergebnis ändert, zeigt der Bereich unter der Zahl.</p></div>
+    <div><h3>Warum höher als der Durchschnitt</h3><p>Ein Ball verliert bis zum Aufprall durch Luftwiderstand etwa ein Viertel bis ein Drittel seiner Geschwindigkeit. Radargeräte im Profitennis messen den Höchstwert direkt nach dem Schlag. Wir simulieren die Flugbahn mit Schwerkraft und Luftwiderstand und suchen die Startgeschwindigkeit, die genau deine Flugzeit ergibt.</p></div>
+    <div><h3>Zeitlupe richtig angeben</h3><p>Läuft der Aufschlag im Video langsamer als in echt, wähle den Faktor: 240-fps-Aufnahmen, die als 30-fps-Video gespeichert wurden, sind 8× langsamer. Im Zweifel: Flugzeit über 1,5 s bei einem normalen Aufschlag heißt fast immer Zeitlupe.</p></div>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap">Alles läuft in deinem Browser, kein Video wird hochgeladen. Physik: Ballmasse 57,7 g, Durchmesser 6,7 cm, Luftdichte 1,2 kg/m³; Spin-Effekte (Magnus) sind nur über den Luftwiderstandsbeiwert berücksichtigt.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const vid=$('vid'),stage=$('stage');
+const NET=11.885,SVC=NET+6.40,HALF=4.115,DBL=5.485;
+const S={hit:{a:0.4,c:0.6},bnc:{a:17.6,c:-0.3},side:1,video:false,mt:0,zoom:1,px:0,py:0};
+const fmt=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------- physics ---------- */
+function makeK(cd){return 0.5*1.2*cd*Math.PI*0.0335*0.0335/0.0577}
+function sim(v0,th,h,D,K,netX){
+  let x=0,y=h,vx=v0*Math.cos(th),vy=v0*Math.sin(th),t=0,netY=null;const dt=0.0008,G=9.81;
+  for(let i=0;i<20000;i++){
+    const v=Math.hypot(vx,vy);
+    const mvx=vx-K*v*vx*dt/2,mvy=vy+(-G-K*v*vy)*dt/2,mv=Math.hypot(mvx,mvy);
+    const nvx=vx-K*mv*mvx*dt,nvy=vy+(-G-K*mv*mvy)*dt,nx=x+mvx*dt,ny=y+mvy*dt;
+    if(netX!=null&&x<netX&&nx>=netX)netY=y+(ny-y)*(netX-x)/(nx-x);
+    if(nx>=D){const f=(D-x)/(nx-x);return{y:y+(ny-y)*f,t:t+dt*f,v:Math.hypot(vx+(nvx-vx)*f,vy+(nvy-vy)*f),netY,th}}
+    x=nx;y=ny;vx=nvx;vy=nvy;t+=dt;
+    if(vx<=0.05)return null;
+  }
+  return null;
+}
+function aim(v0,h,D,K,netX){
+  let lo=-0.8,hi=0.6;const top=sim(v0,hi,h,D,K);
+  if(!top||top.y<0)return null;
+  for(let i=0;i<36;i++){const m=(lo+hi)/2,r=sim(v0,m,h,D,K);if(r&&r.y>0)hi=m;else lo=m}
+  return sim(v0,hi,h,D,K,netX);
+}
+function solve(T,h,D,K,netX){
+  if(!(T>0)||!(D>0))return null;
+  let lo=2,hi=140;const fast=aim(hi,h,D,K);
+  if(fast&&fast.t>T)return{tooFast:true};
+  for(let i=0;i<34;i++){const m=(lo+hi)/2,r=aim(m,h,D,K);if(!r||r.t>T)lo=m;else hi=m}
+  const r=aim(hi,h,D,K,netX);
+  if(!r||Math.abs(r.t-T)/T>0.03)return{tooSlow:true};
+  return{v0:hi,...r};
+}
+
+/* ---------- court ---------- */
+const court=$('court');
+function drawCourt(){
+  const L=23.77,ln='stroke="#fff" stroke-width="0.09" fill="none"';
+  court.innerHTML=`<rect x="-3" y="-7.8" width="30" height="15.6" fill="var(--out)"/>
+  <rect x="0" y="${-DBL}" width="${L}" height="${2*DBL}" fill="var(--court)"/>
+  <g ${ln}><rect x="0" y="${-DBL}" width="${L}" height="${2*DBL}"/>
+  <path d="M0 ${-HALF}H${L}M0 ${HALF}H${L}M${NET-6.4} ${-HALF}V${HALF}M${SVC} ${-HALF}V${HALF}M${NET-6.4} 0H${SVC}M0 0h.3M${L} 0h-.3"/></g>
+  <path d="M${NET} -6.3V6.3" stroke="#e8eef5" stroke-width="0.16" stroke-dasharray=".22 .1"/>
+  <line id="path" stroke="var(--ball)" stroke-width="0.12" stroke-dasharray=".5 .3"/>
+  <g class="h" id="hH"><circle r="1.1" fill="transparent"/><circle r="0.45" fill="#fff" stroke="#0d2648" stroke-width="0.12"/></g>
+  <g class="h" id="hB"><circle r="1.1" fill="transparent"/><circle r="0.42" fill="var(--ball)" stroke="#0d2648" stroke-width="0.12"/></g>
+  <text x="${NET}" y="7.45" text-anchor="middle" fill="#dfe9f3" font-size="0.75" font-family="Barlow">Netz</text>`;
+  placeHandles();
+}
+function placeHandles(){
+  $('hH').setAttribute('transform',`translate(${S.hit.a} ${S.hit.c})`);
+  $('hB').setAttribute('transform',`translate(${S.bnc.a} ${S.bnc.c})`);
+  const p=$('path');p.setAttribute('x1',S.hit.a);p.setAttribute('y1',S.hit.c);p.setAttribute('x2',S.bnc.a);p.setAttribute('y2',S.bnc.c);
+}
+let drag=null;
+court.addEventListener('pointerdown',e=>{const g=e.target.closest('.h');if(!g)return;drag=g.id==='hH'?'hit':'bnc';court.setPointerCapture(e.pointerId);e.preventDefault()});
+court.addEventListener('pointermove',e=>{if(!drag)return;const pt=court.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(court.getScreenCTM().inverse());
+  S[drag]={a:Math.max(-2.8,Math.min(26.7,q.x)),c:Math.max(-7.6,Math.min(7.6,q.y))};placeHandles();schedule()});
+court.addEventListener('pointerup',()=>{if(drag){drag=null;remember()}});
+const ZONES={t:{a:17.6,c:-0.3},b:{a:17.3,c:-2.1},w:{a:16.9,c:-3.8}};
+function setSide(s){S.side=s;S.hit.c=Math.abs(S.hit.c)*s;S.bnc.c=-Math.abs(S.bnc.c)*s;
+  $('sDeuce').classList.toggle('on',s===1);$('sAd').classList.toggle('on',s===-1);placeHandles();calc();remember()}
+document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>setSide(+b.dataset.side));
+document.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{const z=ZONES[b.dataset.zone];S.bnc={a:z.a,c:z.c*S.side};placeHandles();calc();remember()});
+
+/* ---------- result ---------- */
+const BANDS=[['Einsteiger',80,130,'#7fb6e8'],['Verein',130,170,'#9fd3a8'],['Stark',170,200,'#e8e48a'],['Profi',200,240,'#d9f23a'],['Rekord',240,270,'#ffb27a']];
+$('scale').innerHTML=BANDS.map(b=>`<i style="background:${b[3]};flex:${b[2]-b[1]}">${b[0]}</i>`).join('')+'<span class="ptr" id="ptr" style="left:-10px"></span>';
+let timer=null,last=null;
+function schedule(){clearTimeout(timer);timer=setTimeout(calc,60)}
+function calc(){
+  const tH=parseFloat($('tH').value),tB=parseFloat($('tB').value),fps=parseFloat($('fps').value)||30,slow=+$('slow').value,h=parseFloat($('hgt').value)||2.6,K=makeK(+$('cd').value);
+  const da=S.bnc.a-S.hit.a,dc=S.bnc.c-S.hit.c,D=Math.hypot(da,dc);
+  const f=(NET-S.hit.a)/da,netX=f>0&&f<1?f*D:null,netC=S.hit.c+f*dc,netH=0.914+0.156*Math.min(Math.abs(netC),6.4)/6.4;
+  const T=(tB-tH)/slow,dT=1/fps/slow;
+  const sp=$('speed'),facts=$('facts'),w=$('warn');w.hidden=true;sp.className='speed';
+  if(!(T>0)){sp.className='speed err';sp.textContent='Erst Treffpunkt, dann Aufprall markieren';$('range').innerHTML='&nbsp;';facts.innerHTML='';last=null;return}
+  const r=solve(T,h,D,K,netX);
+  if(!r||r.tooFast||r.tooSlow){sp.className='speed err';sp.textContent=r&&r.tooFast?'Flugzeit zu kurz für diese Strecke. Frames oder Positionen prüfen.':'Flugzeit zu lang. Ist das Video eine Zeitlupe?';$('range').innerHTML='&nbsp;';facts.innerHTML='';last=null;return}
+  const kmh=r.v0*3.6,a=solve(T+dT,h,D,K),b=solve(Math.max(T-dT,0.02),h,D,K);
+  const lo=a&&a.v0?a.v0*3.6:null,hi=b&&b.v0?b.v0*3.6:null;
+  sp.innerHTML=`${Math.round(kmh)}<small>km/h</small>`;
+  $('range').textContent=`${Math.round(kmh/1.609344)} mph`+(lo&&hi?` · bei ±1 Frame: ${Math.round(lo)} bis ${Math.round(hi)} km/h`:'');
+  const frames=T*slow*fps,avg=D/T*3.6;
+  const rows=[['Flugzeit',`${fmt(T,3)} s`],['Frames',`${fmt(frames,1)} @ ${fmt(fps,fps%1?2:0)} fps`],['Strecke am Boden',`${fmt(D,2)} m`],['Durchschnitt',`${Math.round(avg)} km/h`],['Beim Aufprall',`${Math.round(r.v*3.6)} km/h`],['Abschlagwinkel',`${fmt(r.th*180/Math.PI,1)}°`]];
+  if(r.netY!=null)rows.push(['Über dem Netz',`${r.netY-netH>=0?'+':''}${Math.round((r.netY-netH)*100)} cm`]);
+  facts.innerHTML=rows.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+  const msgs=[];
+  if(frames<8)msgs.push(`Nur ${fmt(frames,1)} Frames zwischen Treffpunkt und Aufprall: Mit Zeitlupe wird die Messung deutlich genauer.`);
+  if(r.netY!=null&&r.netY<netH)msgs.push('Ohne Spin gerechnet wäre der Ball ins Netz gegangen. Wahrscheinlich hatte er Topspin oder die Treffhöhe ist höher. Höhe prüfen, das Ergebnis ist trotzdem ein guter Richtwert.');
+  if(kmh>265)msgs.push('Schneller als der Weltrekord. Zeitlupen-Faktor und Frames prüfen.');
+  if(msgs.length){w.hidden=false;w.textContent=msgs.join(' ')}
+  $('ptr').style.left=`calc(${Math.max(0,Math.min(100,(kmh-80)/190*100))}% - 2px)`;
+  last={kmh,T,D,fps,frames};
+}
+['tH','tB','fps','slow','hgt','cd'].forEach(id=>$(id).addEventListener('input',()=>{schedule();remember()}));
+
+/* ---------- video ---------- */
+const hasRVFC='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+let probe=null;
+function fpsVal(){return parseFloat($('fps').value)||30}
+function onFrame(now,md){S.mt=md.mediaTime;if(probe)probe.push(md.mediaTime);hud();vid.requestVideoFrameCallback(onFrame)}
+function curT(){return hasRVFC?S.mt:vid.currentTime}
+function hud(){if(!S.video)return;const t=curT();$('hud').textContent=`Frame ${Math.round(t*fpsVal())} · ${fmt(t,3)} s`;$('seek').value=t;
+  const near=x=>Math.abs(parseFloat($(x).value)-t)<0.5/fpsVal();$('tagH').hidden=!near('tH');$('tagB').hidden=!near('tB')}
+function load(file){
+  if(!file||!file.type.startsWith('video'))return;
+  if(vid.src)URL.revokeObjectURL(vid.src);
+  vid.src=URL.createObjectURL(file);S.video=true;$('drop').hidden=true;$('hud').hidden=false;$('seek').disabled=false;
+  $('tH').value='';$('tB').value='';$('fpsNote').textContent='Bildrate wird erkannt …';calc();
+}
+vid.addEventListener('loadedmetadata',async()=>{
+  $('seek').max=vid.duration;if(hasRVFC)vid.requestVideoFrameCallback(onFrame);
+  if(!hasRVFC){$('fpsNote').textContent='Dein Browser kann die Bildrate nicht erkennen. Bitte fps selbst eintragen.';return}
+  probe=[];vid.muted=true;vid.playbackRate=1;
+  try{await vid.play()}catch(e){probe=null;$('fpsNote').textContent='Bildrate nicht erkannt. Bitte fps selbst eintragen.';return}
+  setTimeout(()=>{vid.pause();const p=probe;probe=null;vid.currentTime=0;vid.playbackRate=+$('rate').value;
+    const d=[];for(let i=1;i<p.length;i++){const x=p[i]-p[i-1];if(x>1e-4)d.push(x)}
+    if(d.length<3){$('fpsNote').textContent='Bildrate nicht sicher erkannt. Bitte prüfen.';return}
+    d.sort((a,b)=>a-b);let f=1/d[Math.floor(d.length*0.2)];
+    const std=[23.976,24,25,29.97,30,48,50,59.94,60,90,100,119.88,120,240,480];const s=std.reduce((a,x)=>Math.abs(x-f)<Math.abs(a-f)?x:a);if(Math.abs(s-f)/s<0.03)f=s;
+    $('fps').value=+f.toFixed(2);
+    $('fpsNote').textContent=`Erkannt: ${fmt(f,f%1?2:0)} fps. Läuft der Aufschlag im Video verlangsamt, stelle oben die Zeitlupe ein.`+(f>=100?' Die Datei hat hohe Bildrate, also wahrscheinlich Echtzeit.':'');
+    calc();remember()},1200);
+});
+vid.addEventListener('seeked',()=>{if(!hasRVFC)hud()});
+vid.addEventListener('timeupdate',()=>{if(!hasRVFC)hud()});
+vid.addEventListener('play',()=>$('play').textContent='Pause');
+vid.addEventListener('pause',()=>$('play').textContent='Abspielen');
+function step(n){if(!S.video)return;vid.pause();const f=fpsVal();const t=Math.max(0,Math.min(vid.duration-0.5/f,curT()+n/f+0.3/f));vid.currentTime=hasRVFC?t:(Math.floor(t*f)+0.5)/f}
+function go(t){if(S.video&&isFinite(t)){vid.pause();vid.currentTime=t+0.3/fpsVal()}}
+function mark(id){if(!S.video)return;vid.pause();$(id).value=curT().toFixed(4);hud();calc();remember()}
+$('bm10').onclick=()=>step(-10);$('bm1').onclick=()=>step(-1);$('bp1').onclick=()=>step(1);$('bp10').onclick=()=>step(10);
+$('play').onclick=()=>{if(!S.video){$('file').click();return}vid.paused?vid.play():vid.pause()};
+$('rate').onchange=()=>vid.playbackRate=+$('rate').value;
+$('markH').onclick=()=>mark('tH');$('markB').onclick=()=>mark('tB');
+$('goH').onclick=()=>go(parseFloat($('tH').value));$('goB').onclick=()=>go(parseFloat($('tB').value));
+$('other').onclick=()=>$('file').click();
+$('seek').oninput=()=>{vid.pause();vid.currentTime=+$('seek').value};
+$('file').onchange=e=>load(e.target.files[0]);
+['dragenter','dragover'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('hot')}));
+['dragleave','drop'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('hot')}));
+stage.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  const k=e.key;
+  if(k==='ArrowLeft'){step(e.shiftKey?-10:-1);e.preventDefault()}
+  else if(k==='ArrowRight'){step(e.shiftKey?10:1);e.preventDefault()}
+  else if(k===' '&&S.video){vid.paused?vid.play():vid.pause();e.preventDefault()}
+  else if(k==='h'||k==='H')mark('tH');else if(k==='b'||k==='B')mark('tB');
+});
+/* zoom + pan */
+function applyZoom(){const W=stage.clientWidth,H=stage.clientHeight,mx=(S.zoom-1)*W/2,my=(S.zoom-1)*H/2;
+  S.px=Math.max(-mx,Math.min(mx,S.px));S.py=Math.max(-my,Math.min(my,S.py));vid.style.transform=`translate(${S.px}px,${S.py}px) scale(${S.zoom})`}
+$('zoom').onchange=()=>{S.zoom=+$('zoom').value;applyZoom()};
+let pan=null;
+vid.addEventListener('pointerdown',e=>{if(S.zoom>1){pan={x:e.clientX,y:e.clientY,px:S.px,py:S.py};vid.setPointerCapture(e.pointerId)}});
+vid.addEventListener('pointermove',e=>{if(pan){S.px=pan.px+e.clientX-pan.x;S.py=pan.py+e.clientY-pan.y;applyZoom()}});
+vid.addEventListener('pointerup',()=>pan=null);
+const roStage=new ResizeObserver(applyZoom);roStage.observe(stage);
+
+/* ---------- storage ---------- */
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function remember(){store.set('asr-settings',{hit:S.hit,bnc:S.bnc,side:S.side,fps:$('fps').value,slow:$('slow').value,hgt:$('hgt').value,cd:$('cd').value})}
+let hist=store.get('asr-hist',null);
+if(!hist)hist=[{d:'2026-11-28',n:'Beispiel: erster Aufschlag',kmh:168,T:0.467,D:17.22},{d:'2026-11-28',n:'Beispiel: zweiter Aufschlag',kmh:131,T:0.598,D:16.9}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderHist(){
+  $('hist').tBodies[0].innerHTML=hist.length?hist.map((h,i)=>`<tr><td>${esc(new Date(h.d).toLocaleDateString('de-DE'))}</td><td>${esc(h.n||'–')}</td><td class="n"><b>${Math.round(h.kmh)}</b></td><td class="n">${Math.round(h.kmh/1.609344)}</td><td class="n">${fmt(+h.T,3)} s</td><td class="n">${fmt(+h.D,1)} m</td><td class="n"><button class="x" data-del="${i}" aria-label="Löschen">Löschen</button></td></tr>`).join(''):'<tr><td colspan="7" class="note">Noch keine Messung gespeichert.</td></tr>';
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{hist.splice(+b.dataset.del,1);store.set('asr-hist',hist);renderHist()});
+}
+$('save').onclick=()=>{if(!last)return;hist.unshift({d:new Date().toISOString(),n:$('name').value.trim(),kmh:last.kmh,T:last.T,D:last.D});store.set('asr-hist',hist);$('name').value='';renderHist()};
+$('copy').onclick=async()=>{const txt=hist.map(h=>`${new Date(h.d).toLocaleDateString('de-DE')}\t${h.n||''}\t${Math.round(h.kmh)} km/h\t${Math.round(h.kmh/1.609344)} mph`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Kopiert.'}catch(e){$('copied').textContent='Kopieren wurde vom Browser blockiert.'}};
+
+const saved=store.get('asr-settings',null);
+if(saved){S.hit=saved.hit||S.hit;S.bnc=saved.bnc||S.bnc;S.side=saved.side||1;['fps','slow','hgt','cd'].forEach(k=>{if(saved[k])$(k).value=saved[k]})}
+drawCourt();setSide(S.side);renderHist();calc();
+}
+</script>
+</body>
+</html>
